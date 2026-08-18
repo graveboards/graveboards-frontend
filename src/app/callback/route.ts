@@ -1,5 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
-import {loginUser} from "@/actions/auth";
+import {LoginRateLimitedError, loginUser} from "@/actions/auth";
 import {absoluteUrl} from "@/lib/base-url";
 
 const redirectWithAuthError = (request: NextRequest, reason: string) => {
@@ -22,7 +22,11 @@ export async function GET(request: NextRequest) {
 
     try {
         await loginUser(code, state);
-    } catch {
+    } catch (e) {
+        if (e instanceof LoginRateLimitedError) {
+            return redirectWithAuthError(request, "rate_limited");
+        }
+
         return redirectWithAuthError(request, "failed");
     }
 

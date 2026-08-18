@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 const messages: Record<string, string> = {
     cancelled: "Sign-in was cancelled.",
     failed: "We couldn't finish signing you in. Please try again.",
+    rate_limited: "osu! is busy — please try again in a few minutes.",
 };
 
 const AuthToast = () => {

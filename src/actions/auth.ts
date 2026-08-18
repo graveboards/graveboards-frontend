@@ -1,12 +1,32 @@
 "use server";
 
 import {createSession, deleteSession, verifySession} from "@/actions/session";
+import {headers} from "next/headers";
 import {cache} from "react";
 import {User} from "@/types/user";
 import {JWTPayload} from "jose";
 import {SERVER_API_URL} from "@/lib/server-api-url";
 
 const API_URL = SERVER_API_URL;
+
+const getClientIp = async (): Promise<string | undefined> => {
+    const forwardedFor = (await headers()).get("x-forwarded-for");
+
+    if (!forwardedFor) {
+        return undefined;
+    }
+
+    // Traefik appends the immediate peer (the real client at the edge) as the
+    // last value, so take the final segment to avoid trusting client-supplied
+    // entries.
+    return forwardedFor.split(",").pop()?.trim();
+};
+
+const clientIpHeader = async (): Promise<Record<string, string>> => {
+    const clientIp = await getClientIp();
+
+    return clientIp ? {"X-Real-IP": clientIp} : {};
+};
 
 export interface LoginResponse {
     authorization_url: string;
@@ -16,7 +36,10 @@ export interface LoginResponse {
 export const startOAuth = async () => {
     const response = await fetch(`${API_URL}/login`, {
         method: "GET",
-        headers: { "Content-Type": "application/json" }
+        headers: {
+            "Content-Type": "application/json",
+            ...await clientIpHeader(),
+        }
     });
 
     if (!response.ok) {
@@ -30,14 +53,21 @@ export interface CodeResponse {
     token: string;
 }
 
+export class LoginRateLimitedError extends Error {}
+
 export const loginUser = async (code: string, state: string) => {
     const response = await fetch(`${API_URL}/token`, {
         method: "POST",
         headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
+            "Content-Type": "application/x-www-form-urlencoded",
+            ...await clientIpHeader(),
         },
         body: new URLSearchParams({ code, state }).toString()
     });
+
+    if (response.status === 429) {
+        throw new LoginRateLimitedError("osu! is rate limiting this app");
+    }
 
     if (!response.ok) {
         throw new Error("Failed to fetch token");
@@ -59,7 +89,8 @@ export const verifyToken = async (token: string) => {
     const response = await fetch(`${API_URL}/token?token=${token}`, {
         method: "GET",
         headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
+            "Content-Type": "application/x-www-form-urlencoded",
+            ...await clientIpHeader(),
         }
     });
 
