@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
-import {LoginRateLimitedError, loginUser} from "@/actions/auth";
+import {loginUser} from "@/actions/auth";
+import {LoginRateLimitedError} from "@/lib/errors";
 import {absoluteUrl} from "@/lib/base-url";
 
 const redirectWithAuthError = (request: NextRequest, reason: string) => {

@@ -6,6 +6,7 @@ import {cache} from "react";
 import {User} from "@/types/user";
 import {JWTPayload} from "jose";
 import {SERVER_API_URL} from "@/lib/server-api-url";
+import {LoginRateLimitedError} from "@/lib/errors";
 
 const API_URL = SERVER_API_URL;
 
@@ -52,8 +53,6 @@ export const startOAuth = async () => {
 export interface CodeResponse {
     token: string;
 }
-
-export class LoginRateLimitedError extends Error {}
 
 export const loginUser = async (code: string, state: string) => {
     const response = await fetch(`${API_URL}/token`, {

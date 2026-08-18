@@ -1,0 +1,1 @@
+export class LoginRateLimitedError extends Error {}
