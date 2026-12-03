@@ -21,6 +21,7 @@ interface RequestsProps {
     showFilters?: boolean;
     showSearch?: boolean;
     editMode?: boolean;
+    actions?: React.ReactNode;
 }
 
 const Queues: FC<RequestsProps> = ({
@@ -36,7 +37,8 @@ const Queues: FC<RequestsProps> = ({
                                          showSorting = true,
                                          showFilters = true,
                                          showSearch = true,
-                                         editMode = false
+                                         editMode = false,
+                                         actions
                                      }) => {
     const id = title?.toLowerCase().replace(" ", "-");
 
@@ -58,6 +60,7 @@ const Queues: FC<RequestsProps> = ({
             showFilters={showFilters}
             showSearch={showSearch}
             editMode={editMode}
+            actions={actions}
             defaultLayout={Layout.List}
         />
     );

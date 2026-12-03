@@ -36,6 +36,8 @@ type Props<K extends EndpointKey> = {
     showFilters?: boolean;
     showSorting?: boolean;
     editMode?: boolean;
+    /** Page-level buttons shown after the list controls. */
+    actions?: React.ReactNode;
 
     loader: (view: Layout) => React.ReactNode;
     itemKey: (item: ItemOf<K>, index: number) => React.Key;
@@ -63,6 +65,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                                                                 showFilters = true,
                                                                 showSorting = true,
                                                                 editMode = false,
+                                                                actions,
                                                                 ...props
                                                             }: Props<K>) {
     if (editMode) {
@@ -111,11 +114,11 @@ export function InfiniteResourceList<K extends EndpointKey>({
                     {title}
                 </h1>
 
-                {showControls && (
+                {(showControls || actions) && (
                     <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end sm:gap-4">
-                        {showLayoutSwitch && <LayoutSwitch layout={layout} setLayout={setLayout}/>}
-                        {showLayoutSwitch && (showSearch || showFilters || showSorting) && <ControlsDivider/>}
-                        {(showSearch || showFilters || showSorting) && (
+                        {showControls && showLayoutSwitch && <LayoutSwitch layout={layout} setLayout={setLayout}/>}
+                        {showControls && showLayoutSwitch && (showSearch || showFilters || showSorting) && <ControlsDivider/>}
+                        {showControls && (showSearch || showFilters || showSorting) && (
                             <div className="flex gap-2 relative">
                                 {showSearch && <Search key={query.scopeKey} search={query.search} setSearch={query.setSearch}/>}
                                 {showFilters && (
@@ -139,6 +142,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                                 )}
                             </div>
                         )}
+                        {actions}
                     </div>
                 )}
             </header>
