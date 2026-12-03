@@ -17,7 +17,7 @@ const QueueVisibility: FC<QueueVisibilityProps> = ({visibility, className}) => {
 
     return (
         <div
-            className={cn("flex items-center gap-1.5 text-tertiary-500", className)}>
+            className={cn("flex items-center gap-1.5 text-tertiary-600 dark:text-tertiary-400", className)}>
             {statuses.find(s => s.value === visibility)?.icon || <MdQuestionMark />}
             <p>{statuses.find(s => s.value === visibility)?.label || "Unknown"}</p>
         </div>

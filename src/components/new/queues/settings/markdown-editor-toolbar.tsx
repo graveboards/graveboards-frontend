@@ -10,6 +10,7 @@ import {
     MdLink,
     MdTitle,
 } from "react-icons/md";
+import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 
 export type MarkdownEditorAction =
     | "heading"
@@ -185,17 +186,22 @@ export const MarkdownEditorToolbar = ({onAction}: MarkdownEditorToolbarProps) =>
                     />
                 )}
                 {group.map(({action, label, shortcut, icon: Icon}) => (
-                    <button
-                        key={action}
-                        type="button"
-                        aria-label={label}
-                        title={shortcut ? `${label} (${shortcut})` : label}
-                        className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary-500 transition-colors hover:bg-tertiary-200 hover:text-tertiary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-tertiary-400 dark:hover:bg-tertiary-700 dark:hover:text-tertiary-100"
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => onAction(action)}
-                    >
-                        <Icon className="size-4"/>
-                    </button>
+                    <Tooltip key={action}>
+                        <TooltipTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={label}
+                                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary-600 transition-colors hover:bg-tertiary-200 hover:text-tertiary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-tertiary-400 dark:hover:bg-tertiary-700 dark:hover:text-tertiary-100"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => onAction(action)}
+                            >
+                                <Icon className="size-4"/>
+                            </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            {shortcut ? `${label} (${shortcut})` : label}
+                        </TooltipContent>
+                    </Tooltip>
                 ))}
             </div>
         ))}

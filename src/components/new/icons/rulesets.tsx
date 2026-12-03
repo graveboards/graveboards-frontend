@@ -1,6 +1,7 @@
 import React from 'react';
+import {GameMode} from "@/types/beatmapset";
 
-const RulesetIcon = ({ruleset}: { ruleset: "osu" | "mania" | "fruits" | "taiko" }) => {
+const RulesetIcon = ({ruleset}: { ruleset: GameMode }) => {
     switch (ruleset) {
         case "osu":
             return <OsuRuleset/>;

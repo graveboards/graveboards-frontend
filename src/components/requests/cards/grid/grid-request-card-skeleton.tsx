@@ -1,25 +1,15 @@
-import React from 'react';
-
-const GridRequestCardSkeleton = () => {
-    return (
-        <div
-            className="flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-72 bg-tertiary-50 dark:bg-tertiary-900">
-            <div className="animate-pulse w-full h-full">
-                <div className="flex h-39 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                <div className="flex gap-3 p-2.5 self-stretch min-w-24 relative">
-                    <div className="rounded-full size-10 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                    <div className="flex flex-col gap-1 flex-1 mb-11">
-                        <div className="rounded-xl w-32 h-4 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="rounded-xl w-24 h-3 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="rounded-xl w-24 h-3 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                    </div>
-                </div>
-                <div className="flex flex-col items-center gap-1 flex-1">
-                    <div className="rounded-xl w-24 h-3 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                </div>
+const GridRequestCardSkeleton = () => (
+    <div className="flex h-70 min-w-0 flex-col overflow-hidden rounded-xl bg-tertiary-100 dark:bg-tertiary-900">
+        <div className="relative z-20 min-h-0 grow rounded-b-xl bg-tertiary-200 dark:bg-tertiary-750 animate-pulse"/>
+        <div className="relative z-10 -mt-2 flex h-23 shrink-0 gap-3 rounded-b-xl bg-tertiary-100 p-2.5 pt-4.5 dark:bg-tertiary-900">
+            <div className="size-10 shrink-0 animate-pulse rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+            <div className="min-w-0 flex-1 space-y-2 animate-pulse">
+                <div className="h-4 w-3/4 rounded bg-tertiary-200 dark:bg-tertiary-750"/>
+                <div className="h-3 w-1/2 rounded bg-tertiary-200 dark:bg-tertiary-750"/>
             </div>
         </div>
-    );
-};
+        <div className="relative z-0 -mt-4 h-10 shrink-0 bg-tertiary-100 pt-4 dark:bg-tertiary-800"/>
+    </div>
+);
 
 export default GridRequestCardSkeleton;

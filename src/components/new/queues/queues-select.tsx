@@ -15,7 +15,7 @@ import {useAuth} from "@/context/auth-context";
 
 interface SelectQueuesProps {
     maxSelections?: number;
-    onSelect: (queues: number[]) => void;
+    onSelect: (queues: Queue[]) => void;
 }
 
 const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
@@ -46,13 +46,13 @@ const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
             initializedQueueId.current = queueId;
             const initialSelection = queue.is_open ? [queue] : [];
             setSelected(initialSelection);
-            onSelect(initialSelection.map(item => item.id));
+            onSelect(initialSelection);
             return;
         }
         if (!queue.is_open && selected.some(item => item.id === queue.id)) {
             const next = selected.filter(item => item.id !== queue.id);
             setSelected(next);
-            onSelect(next.map(item => item.id));
+            onSelect(next);
         }
     }, [queue, queueId, selected, onSelect]);
 
@@ -70,7 +70,7 @@ const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
             return item ? [item] : [];
         });
         setSelected(next);
-        onSelect(next.map(item => item.id));
+        onSelect(next);
     };
     const handleRemove = (item: Queue) => {
         handleSelect(selectedValues.filter(value => value !== String(item.id)));

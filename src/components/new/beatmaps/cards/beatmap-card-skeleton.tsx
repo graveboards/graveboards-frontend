@@ -1,6 +1,6 @@
 import React from 'react';
-import GridBeatmapsetCardSkeleton from "@/components/new/beatmapsets/cards/grid/grid-beatmapset-card-skeleton";
-import ListBeatmapsetCardSkeleton from "@/components/new/beatmapsets/cards/list/list-beatmapset-card-skeleton";
+import GridBeatmapCardSkeleton from "@/components/new/beatmaps/cards/grid/grid-beatmap-card-skeleton";
+import ListBeatmapCardSkeleton from "@/components/new/beatmaps/cards/list/list-beatmap-card-skeleton";
 
 interface BeatmapsetPanelSkeletonProps {
     view?: "list" | "grid"
@@ -8,9 +8,9 @@ interface BeatmapsetPanelSkeletonProps {
 
 const BeatmapCardSkeleton = ({view}: BeatmapsetPanelSkeletonProps) => {
     return view === "grid" ? (
-        <GridBeatmapsetCardSkeleton/>
+        <GridBeatmapCardSkeleton/>
     ) : (
-        <ListBeatmapsetCardSkeleton/>
+        <ListBeatmapCardSkeleton/>
     );
 };
 

@@ -60,6 +60,7 @@ export const createBeatmapPreviewSelection = (
         previewUrl: beatmapset.preview_url,
         title: beatmapset.title,
         artist: beatmapset.artist,
+        trackId: beatmapset.track_id,
         coverUrl: beatmapset.covers?.cover,
         mapperName: beatmapset.user_profile?.username || beatmapset.creator,
         mapperAvatarUrl: beatmapset.user_profile?.avatar_url,

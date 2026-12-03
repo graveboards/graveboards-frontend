@@ -1,164 +1,198 @@
 "use client";
 
-import React, {FC, useMemo, useState} from "react";
-import clsx from "clsx";
-import {Request} from "@/types/request";
-import {MdPlayArrow} from "react-icons/md";
-import {ColorUtils} from "@/utils/color-utils";
+import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
+import {FC, useState} from "react";
+import {MdFavorite, MdPerson, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
-import RequestStatusBadge from "@/components/requests/request-status-badge";
 import {useBeatmapPreview} from "@/context/preview-context";
-import Link from "next/link";
-import RulesetIcon from "@/components/new/icons/rulesets";
-import {GameMode} from "@/types/beatmapset";
-import {BeatmapSnapshot} from "@/types/beatmap";
-import {BeatmapSnapshots} from "@/components/new/beatmapsets/cards/beatmap-snapshots";
+import {cn} from "@/lib/utils";
 import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
+import Link from "next/link";
+import {usePathname} from "next/navigation";
+import BeatmapStatusBadge from "@/components/new/beatmapsets/details/beatmap-status-badge";
+import {InlineUserAvatar} from "@/components/new/users/inline-user-avatar";
+import {RequestComment} from "@/components/requests/request-comment";
+import {Request} from "@/types/request";
+import {GridBeatmapsetCardDetails} from "@/components/new/beatmapsets/cards/grid/grid-beatmapset-card-details";
+import RequestStatusBadge from "@/components/requests/request-status-badge";
+import {RequestDate} from "@/components/requests/request-date";
+import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
 
 interface RequestPanelProps {
-    request: Request,
+    request: Request;
     showQueue?: boolean;
 }
 
+const numberFormat = new Intl.NumberFormat("en", {
+    notation: "compact",
+});
+
 const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => {
-    const [hover, setHover] = useState(false);
-
+    const [isHovered, setHover] = useState(false);
+    const pathname = usePathname();
     const {selectBeatmap} = useBeatmapPreview();
-    const previewBeatmap = request.beatmapset_snapshot
-        ? getDefaultBeatmapPreview(request.beatmapset_snapshot)
-        : undefined;
-
-    const snapshotsByRuleset = useMemo(() => Object.entries(request.beatmapset_snapshot!.beatmap_snapshots.reduce((acc, snapshot) => {
-        const ruleset = snapshot.mode;
-
-        if (!acc[ruleset]) {
-            acc[ruleset] = [];
+    const beatmapset = request.beatmapset_snapshot;
+    const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
+    const isCurrentQueue = currentQueueId === String(request.queue_id);
+    const showQueueFooter = showQueue && Boolean(request.queue) && !isCurrentQueue;
+    const isRequesterHost = beatmapset?.user_id === request.user_id;
+    const requesterLabel = isRequesterHost ? "by" : "Requested by";
+    const requesterName = request.user_profile?.username ?? "Unknown user";
+    const showHost = Boolean(beatmapset && !isRequesterHost);
+    const avatarUser = beatmapset && !isRequesterHost
+        ? {id: beatmapset.user_id, name: beatmapset.creator, url: beatmapset.user_profile?.avatar_url}
+        : {id: request.user_id, name: requesterName, url: request.user_profile?.avatar_url};
+    const title = beatmapset?.title ?? `Beatmapset ${request.beatmapset_id}`;
+    const hover = isHovered && (beatmapset?.beatmap_snapshots.length ?? 0) > 1;
+    const previewBeatmap = beatmapset ? getDefaultBeatmapPreview(beatmapset) : undefined;
+    const handlePreview = () => {
+        if (previewBeatmap && beatmapset) {
+            selectBeatmap(createBeatmapPreviewSelection(previewBeatmap, beatmapset));
         }
-
-        acc[ruleset].push(snapshot);
-
-        return acc;
-    }, {} as Record<GameMode, BeatmapSnapshot[]>)), [request.beatmapset_snapshot])
+    };
 
     return (
-        <div className="flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-70">
-            <div
-                className={clsx(
-                    "relative flex flex-col items-end p-2.5 justify-end gap-3 grow shrink-0 basis-0 self-stretch transition-[filter] duration-300 ease-in-out bg-tertiary-800 dark:bg-tertiary-950 bg-center bg-no-repeat bg-size-[215%] tracking-[0.25px]",
-                    {"delay-300": hover}
-                )}
-                style={{backgroundImage: `url(${request.beatmapset_snapshot?.covers.cover})`}}>
-                <div className="flex gap-1.5 z-10">
-                    <Button className={clsx(
-                        "px-1.5 gap-1 h-6.5 font-semibold text-sm transition-[opacity, max-height] box-border duration-300 ease-in-out",
-                        {"opacity-0": hover}
-                    )}
-                            onClick={() => {
-                                if (previewBeatmap && request.beatmapset_snapshot) {
-                                    selectBeatmap(createBeatmapPreviewSelection(
-                                        previewBeatmap,
-                                        request.beatmapset_snapshot,
-                                    ));
-                                }
-                            }}
-                            disabled={!previewBeatmap}>
-
-                        <MdPlayArrow className="size-4 shrink-0"/>
-                        PREVIEW
-                    </Button>
-                    <div
-                        className={clsx(
-                            "bg-black bg-opacity-80 text-white rounded-lg p-1.5 leading-none text-sm overflow-hidden transition-[opacity, max-height] box-border duration-300 ease-in-out",
-                            {"opacity-0": hover}
-                        )}>
-                        {formatTime(request.beatmapset_snapshot?.beatmap_snapshots[0].total_length ?? 0)}
-                    </div>
-                </div>
-                <div
-                    className={clsx("absolute w-full h-full backdrop-blur-sm backdrop-brightness-75 -mb-2.5 -mr-2.5 duration-300", {"opacity-0": !hover})}></div>
-            </div>
-            <div
-                className={clsx(`bg-tertiary-50 hover:bg-tertiary-100 dark:hover:bg-tertiary-800 dark:text-white dark:bg-tertiary-900 flex gap-3 p-2.5 self-stretch min-w-24 transition-colors duration-300 ease-in-out overflow-hidden relative tracking-wide`, {"rounded-b-xl": showQueue})}>
-                <a href={`https://osu.ppy.sh/users/${request.beatmapset_snapshot?.user_profile.user_id}`}
-                   className="size-10 bg-gray-500 rounded-full bg-cover" target="_blank"
-                   style={{backgroundImage: `url(${request.beatmapset_snapshot?.user_profile.avatar_url})`}}></a>
-                <div className="overflow-hidden flex-1 truncate">
-                    <a href={`https://osu.ppy.sh/beatmapsets/${request.beatmapset_id}`}
-                       className="text-sm font-semibold leading-5" target="_blank">
-                        {request.beatmapset_snapshot?.title}
-                    </a>
-                    <div className="text-xs text-tertiary-500 dark:text-tertiary-400 truncate">
-                        by {request.beatmapset_snapshot?.artist}
-                    </div>
-                    <div className="text-xs text-tertiary-500 dark:text-tertiary-400">
-                        Hosted by <a href={`https://osu.ppy.sh/users/${request.beatmapset_snapshot?.user_id}`}
-                                     className="font-semibold"
-                                     target="_blank">{request.beatmapset_snapshot?.user_profile.username}</a>
-                    </div>
-                    <div onMouseEnter={() => setHover(true)}
-                         onMouseLeave={() => setHover(false)}
-                         className="flex flex-col mt-2 gap-0 transition-[gap] duration-300 delay-300 ease-out group hover:gap-2 hover:delay-0">
-                        <div className="flex items-center gap-1 self-stretch">
-                            <div className="flex items-center justify-center">
-                                <RequestStatusBadge status={request.status}/>
-                            </div>
-
-                            {snapshotsByRuleset.length > 1 ?
-                                snapshotsByRuleset.map(([ruleset, snapshots]) => (
-                                    <div key={ruleset} className="flex items-center mr-1">
-                                        <div className="text-sm shrink-0 text-tertiary-500 dark:text-tertiary-400">
-                                            <RulesetIcon ruleset={ruleset as GameMode}/>
-                                        </div>
-
-                                        <div className="text-xs ml-1 text-tertiary-500 dark:text-tertiary-400">
-                                            {snapshots.length}
-                                        </div>
-                                    </div>
-                                )) :
-                                snapshotsByRuleset.map(([ruleset, snapshots]) => (
-                                    <React.Fragment key={ruleset}>
-                                        <div className="text-sm shrink-0 text-tertiary-500 dark:text-tertiary-400">
-                                            <RulesetIcon ruleset={ruleset as GameMode}/>
-                                        </div>
-
-                                        <div className="flex items-center gap-0.5">
-                                            {snapshots
-                                                .sort((a, b) => a.difficulty_rating - b.difficulty_rating)
-                                                .slice(0, 14)
-                                                .map((beatmap, index) => (
-                                                    <div key={index} className="w-1.5 h-4 bg-gray-500 rounded-full"
-                                                         style={{backgroundColor: ColorUtils.forStarRating(beatmap.difficulty_rating)}}></div>
-                                                ))
-                                            }
-
-                                            {snapshots.length > 14 && (
-                                                <div className="text-xs ml-1 text-tertiary-500 dark:text-tertiary-400">
-                                                    +{snapshots.length - 14}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </React.Fragment>
-                                ))
-                            }
-                        </div>
-
-                        <div
-                            className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-in-out group-hover:grid-rows-[1fr] group-hover:delay-300">
-                            <div className="overflow-hidden grid-rows-[1fr]">
-                                <BeatmapSnapshots snapshots={request.beatmapset_snapshot!.beatmap_snapshots}/>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div className={cn("group/request-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-64 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500", showQueueFooter && "h-70")}>
             <Link
-                href={`/queues/${request.queue_id}`}
-                className="bg-tertiary-100 dark:bg-tertiary-800 w-full flex items-center justify-center text-tertiary-500 h-10 -mt-4 pt-4 text-sm">
-                {request.queue?.name}
-            </Link>
+                href={getBeatmapsetPath(request.beatmapset_id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={beatmapset ? `${beatmapset.artist} — ${title}` : `Open ${title}`}
+                className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
+            />
+            <div
+                className={cn("pointer-events-none z-20 relative overflow-hidden rounded-b-xl p-2.5 gap-3 flex grow shrink-0 basis-0 self-stretch justify-between transition-[filter] duration-300 ease-in-out bg-tertiary-800 dark:bg-tertiary-950 bg-center bg-no-repeat tracking-[0.25px] before:pointer-events-none before:absolute before:inset-0 before:z-0 before:bg-[linear-gradient(to_bottom,rgba(0,0,0,0.2),transparent_30%,transparent_60%,rgba(0,0,0,0.2))] before:opacity-0 before:transition-opacity before:duration-300 before:ease-in-out group-hover/request-card:before:opacity-100", {"delay-300": hover})}
+                style={{
+                    backgroundImage: beatmapset
+                        ? `linear-gradient(to bottom, rgba(0,0,0,0.6), transparent 25%, transparent 50%, rgba(0,0,0,0.8)), url(${beatmapset.covers["cover"]})`
+                        : undefined,
+                    backgroundSize: "100% 100%, 215%",
+                }}>
+                <div
+                    className={cn("relative w-full h-full transition-opacity duration-300 ease-in-out delay-300 z-10", hover && "opacity-0 delay-0")}>
+                    <div className="flex w-full justify-between gap-1.5">
+                        <div className="flex gap-1.5 items-center">
+                            <RequestStatusBadge
+                                status={request.status}
+                                size="md"
+                            />
+                            {beatmapset && <BeatmapStatusBadge
+                                status={beatmapset.status}
+                                size="md"
+                                display="icon"
+                            />}
+                        </div>
+
+                        <div className="flex gap-1.5 items-center">
+                            <Button
+                                onClick={handlePreview}
+                                disabled={!previewBeatmap}
+                                aria-label={`Preview ${title}`}
+                                className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border"
+                            >
+                                <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
+                                PREVIEW
+                            </Button>
+                            <div
+                                className="bg-black/80 text-white rounded-lg p-1.5 leading-none text-sm overflow-hidden box-border">
+                                {formatTime(previewBeatmap?.total_length ?? 0)}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="absolute bottom-0 w-full text-white">
+                        <div className="text-lg font-bold leading-6 text-shadow-md text-shadow-black/40">
+                            {title}
+                        </div>
+                        <ArtistLabel artist={beatmapset?.artist} trackId={beatmapset?.track_id}
+                            className="text-sm font-semibold text-shadow-md text-shadow-black/40"/>
+                    </div>
+                </div>
+
+                <div
+                    className={cn("absolute w-full h-full backdrop-blur-sm backdrop-brightness-75 -mt-2.5 -ml-2.5 duration-300 delay-300 z-0", !hover && "opacity-0 delay-0")}/>
+            </div>
+            <div
+                className={cn("pointer-events-none bg-tertiary-100 group-hover/request-card:bg-tertiary-200 dark:group-hover/request-card:bg-tertiary-800 dark:text-white dark:bg-tertiary-900 flex shrink-0 gap-3 p-2.5 pt-4.5 -mt-2 self-stretch min-w-0 transition-colors duration-300 ease-in-out overflow-hidden relative tracking-wide z-10", showQueueFooter && "rounded-b-xl")}>
+                <Link href={getUserProfilePath(avatarUser.id)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`View ${avatarUser.name}'s profile`}
+                      className="pointer-events-auto z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-tertiary-200 bg-cover bg-center text-tertiary-600 dark:bg-tertiary-800 dark:text-tertiary-400"
+                      style={avatarUser.url ? {backgroundImage: `url(${avatarUser.url})`} : undefined}>
+                    {!avatarUser.url && <MdPerson className="size-6" aria-hidden="true"/>}
+                </Link>
+                <div className="z-10 min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-xs text-tertiary-600 dark:text-tertiary-400">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                                {showHost && beatmapset && <>
+                                    <div className="flex min-w-0 items-center gap-1 whitespace-nowrap" title={`by ${beatmapset.creator}`}>
+                                        by <Link href={getUserProfilePath(beatmapset.user_id)}
+                                                 target="_blank"
+                                                 rel="noopener noreferrer"
+                                                 className="pointer-events-auto min-w-0 truncate font-semibold text-primary-650 hover:underline dark:text-primary-300">
+                                            {beatmapset.creator}
+                                        </Link>
+                                    </div>
+                                    <span className="shrink-0">·</span>
+                                </>}
+                                <div className="flex min-w-0 items-center gap-1 whitespace-nowrap" title={`${requesterLabel} ${requesterName}`}>
+                                    {requesterLabel} <Link href={getUserProfilePath(request.user_id)}
+                                                          target="_blank"
+                                                          rel="noopener noreferrer"
+                                                          aria-label={`${requesterLabel} ${requesterName}`}
+                                                          className="pointer-events-auto flex min-w-0 items-center gap-1 font-semibold text-primary-650 hover:underline dark:text-primary-300">
+                                        {showHost && <InlineUserAvatar avatarUrl={request.user_profile?.avatar_url}/>}
+                                        <span className="truncate">{requesterName}</span>
+                                    </Link>
+                                </div>
+                            </div>
+                            <div className="flex items-center justify-end gap-1.5">
+                                {beatmapset && <>
+                                    <div className="flex items-center gap-1">
+                                        <MdPlayArrow aria-hidden="true"/>
+                                        {numberFormat.format(beatmapset.play_count)}
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <MdFavorite aria-hidden="true"/>
+                                        {numberFormat.format(beatmapset.favourite_count)}
+                                    </div>
+                                </>}
+                            </div>
+                            <span className="min-w-0 truncate" title={beatmapset?.source}>
+                                {beatmapset?.source}
+                            </span>
+                            <div className="justify-self-end">
+                                <RequestDate createdAt={request.created_at}/>
+                            </div>
+                        </div>
+                        {request.comment && (
+                            <div className="flex size-9 shrink-0 items-center justify-center">
+                                <RequestComment comment={request.comment}/>
+                            </div>
+                        )}
+                    </div>
+                    {beatmapset && (
+                        <GridBeatmapsetCardDetails
+                            beatmapset={beatmapset}
+                            onMouseEnter={() => setHover(true)}
+                            onMouseLeave={() => setHover(false)}
+                        />
+                    )}
+                </div>
+            </div>
+            {showQueueFooter && (
+                <Link
+                    href={`/queues/${request.queue_id}`}
+                    className="relative z-0 bg-tertiary-200 dark:bg-tertiary-800 w-full flex shrink-0 items-center justify-center text-tertiary-600 dark:text-tertiary-400 h-10 -mt-4 pt-4 text-sm"
+                >
+                    <span className="truncate">{request.queue?.name}</span>
+                </Link>
+            )}
         </div>
     );
-}
+};
 
 export default GridRequestCard;

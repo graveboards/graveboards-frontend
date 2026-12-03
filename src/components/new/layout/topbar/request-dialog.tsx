@@ -1,13 +1,6 @@
 "use client";
 
-import React, {
-    forwardRef,
-    startTransition,
-    useActionState,
-    useCallback,
-    useEffect,
-    useState
-} from "react";
+import React, {forwardRef, useCallback, useState} from "react";
 import {createPortal} from "react-dom";
 import Dialog from "@/components/shared/dialog";
 import QueuesSelect from "@/components/new/queues/queues-select";
@@ -16,44 +9,46 @@ import {Switch} from "@/components/ui/switch";
 import toast from "react-hot-toast";
 import {useAuth} from "@/context/auth-context";
 import {FaCircleNotch} from "react-icons/fa6";
-import {postRequest} from "@/actions/requests";
+import {getRequestTask, postRequest, type RequestTask} from "@/actions/requests";
+import {useRevalidateRequests} from "@/hooks/use-revalidate-requests";
+import type {Queue} from "@/types/queue";
 
-interface SubmitRequestParams {
-    beatmapsetId: number;
-    queues: number[];
-    comment: string;
-    userId: number;
-}
+const REQUEST_TASK_POLL_INTERVAL_MS = 1_000;
+const REQUEST_TASK_TIMEOUT_MS = 5 * 60_000;
+const MAX_REQUEST_QUEUES = 3;
 
-interface SubmitRequestState {
-    success: boolean | null;
-    message: string;
-}
+const isPending = (task: RequestTask | null) => !task?.completed_at && !task?.failed_at;
 
+/** Follows one submission until every task has an outcome. Each submission owns its toast and state. */
+const trackRequestTasks = async (taskIds: string[], onSettled: () => Promise<unknown>) => {
+    const toastId = toast.loading(
+        taskIds.length === 1 ? "Processing your request..." : `Processing ${taskIds.length} requests...`,
+    );
+    const deadline = Date.now() + REQUEST_TASK_TIMEOUT_MS;
+    let tasks: Array<RequestTask | null> = taskIds.map(() => null);
 
-const submitRequest = async (
-    prevState: SubmitRequestState,
-    { beatmapsetId, queues, comment, userId }: SubmitRequestParams
-): Promise<SubmitRequestState> => {
-    if (beatmapsetId === -1) {
-        return { success: false, message: "Invalid beatmap link." };
+    do {
+        await new Promise(resolve => setTimeout(resolve, REQUEST_TASK_POLL_INTERVAL_MS));
+        tasks = await Promise.all(taskIds.map(async (taskId, index) => {
+            const known = tasks[index];
+            if (known?.completed_at) return known;
+            // A failed poll keeps what is already known and is retried until the deadline.
+            return await getRequestTask(taskId).catch(() => null) ?? known;
+        }));
+    } while (tasks.some(isPending) && Date.now() < deadline);
+
+    void onSettled();
+
+    if (tasks.some(task => task?.failed_at && !task.completed_at)) {
+        toast.error("One or more requests couldn't be processed.", {id: toastId});
+    } else if (tasks.some(isPending)) {
+        toast.error("Processing is taking longer than expected. Check My Requests shortly.", {id: toastId});
+    } else {
+        toast.success(
+            taskIds.length === 1 ? "Your request is ready!" : `${taskIds.length} requests are ready!`,
+            {id: toastId},
+        );
     }
-
-    for (const queue of queues) {
-        const result = await postRequest({
-            beatmapset_id: beatmapsetId,
-            queue_id: queue,
-            comment,
-            user_id: userId,
-            mv_checked: true,
-        });
-
-        if (!result) {
-            return { success: false, message: "Failed to submit request." };
-        }
-    }
-
-    return { success: true, message: "Your request has been submitted and is being processed!" };
 };
 
 interface RequestDialogProps {
@@ -63,17 +58,20 @@ interface RequestDialogProps {
 const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
     ({ onClose }, ref) => {
         const [beatmapLink, setBeatmapLink] = useState<string>("");
-        const [queues, setQueues] = useState<number[]>([]);
+        const [queues, setQueues] = useState<Queue[]>([]);
         const [comment, setComment] = useState<string>("");
         const [rulesAccepted, setRulesAccepted] = useState(false);
+        const [isSubmitting, setIsSubmitting] = useState(false);
+        const revalidateRequests = useRevalidateRequests();
+        const {user, isAuthenticated} = useAuth();
 
         const getBeatmapsetId = (link: string): number => {
             const match = link.match(/https:\/\/osu.ppy.sh\/beatmapsets\/(\d+)/);
             return match ? parseInt(match[1], 10) : -1;
         };
 
-        const handleQueuesChange = useCallback((queues: number[]) => {
-            if (queues.length <= 3) {
+        const handleQueuesChange = useCallback((queues: Queue[]) => {
+            if (queues.length <= MAX_REQUEST_QUEUES) {
                 setQueues(queues);
                 setRulesAccepted(false);
             }
@@ -82,45 +80,54 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
         const handleSubmit = async (e: React.FormEvent) => {
             e.preventDefault();
 
-            if (!isAuthenticated || !user) return;
+            if (!isAuthenticated || !user || isSubmitting) return;
 
             const beatmapsetId = getBeatmapsetId(beatmapLink);
 
-            startTransition(
-                () => {
-                    dispatch({
-                        beatmapsetId,
-                        queues,
-                        comment,
-                        userId: user.id!,
-                    });
+            if (beatmapsetId === -1) {
+                toast.error("Invalid beatmap link.");
+                return;
+            }
+
+            setIsSubmitting(true);
+
+            const taskIds: string[] = [];
+            const failedQueues: string[] = [];
+
+            for (const queue of queues) {
+                const result = await postRequest({
+                    beatmapset_id: beatmapsetId,
+                    queue_id: queue.id,
+                    comment,
+                    user_id: user.id!,
+                    mv_checked: true,
+                }).catch(() => null);
+
+                if (result) {
+                    taskIds.push(result.task_id);
+                } else {
+                    failedQueues.push(queue.name);
                 }
-            );
+            }
+
+            setIsSubmitting(false);
+
+            if (failedQueues.length > 0) {
+                toast.error(`Failed to submit your request to: ${failedQueues.join(", ")}.`);
+            }
+
+            if (taskIds.length === 0) return;
+
+            // The queue selection stays: `QueuesSelect` owns it and keeps showing it.
+            setBeatmapLink("");
+            setComment("");
+            setRulesAccepted(false);
+            onClose();
+
+            void trackRequestTasks(taskIds, revalidateRequests);
         };
 
-        const [state, dispatch, isPending] = useActionState<SubmitRequestState, SubmitRequestParams>(
-            submitRequest,
-            { success: null, message: "" }
-        );
-
-        useEffect(() => {
-            if (state.success) {
-                toast.success(state.message);
-
-                setBeatmapLink("");
-                setQueues([]);
-                setComment("");
-                setRulesAccepted(false);
-
-                onClose();
-            } else if (state.success === false) {
-                toast.error(state.message);
-            }
-        }, [state, onClose]);
-
-        const { user, isAuthenticated } = useAuth();
-
-        if (typeof document === undefined || !isAuthenticated) return null;
+        if (typeof document === "undefined" || !isAuthenticated) return null;
 
         return (
             createPortal(
@@ -144,10 +151,10 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                                 Queue(s)<span className="text-red-500">*</span>
                             </span>
 
-                            <QueuesSelect maxSelections={3} onSelect={handleQueuesChange} />
+                            <QueuesSelect maxSelections={MAX_REQUEST_QUEUES} onSelect={handleQueuesChange}/>
 
-                            <span className="px-2 text-sm dark:text-tertiary-500 text-tertiary-400">
-                                You can select up to 3 queues at once.
+                            <span className="px-2 text-sm text-tertiary-600 dark:text-tertiary-400">
+                                You can select up to {MAX_REQUEST_QUEUES} queues at once.
                             </span>
                         </div>
 
@@ -163,7 +170,7 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                                 onChange={(e) => setComment(e.target.value)}
                             />
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-tertiary-400 dark:text-tertiary-500">
+                        <div className="flex items-center gap-2 text-sm text-tertiary-600 dark:text-tertiary-400">
                             <Switch
                                 id="queue-rules-accepted"
                                 required
@@ -180,11 +187,11 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                                 rounded="lg"
                                 className="px-4 py-2"
                                 type="submit"
-                                disabled={!beatmapLink || !queues.length || !rulesAccepted || isPending}
+                                disabled={!beatmapLink || !queues.length || !rulesAccepted || isSubmitting}
                             >
-                                {isPending ? (
+                                {isSubmitting ? (
                                     <>
-                                        Processing
+                                        Submitting
 
                                         <div className="items-center justify-center flex ml-1.5">
                                             <FaCircleNotch className="size-4 animate-spin"/>

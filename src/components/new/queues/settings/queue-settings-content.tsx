@@ -35,7 +35,7 @@ export const QueueSettingsContent = ({queue}: QueueSettingsContentProps) => (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pt-6">
         <header className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold">Queue settings</h1>
-            <p className="text-sm text-tertiary-500">
+            <p className="text-sm text-tertiary-600 dark:text-tertiary-400">
                 Most changes are saved automatically. Description changes must be saved manually.
             </p>
         </header>
@@ -68,7 +68,7 @@ const SettingsSection = ({title, description, children}: SettingsSectionProps) =
     <section className="flex flex-col gap-6 rounded-xl bg-tertiary-50 px-6 py-5 dark:bg-tertiary-900">
         <header className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">{title}</h2>
-            <p className="text-sm text-tertiary-500">{description}</p>
+            <p className="text-sm text-tertiary-600 dark:text-tertiary-400">{description}</p>
         </header>
         {children}
     </section>
@@ -103,7 +103,7 @@ const SettingField = ({
                 ) : (
                     <div className="font-semibold" id={labelId}>{label}</div>
                 )}
-                <p className="text-sm text-tertiary-500" id={descriptionId}>{description}</p>
+                <p className="text-sm text-tertiary-600 dark:text-tertiary-400" id={descriptionId}>{description}</p>
             </div>
             {status}
         </div>
@@ -436,7 +436,7 @@ const QueueDescriptionSetting = ({queue}: {queue: Queue}) => {
                         {description.value ? (
                             <QueueDescriptionMarkdown description={description.value}/>
                         ) : (
-                            <p className="text-sm text-tertiary-500">Nothing to preview.</p>
+                            <p className="text-sm text-tertiary-600 dark:text-tertiary-400">Nothing to preview.</p>
                         )}
                     </div>
                 )}
@@ -493,7 +493,7 @@ const EditorTab = ({
         }}
         className={cn(
             "relative h-10 px-3 text-sm font-semibold transition-colors",
-            selected ? "text-primary-500" : "text-tertiary-500 hover:text-tertiary-700",
+            selected ? "text-primary-500" : "text-tertiary-600 dark:text-tertiary-400 hover:text-tertiary-700 dark:hover:text-tertiary-200",
         )}
     >
         {children}
@@ -609,7 +609,7 @@ const QueueSettingStatus = ({status, errorMessage}: QueueSettingStatusProps) => 
 
     if (status === "saving") {
         return (
-            <span className="flex items-center gap-1.5 text-xs text-tertiary-500" role="status">
+            <span className="flex items-center gap-1.5 text-xs text-tertiary-600 dark:text-tertiary-400" role="status">
                 <FaCircleNotch className="size-3.5 animate-spin" aria-hidden="true"/>
                 Saving…
             </span>
