@@ -419,7 +419,7 @@ const PreviewPlayer = () => {
             className={cn(
                 "fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-xl dark:bg-tertiary-900",
                 isExpanded
-                    ? "bottom-0 left-0 right-0 top-24 w-auto max-w-none md:left-64 sm:top-28"
+                    ? "bottom-0 left-0 right-0 top-[var(--topbar-height,5.5rem)] w-auto max-w-none sm:top-[var(--topbar-height,7rem)] md:left-64"
                     : "bottom-0 right-0 w-full sm:m-4 sm:w-[40rem] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-20rem)]",
             )}
         >
@@ -500,7 +500,7 @@ const PreviewPlayer = () => {
                 {gameplayStatus !== "ready" && (
                     <div
                         aria-live="polite"
-                        className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center text-white"
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 px-8 text-center text-white"
                     >
                         {gameplayStatus === "loading" && (
                             <>
@@ -554,7 +554,7 @@ const PreviewPlayer = () => {
                     className="absolute inset-x-0 top-0 z-20 flex py-3 items-center justify-between gap-3 bg-linear-to-b from-black/80 to-transparent px-3 text-white">
                     <div className="min-w-0 flex-1 drop-shadow-md">
                         <div className="flex min-w-0 items-baseline gap-1 text-lg font-bold">
-                            <ArtistLabel artist={displayArtist} trackId={selection.trackId} className="max-w-[50%]"/>
+                            <ArtistLabel artist={displayArtist} trackId={selection.trackId} className="max-w-[50%] shrink-0"/>
                             <span className="shrink-0">-</span>
                             <span className="truncate">{displayTitle}</span>
                         </div>
@@ -589,7 +589,10 @@ const PreviewPlayer = () => {
                             aria-label={isExpanded ? "Restore preview size" : "Expand preview"}
                             aria-pressed={isExpanded}
                             onClick={() => setIsExpanded((expanded) => !expanded)}
-                            className="shrink-0 rounded-full p-1 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                            className={cn(
+                                "shrink-0 rounded-full p-1 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+                                !isExpanded && "hidden sm:block",
+                            )}
                         >
                             {isExpanded
                                 ? <MdFullscreenExit className="size-6"/>
