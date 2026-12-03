@@ -2,20 +2,24 @@
 
 import React, {FC, useCallback, useEffect, useRef, useState} from 'react';
 import {Button} from "@/components/ui/button";
-import {MdSearch} from "react-icons/md";
+import {MdFilterList, MdSearch} from "react-icons/md";
 import {usePathname, useRouter, useSearchParams} from "next/navigation";
 import {useSearch} from "@/context/search/search-context";
+import {ResourceFilters, ResourceFilterChips} from "@/components/new/resource-controls/resource-filters";
+import type {SearchQueryScope} from "@/types/search";
+import {cn} from "@/lib/utils";
 
 const SEARCH_DEBOUNCE_MS = 500;
 
 const SearchBar: FC = () => {
-    const {setSearch, registerCancelPendingSearch} = useSearch();
+    const {setSearch, filterQueries, registerCancelPendingSearch} = useSearch();
 
     const {replace} = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const q = searchParams.get("q") ?? "";
     const scope = searchParams.get("scope") || "beatmapsets";
+    const filterQuery = filterQueries[scope as SearchQueryScope] ?? filterQueries.beatmapsets;
 
     const [value, setValue] = useState(q);
 
@@ -94,6 +98,20 @@ const SearchBar: FC = () => {
         setSearch(q);
     }, [cancelPendingSearch, pathname, q, setSearch]);
 
+    const openSearch = (query: string, currentScope: string, currentPathname: string) => {
+        const params = new URLSearchParams();
+        params.set("scope", currentScope);
+
+        if (query) {
+            params.set("q", query);
+        }
+
+        pushedQueryRef.current = query;
+        isSelfSearchNavRef.current = currentPathname !== "/search";
+
+        replace(`/search?${params.toString()}`, {scroll: false});
+    };
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const nextValue = e.target.value;
         setValue(nextValue);
@@ -113,26 +131,27 @@ const SearchBar: FC = () => {
                 return;
             }
 
-            const params = new URLSearchParams();
-            params.set("scope", currentScope);
-
-            if (nextValue) {
-                params.set("q", nextValue);
-            }
-
-            const nextUrl = `/search?${params.toString()}`;
-            pushedQueryRef.current = nextValue;
-            isSelfSearchNavRef.current = currentPathname !== "/search";
-
-            replace(nextUrl);
+            openSearch(nextValue, currentScope, currentPathname);
         }, SEARCH_DEBOUNCE_MS);
+    };
+
+    const applyFilters: typeof filterQuery.setConditions = conditions => {
+        filterQuery.setConditions(conditions);
+
+        // Show the results, including text whose debounce has not fired yet.
+        if (pathname !== "/search" || value !== q) {
+            cancelPendingSearch();
+            setSearch(value);
+            openSearch(value, scope, pathname);
+        }
     };
 
     return (
         <div className="relative flex h-12 min-w-0 flex-1 items-center rounded-full">
             <div className="absolute">
-                <Button rounded="full" variant="clear" className="px-2.5 ml-1 text-xl">
-                    <MdSearch/>
+                <Button type="button" rounded="full" variant="clear" aria-label="Focus search"
+                        onClick={() => inputRef.current?.focus()} className="px-2.5 ml-1 text-xl">
+                    <MdSearch aria-hidden="true"/>
                 </Button>
             </div>
             <input
@@ -142,13 +161,41 @@ const SearchBar: FC = () => {
                 className="h-full w-0 min-w-0 flex-1 rounded-full px-12 caret-primary-500 outline-tertiary-400 dark:outline-hidden border-2 border-tertiary-200 dark:border-0 bg-white dark:bg-tertiary-900 dark:focus:bg-tertiary-800 transition-colors"
                 placeholder="Type to search..."
             />
-            {/*<div className="absolute right-0">
-                <Button rounded="full" variant="clear" className="px-2.5 mr-1 text-xl">
-                    <MdFilterList/>
-                </Button>
-            </div>*/}
+            <div className="absolute right-0">
+                <ResourceFilters
+                    key={filterQuery.endpointKey}
+                    endpointKey={filterQuery.endpointKey}
+                    scope={filterQuery.scopeFilters}
+                    conditions={filterQuery.conditions}
+                    draft={filterQuery.filterDraft}
+                    onDraftChange={filterQuery.setFilterDraft}
+                    onApply={applyFilters}
+                    trigger={
+                        <Button type="button" rounded="full" variant="clear"
+                                className={cn("px-2.5 mr-1 text-xl", filterQuery.conditions.length > 0 && "text-primary-500 dark:text-primary-400")}
+                                aria-label={`Search filters${filterQuery.conditions.length ? ` (${filterQuery.conditions.length} applied)` : ""}`}
+                                title="Search filters">
+                            <MdFilterList aria-hidden="true"/>
+                        </Button>
+                    }
+                />
+            </div>
         </div>
     );
 }
 
 export default SearchBar;
+
+export const SearchFilterChips = () => {
+    const pathname = usePathname();
+    const {filterQueries} = useSearch();
+    const searchParams = useSearchParams();
+    if (pathname !== "/search") return null;
+    const scope = searchParams.get("scope") || "beatmapsets";
+    const filterQuery = filterQueries[scope as SearchQueryScope] ?? filterQueries.beatmapsets;
+
+    return (
+        <ResourceFilterChips endpointKey={filterQuery.endpointKey} conditions={filterQuery.filterDraft}
+            appliedConditions={filterQuery.conditions} onRemove={filterQuery.removeFilterCondition}/>
+    );
+};
