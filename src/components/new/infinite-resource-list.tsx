@@ -11,6 +11,8 @@ import {useDebouncedValue} from "@/hooks/use-debounced-value";
 import {useResourceListQuery} from "@/hooks/use-resource-list-query";
 import {ResourceFilters, ResourceFilterChips} from "./resource-controls/resource-filters";
 import {ResourceSorting} from "./resource-controls/resource-sorting";
+import {ResourceGroupingControl} from "./resource-controls/resource-grouping";
+import {ServerGroupedResources} from "./resource-controls/server-grouped-resources";
 
 export enum Layout {
     List = "list",
@@ -35,6 +37,7 @@ type Props<K extends EndpointKey> = {
     showSearch?: boolean;
     showFilters?: boolean;
     showSorting?: boolean;
+    showGrouping?: boolean;
     editMode?: boolean;
     /** Page-level buttons shown after the list controls. */
     actions?: React.ReactNode;
@@ -64,6 +67,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                                                                 showSearch = true,
                                                                 showFilters = true,
                                                                 showSorting = true,
+                                                                showGrouping = true,
                                                                 editMode = false,
                                                                 actions,
                                                                 ...props
@@ -74,13 +78,17 @@ export function InfiniteResourceList<K extends EndpointKey>({
 
     const [layout, setLayout] = React.useState<Layout>(editMode ? Layout.List : defaultLayout ?? Layout.Grid);
     const query = useResourceListQuery(endpoint, params, defaults);
-    showControls = showControls && (showLayoutSwitch || showSearch || showFilters || showSorting);
+    const canGroup = showGrouping && query.groupingOptions.length > 0;
+    showControls = showControls && (canGroup || showLayoutSwitch || showSearch || showFilters || showSorting);
+    const grouping = canGroup ? query.selectedGrouping : undefined;
     const listClassName = cn("overflow-visible", layout === Layout.Grid ? "resource-grid" : "flex flex-col gap-2", classNames?.list);
 
     const {items, error, size, setSize, isReachingEnd, isEmpty, isValidating} = useAPIInfinite(
         endpoint,
         query.requestParams,
         defaults,
+        undefined,
+        !grouping,
     );
 
     useEffect(() => {
@@ -88,7 +96,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
             return;
         }
 
-        if (error || isEmpty || isReachingEnd || isValidating) {
+        if (grouping || error || isEmpty || isReachingEnd || isValidating) {
             return;
         }
 
@@ -102,7 +110,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
         }, 0);
 
         return () => clearTimeout(timeout);
-    }, [error, isEmpty, isReachingEnd, isValidating, items.length, setSize, size]);
+    }, [grouping, error, isEmpty, isReachingEnd, isValidating, items.length, setSize, size]);
 
     return (
         <section
@@ -116,6 +124,8 @@ export function InfiniteResourceList<K extends EndpointKey>({
 
                 {(showControls || actions) && (
                     <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end sm:gap-4">
+                        {showControls && canGroup && <ResourceGroupingControl options={query.groupingOptions} value={query.grouping} onChange={query.setGrouping}/>}
+                        {showControls && canGroup && (showLayoutSwitch || showSearch || showFilters || showSorting) && <ControlsDivider/>}
                         {showControls && showLayoutSwitch && <LayoutSwitch layout={layout} setLayout={setLayout}/>}
                         {showControls && showLayoutSwitch && (showSearch || showFilters || showSorting) && <ControlsDivider/>}
                         {showControls && (showSearch || showFilters || showSorting) && (
@@ -151,27 +161,33 @@ export function InfiniteResourceList<K extends EndpointKey>({
                 <ResourceFilterChips endpointKey={endpoint.key} conditions={query.filterDraft}
                     appliedConditions={query.conditions} onRemove={query.removeFilterCondition}/>
             )}
-            {error && (
+            {!grouping && error && (
                 <p role="alert" className="text-center text-primary-500">
                     Failed to load resources. Try adjusting your filters or retry shortly.
                 </p>
             )}
-            <InfiniteScroll
-                next={() => setSize(size + 1)}
-                hasMore={!error && !isReachingEnd}
-                loader={loader(layout)}
-                dataLength={items.length}
-                style={{overflow: "visible"}}
-                className={listClassName}
-                scrollThreshold={0.9}
-            >
-                {items.map((item, idx) => (
-                    <React.Fragment key={itemKey(item, idx)}>
-                        {renderItem(item, layout, editMode)}
-                    </React.Fragment>
-                ))}
-            </InfiniteScroll>
-            {isEmpty && (
+            {grouping ? (
+                <ServerGroupedResources endpoint={endpoint} params={query.requestParams} grouping={grouping}
+                    className={listClassName} loader={loader(layout)} itemKey={itemKey}
+                    renderItem={item => renderItem(item, layout, editMode)}/>
+            ) : (
+                <InfiniteScroll
+                    next={() => setSize(size + 1)}
+                    hasMore={!error && !isReachingEnd}
+                    loader={loader(layout)}
+                    dataLength={items.length}
+                    style={{overflow: "visible"}}
+                    className={listClassName}
+                    scrollThreshold={0.9}
+                >
+                    {items.map((item, idx) => (
+                        <React.Fragment key={itemKey(item, idx)}>
+                            {renderItem(item, layout, editMode)}
+                        </React.Fragment>
+                    ))}
+                </InfiniteScroll>
+            )}
+            {!grouping && isEmpty && (
                 <div className="flex flex-col items-center justify-center py-12">
                     <p className="text-center text-2xl font-semibold text-tertiary-400">No results found</p>
                     <p className="text-center text-md text-muted-foreground text-tertiary-600">Try adjusting your search
