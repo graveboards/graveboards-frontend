@@ -90,8 +90,8 @@ const beatmapsetGroups = [
         {path: "creator", label: "Creator", type: "string", icon: MdPersonOutline},
         {path: "source", label: "Source", type: "string"},
         {path: "tags", label: "Tags", type: "string"},
-        {path: "description", label: "Description", type: "string"},
-        {path: "status", label: "Status", type: "enum", choices: statusChoices, checkboxes: true, choiceBadge: "beatmap-status", operators: enumOperators},
+        // The beatmapset description is a JSON column, which the backend cannot compare to text.
+        {path: "status",label: "Status", type: "enum", choices: statusChoices, checkboxes: true, choiceBadge: "beatmap-status", operators: enumOperators},
         {path: "track_id", label: "Featured Artist track ID", type: "number", integer: true},
     ]},
     {title: "Genre & language", fields: [
