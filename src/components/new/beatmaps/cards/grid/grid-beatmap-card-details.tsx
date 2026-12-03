@@ -18,11 +18,9 @@ export const GridBeatmapCardDetails: FC<BeatmapDetailsProps> = ({
         <div
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
-            className="flex flex-col mt-2 gap-0 transition-[gap] duration-300 delay-300 ease-out group hover:gap-2 hover:delay-0"
+            className="pointer-events-auto flex w-fit max-w-full mt-2"
         >
-            <div className="flex items-center gap-1 self-stretch">
-                <BeatmapSnapshotLink beatmap={beatmap}/>
-            </div>
+            <BeatmapSnapshotLink beatmap={beatmap}/>
         </div>
     )
 }

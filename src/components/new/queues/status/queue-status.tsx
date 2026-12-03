@@ -16,7 +16,7 @@ const QueueStatus: FC<QueueStatusProps> = ({isOpen}) => {
         <div
             className={cn(
                 "flex items-center gap-1.5",
-                statuses.find(s => Boolean(s.value) === isOpen)?.colorClass || "text-tertiary-500"
+                statuses.find(s => Boolean(s.value) === isOpen)?.colorClass || "text-tertiary-600 dark:text-tertiary-400"
             )}
         >
             <MdCircle className="size-4"/>

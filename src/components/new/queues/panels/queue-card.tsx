@@ -9,6 +9,7 @@ import {Button} from "@/components/ui/button";
 import QueueStatus from "@/components/new/queues/status/queue-status";
 import {canManageQueue} from "@/lib/queue-permissions";
 import {CompactQueueDescription} from "@/components/new/queues/description/queue-description-markdown";
+import {getUserProfilePath} from "@/utils/beatmap-utils";
 
 interface QueuePanelProps {
     queue: Queue;
@@ -28,19 +29,20 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
                         <div>
                             <div className="font-semibold line-clamp-1 text-ellipsis">{queue.name}</div>
-                            <div className="text-sm text-tertiary-500 line-clamp-1 text-ellipsis">Owned by <a
-                                href={`https://osu.ppy.sh/users/${queue.user_id}`}
-                                className="font-semibold"
-                                target="_blank">{queue.user_profile?.username || queue.user_id}</a>
+                            <div className="text-sm text-tertiary-600 dark:text-tertiary-400 line-clamp-1 text-ellipsis">Owned by <Link
+                                href={getUserProfilePath(queue.user_id)}
+                                target="_blank" rel="noopener noreferrer"
+                                className="font-semibold">{queue.user_profile?.username || queue.user_id}</Link>
                                 {
                                     queue.manager_profiles?.length > 0 && (
                                         <>
-                                            • Managed by
+                                            {" • Managed by "}
                                             {
                                                 queue.manager_profiles?.map((manager, index) => (
                                                     <span key={index}>
-                                                    <a href={`https://osu.ppy.sh/users/${manager.user_id}`}
-                                                       className="font-semibold" target="_blank">{manager.username}</a>
+                                                    <Link href={getUserProfilePath(manager.user_id)}
+                                                       target="_blank" rel="noopener noreferrer"
+                                                       className="font-semibold">{manager.username}</Link>
                                                         {index < queue.manager_profiles?.length - 1 && ", "}
                                                 </span>
                                                 ))
@@ -70,7 +72,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
             </div>
             <Link href={`/queues/${queue.id}`}
                   className={`flex items-center justify-center bg-tertiary-100 hover:bg-tertiary-200 active:bg-tertiary-300 dark:bg-tertiary-800 dark:hover:bg-tertiary-700 dark:active:bg-tertiary-600 pl-8 -ml-8 hover:w-20 w-14 rounded-r-2xl transition-all duration-150 ease-in-out`}>
-                <MdChevronRight className="size-6 shrink-0 text-tertiary-500 justify-self-end"/>
+                <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400 justify-self-end"/>
             </Link>
         </div>
 

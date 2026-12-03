@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import React, { FC } from "react";
 import { Queue } from "@/types/queue";
 import QueueStatus from "@/components/new/queues/status/queue-status";
 import ManageQueueButton from "@/components/new/queues/manage/manage-queue-button";
 import QueueVisibility from "@/components/new/queues/visibility/queue-visibility";
 import QueueAbout from "@/components/new/queues/description/queue-about";
+import {getUserProfilePath} from "@/utils/beatmap-utils";
 
 interface QueueHeaderProps {
     queue: Queue;
@@ -23,22 +25,20 @@ const QueueHeader: FC<QueueHeaderProps> = ({ queue }) => {
                     <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
                         <div>
                             <div className="font-semibold">{queue.name}</div>
-                            <div className="text-sm text-tertiary-500">Owned by <a
-                                href={`https://osu.ppy.sh/users/${queue.user_id}`}
-                                className="font-semibold"
-                                rel="noopener noreferrer"
-                                target="_blank">{queue.user_profile.username}</a>
+                            <div className="text-sm text-tertiary-600 dark:text-tertiary-400">Owned by <Link
+                                href={getUserProfilePath(queue.user_id)}
+                                target="_blank" rel="noopener noreferrer"
+                                className="font-semibold">{queue.user_profile.username}</Link>
                                 {
                                     queue.manager_profiles.length > 0 && (
                                         <>
-                                            • Managed by
+                                            {" • Managed by "}
                                             {
                                                 queue.manager_profiles.map((manager, index) => (
                                                     <span key={index}>
-                                                    <a href={`https://osu.ppy.sh/users/${manager.user_id}`}
-                                                       className="font-semibold"
-                                                       rel="noopener noreferrer"
-                                                       target="_blank">{manager.username}</a>
+                                                    <Link href={getUserProfilePath(manager.user_id)}
+                                                       target="_blank" rel="noopener noreferrer"
+                                                       className="font-semibold">{manager.username}</Link>
                                                         {index < queue.manager_profiles.length - 1 && ", "}
                                                 </span>
                                                 ))

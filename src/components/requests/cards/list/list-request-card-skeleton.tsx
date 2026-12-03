@@ -1,30 +1,19 @@
-import React from 'react';
-
-const ListRequestCardSkeleton = () => {
-    return (
-        <div className="rounded-xl overflow-hidden bg-tertiary-50 dark:bg-tertiary-900 h-24">
-            <div className="flex flex-1 animate-pulse h-full">
-                <div className="hidden xl:block h-full aspect-video bg-tertiary-200 dark:bg-tertiary-750"></div>
-                <div className="flex w-full items-center gap-8 p-4 self-stretch">
-                    <div className="flex flex-col gap-1.5 w-1/4 xl:w-1/5">
-                        <div className="rounded-xl w-32 h-3 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="rounded-xl w-24 h-2 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="rounded-xl w-28 h-2 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="rounded-xl w-24 h-2 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="block lg:hidden rounded-xl w-24 h-2 bg-tertiary-100 dark:bg-tertiary-750"></div>
-                    </div>
-
-                    <div className="hidden lg:flex items-center gap-2 truncate">
-                        <div className="rounded-full size-10 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        <div className="flex flex-col gap-1.5">
-                            <div className="rounded-xl w-24 h-2 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                            <div className="rounded-xl w-32 h-3 bg-tertiary-200 dark:bg-tertiary-750"></div>
-                        </div>
-                    </div>
-                </div>
+const ListRequestCardSkeleton = () => (
+    <div className="@container/list-card flex h-16 min-w-0 animate-pulse overflow-hidden rounded-xl bg-tertiary-50 dark:bg-tertiary-900">
+        <div className="hidden w-56 shrink-0 bg-tertiary-200 dark:bg-tertiary-750 @min-[64rem]/list-card:block"/>
+        <div className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 @min-[40rem]/list-card:gap-4 @min-[40rem]/list-card:px-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="h-4 w-3/4 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+                <div className="h-3 w-1/2 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
             </div>
+            <div className="hidden w-20 flex-col gap-2 @min-[64rem]/list-card:flex">
+                <div className="h-3 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+                <div className="h-3 w-3/4 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+            </div>
+            <div className="size-9 shrink-0 rounded-md bg-tertiary-200 dark:bg-tertiary-750"/>
         </div>
-    );
-};
+        <div className="w-6 shrink-0 bg-tertiary-200 dark:bg-tertiary-750"/>
+    </div>
+);
 
 export default ListRequestCardSkeleton;
