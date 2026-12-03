@@ -143,7 +143,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                 loader={loader(layout)}
                 dataLength={items.length}
                 style={{overflow: "visible"}}
-                className={cn("gap-4 overflow-visible", layout === Layout.Grid ? "grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]" : "flex flex-col", classNames?.list)}
+                className={cn("gap-4 overflow-visible", layout === Layout.Grid ? "resource-grid" : "flex flex-col", classNames?.list)}
                 scrollThreshold={0.9}
             >
                 {items.map((item, idx) => (

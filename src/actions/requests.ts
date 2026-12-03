@@ -14,6 +14,15 @@ interface PostRequest {
     queue_id: number;
 }
 
+export interface RequestSubmission {
+    task_id: string;
+}
+
+export interface RequestTask {
+    completed_at: string | null;
+    failed_at: string | null;
+}
+
 export const getRequests = async (params: URLSearchParams) => {
     const session = await verifySession();
 
@@ -56,7 +65,32 @@ export const postRequest = async (request: PostRequest) => {
         return null;
     }
 
-    return await response.json();
+    // Task IDs are 63-bit hashes, which JSON.parse would round, so read the digits as text.
+    const taskId = (await response.text()).match(/"task_id"\s*:\s*"?(\d+)/)?.[1];
+
+    return taskId ? {task_id: taskId} satisfies RequestSubmission : null;
+};
+
+export const getRequestTask = async (taskId: string) => {
+    const session = await verifySession();
+
+    if (!session) {
+        return;
+    }
+
+    const response = await fetch(`${API_URL}/requests/tasks/${taskId}`, {
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.token}`
+        },
+        cache: "no-store",
+    });
+
+    if (!response.ok) {
+        return null;
+    }
+
+    return await response.json() as RequestTask;
 };
 
 export const patchRequest = async (id: number, request: Partial<Request>) => {

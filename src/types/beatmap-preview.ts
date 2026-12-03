@@ -14,6 +14,7 @@ export interface BeatmapPreviewSelection extends BeatmapPreviewDifficulty {
     previewUrl: string;
     title: string;
     artist: string;
+    trackId?: number | null;
     coverUrl?: string;
     mapperName: string;
     mapperAvatarUrl?: string;
