@@ -24,7 +24,8 @@ export type FilterField = {
     checkboxes?: boolean;
     operators?: readonly Operator[];
     integer?: boolean;
-    lookup?: "user" | "username";
+    /** The value is a user ID that can also be entered as a username. */
+    lookup?: "user";
 };
 export type FilterGroup = {title: string; fields: readonly FilterField[]};
 
@@ -65,6 +66,11 @@ export const fieldOperators: Record<FieldType, readonly Operator[]> = {
 
 export function getFieldOperators(field: FilterField): readonly Operator[] {
     return field.operators ?? fieldOperators[field.type];
+}
+
+// Ranges over user IDs stay numeric inputs.
+export function usesUserLookup(field: FilterField | undefined, operator: Operator): boolean {
+    return field?.lookup === "user" && ["eq", "neq", "in", "not_in"].includes(operator);
 }
 
 // Requests use the backend's IntegerField, StringField and RequestStatusField schemas.
@@ -136,6 +142,7 @@ const beatmapGroups = [
         {path: "total_length", label: "Total length (seconds)", type: "number"},
     ]},
     {title: "Beatmap", fields: [
+        {path: "user_id", label: "Mapper", type: "number", integer: true, lookup: "user"},
         {path: "version", label: "Difficulty name", type: "string"},
         {path: "mode", label: "Ruleset", type: "enum", choices: modeChoices, checkboxes: true, choiceBadge: "ruleset", operators: enumOperators},
         {path: "max_combo", label: "Max combo", type: "number"},
@@ -184,7 +191,7 @@ export const filterGroups = {
     ]}],
     Beatmapsets: [{title: "Beatmapset", fields: [
         {path: "id", label: "Set ID", type: "number", integer: true},
-        {path: "user_id", label: "Creator ID", type: "number", integer: true},
+        {path: "user_id", label: "Uploader", type: "number", integer: true, lookup: "user"},
     ]}, ...beatmapsetGroups.map(group => ({...group, fields: group.fields.map(field => ({
         ...field, path: `snapshots.${field.path}` as const,
     }))}))],
@@ -197,7 +204,7 @@ export const filterGroups = {
     BeatmapsetListings: beatmapsetListingGroups,
     BeatmapListings: beatmapListingGroups,
     Queues: [{title: "Queue", fields: [
-        {path: "user_id", label: "Owner ID", type: "number", integer: true},
+        {path: "user_id", label: "Owner", icon: MdPersonOutline, type: "number", integer: true, lookup: "user"},
         {path: "name", label: "Name", type: "string"},
         {path: "description", label: "Description", type: "string"},
         {path: "is_open", label: "Open", type: "boolean"},
@@ -208,7 +215,7 @@ export const filterGroups = {
         {path: "updated_at", label: "Updated", type: "date"},
     ]}],
     Requests: [{title: "Request", fields: [
-        {path: "user_id", label: "User ID", icon: MdPersonOutline, type: "number", integer: true},
+        {path: "user_id", label: "User", icon: MdPersonOutline, type: "number", integer: true, lookup: "user"},
         {path: "beatmapset_id", label: "Beatmapset ID", icon: MdOutlineNumbers, type: "number", integer: true},
         {path: "queue_id", label: "Queue ID", icon: MdOutlineNumbers, type: "number", integer: true},
         {path: "status", label: "Request Status", icon: MdOutlineNumbers, type: "enum", choiceBadge: "request-status", operators: requestStatusOperators, choices: [

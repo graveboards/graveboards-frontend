@@ -15,10 +15,12 @@ import {ChipsInput} from "@/components/ui/chips-input";
 import {DatePicker} from "@/components/ui/date-picker";
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Switch} from "@/components/ui/switch";
+import {UserLookupInput} from "@/components/new/users/user-lookup-input";
+import {useLookupUsers} from "@/hooks/use-lookup-users";
 import {cn} from "@/lib/utils";
 import type {EndpointKey} from "@/types/endpoints";
 import {ControlPopover, ControlSelect} from "./control-popover";
-import {filterGroups, getFieldOperators, getOperatorLabel, type Choice, type FilterField, type FilterGroup, type Operator} from "./fields";
+import {filterGroups, getFieldOperators, getOperatorLabel, usesUserLookup, type Choice, type FilterField, type FilterGroup, type Operator} from "./fields";
 import {countFilterChanges, createFilterDraft, filterError, isFilterApplied, isScopedFilter, type DraftFilterCondition, type FilterCondition} from "./filter-state";
 import {getEasyOperators, hasAdvancedConditions, isEasyField, setEasyChoices, updateEasyCondition} from "./easy-filter-state";
 import {getFieldIcon} from "./filter-presentation";
@@ -80,11 +82,12 @@ function FilterCheckboxes({field, values, onChange, multiple = true}: {
     </div>;
 }
 
-function FilterValue({field, condition, enabled, onChange, placeholder}: {
+function FilterValue({field, condition, enabled, onChange, onUserChange, placeholder}: {
     field: FilterField;
     condition: DraftFilterCondition;
     enabled: boolean;
     onChange: (value: string) => void;
+    onUserChange: (value: string, userInput: string) => void;
     placeholder?: string;
 }) {
     const id = useId();
@@ -107,6 +110,10 @@ function FilterValue({field, condition, enabled, onChange, placeholder}: {
                         {condition.value === "" ? "Any" : condition.value === "true" ? "Yes" : "No"}
                     </label>
                 </div>
+            ) : usesUserLookup(field, condition.operator) ? (
+                <UserLookupInput aria-label={`${field.label} value`} aria-invalid={Boolean(error)} aria-describedby={errorId}
+                    value={selectedValues} input={condition.userInput ?? ""} multiple={isMultiple}
+                    onBlur={() => setTouched(true)} onValueChange={(values, input) => onUserChange(values.join(","), input)}/>
             ) : field.type === "date" ? (
                 <DatePicker aria-label={`${field.label} value`} aria-invalid={Boolean(error)} aria-describedby={errorId}
                     value={condition.value ? new Date(`${condition.value}T00:00:00`) : undefined}
@@ -203,7 +210,9 @@ function FilterFieldEditor({field, conditions, onChange}: {
                             const becomesSingleChoice = (field.choices || field.lookup) && value !== "in" && value !== "not_in";
                             update(condition.id, {
                                 operator: value as Operator,
-                                userInput: changesValueType ? undefined : condition.userInput,
+                                // Unresolved text would block Apply unseen once its input is gone.
+                                userInput: changesValueType || (field.lookup && !usesUserLookup(field, value as Operator))
+                                    ? undefined : condition.userInput,
                                 value: changesValueType && field.type !== "boolean" ? ""
                                     : becomesSingleChoice ? condition.value.split(",")[0] : condition.value,
                             });
@@ -221,6 +230,7 @@ function FilterFieldEditor({field, conditions, onChange}: {
                         })}/>
                     <div className={cn("min-w-0 col-start-2 sm:col-span-1", index === 0 ? "col-span-3 row-start-2" : "col-span-2 row-start-1")}>
                         <FilterValue field={field} condition={condition} enabled={conditions.length > 0}
+                            onUserChange={(value, userInput) => update(condition.id, {value, userInput})}
                             onChange={value => update(condition.id, {value})}/>
                     </div>
                     {index === 0 && (
@@ -281,14 +291,14 @@ function EasyFilterFieldEditor({field, conditions, onChange, onAdvanced}: {
                         const label = range ? field.type === "date"
                             ? operator === "gte" ? "From" : "Through"
                             : operator === "gte" ? "Minimum" : operator === "lt" ? "Under" : "Maximum" : undefined;
-                        const change = (value: string) => onChange(updateEasyCondition(field, conditions, operator, value));
+                        const change = (value: string, userInput?: string) => onChange(updateEasyCondition(field, conditions, operator, value, userInput));
 
                         return (
                             <div key={operator} className="min-w-0 space-y-1">
                                 {label && <span className="text-xs text-tertiary-600 dark:text-tertiary-400">{label}</span>}
                                 <FilterValue field={label ? {...field, label: `${field.label} ${label.toLowerCase()}`} : field}
                                         condition={condition} enabled={Boolean(saved)} placeholder={range ? "Any" : undefined}
-                                        onChange={change}/>
+                                        onChange={change} onUserChange={change}/>
                             </div>
                         );
                     })}
@@ -423,6 +433,9 @@ export function ResourceFilterChips({endpointKey, conditions, appliedConditions,
     const groups: readonly FilterGroup[] = filterGroups[endpointKey];
     const fields = groups.flatMap(group => group.fields);
     const visibleConditions = conditions.filter(condition => condition.value.trim());
+    const isUserCondition = (condition: FilterCondition) =>
+        usesUserLookup(fields.find(field => field.path === condition.path), condition.operator);
+    const {data: users} = useLookupUsers(visibleConditions.filter(isUserCondition).flatMap(condition => condition.value.split(",")));
     if (!visibleConditions.length) return null;
     return (
         <div className="flex min-w-0 flex-wrap gap-2" aria-label="Filters">
@@ -430,7 +443,10 @@ export function ResourceFilterChips({endpointKey, conditions, appliedConditions,
                 const field = fields.find(field => field.path === condition.path);
                 const value = condition.operator === "is_null" || field?.type === "boolean"
                     ? condition.value === "true" ? "Yes" : "No"
-                    : field?.choices ? condition.value.split(",").map(value =>
+                    : isUserCondition(condition) ? condition.value.split(",").map(id =>
+                        users?.find(user => String(user.user_id) === id)?.username ?? `User #${id}`,
+                    ).join(", ")
+                    : field?.choices ?condition.value.split(",").map(value =>
                         field.choices?.find(choice => String(choice.value) === value)?.label ?? value,
                     ).join(", ") : condition.value;
                 const label = `${field?.label ?? condition.path} ${getOperatorLabel(field, condition.operator).toLowerCase()} ${value}`;
