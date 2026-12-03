@@ -4,22 +4,22 @@ import {patchRequest} from "@/actions/requests";
 import {useRevalidateRequests} from "@/hooks/use-revalidate-requests";
 import type {Request, RequestStatus} from "@/types/request";
 
-/** Changes a request's status and shows the new one while the lists refetch. */
+/** Changes a request's status. The new one is shown until the request is loaded again. */
 export const useRequestStatus = (request: Request) => {
     const revalidateRequests = useRevalidateRequests();
 
     const [state, dispatch, isPending] = useActionState(async (prevState: {
-        baseStatus: RequestStatus;
+        revision: string;
         status: RequestStatus;
     }, status: RequestStatus) => {
-        const currentStatus = prevState.baseStatus === request.status ? prevState.status : request.status;
-        const unchanged = {baseStatus: request.status, status: currentStatus};
+        const currentStatus = prevState.revision === request.updated_at ? prevState.status : request.status;
+        const unchanged = {revision: request.updated_at, status: currentStatus};
 
         if (status === currentStatus) return unchanged;
 
         let succeeded = false;
         try {
-            succeeded = Boolean(await patchRequest(request.id, {status}));
+            succeeded = Boolean(await patchRequest(request.id, {status}, currentStatus));
         } catch {
             succeeded = false;
         }
@@ -32,11 +32,11 @@ export const useRequestStatus = (request: Request) => {
 
         // Also after a failure: it usually means the request changed since it was loaded.
         await revalidateRequests();
-        return succeeded ? {baseStatus: request.status, status} : unchanged;
-    }, {baseStatus: request.status, status: request.status});
+        return succeeded ? {revision: request.updated_at, status} : unchanged;
+    }, {revision: request.updated_at, status: request.status});
 
     return {
-        status: state.baseStatus === request.status ? state.status : request.status,
+        status: state.revision === request.updated_at ? state.status : request.status,
         isPending,
         changeStatus: (status: RequestStatus) => startTransition(() => dispatch(status)),
     };
