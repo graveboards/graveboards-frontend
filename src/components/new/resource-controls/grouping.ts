@@ -41,7 +41,7 @@ const groupings: Record<EndpointKey, readonly GroupingOption[]> = {
         {id: "age", label: "Request age"},
         {id: "requester", label: "Requester", fixedBy: "user_id"},
         {id: "queue", label: "Queue", fixedBy: "queue_id"},
-        {id: "beatmapset-status", label: "Beatmapset status"},
+        {id: "beatmapset_status", label: "Beatmapset status"},
         {id: "mapper", label: "Host"},
         {id: "artist", label: "Artist"},
     ],

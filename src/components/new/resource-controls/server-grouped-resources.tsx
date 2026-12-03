@@ -41,7 +41,7 @@ function GroupedResources<K extends EndpointKey>(props: Props<K>) {
     }));
     const [page, setPage] = useState(0);
     const {data, error, isLoading, isValidating, mutate} = useResourceGroups(endpoint, params, context, page);
-    const pageCount = Math.max(1, Math.ceil((data?.totalGroups ?? 0) / GROUPS_PAGE_SIZE));
+    const pageCount = Math.max(1, Math.ceil((data?.total_groups ?? 0) / GROUPS_PAGE_SIZE));
     useEffect(() => {
         if (data && page >= pageCount) setPage(pageCount - 1);
     }, [data, page, pageCount]);
@@ -53,7 +53,7 @@ function GroupedResources<K extends EndpointKey>(props: Props<K>) {
             {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}>
                 <GroupItems {...props} context={context} group={group}/>
             </ResourceGroup>)}
-            {data.totalItems === 0 && (emptyState ?? <p className="py-12 text-center text-tertiary-500">No results found</p>)}
+            {data.total_items === 0 && (emptyState ?? <p className="py-12 text-center text-tertiary-500">No results found</p>)}
             {pageCount > 1 && <GroupPagination label="Groups" page={page} pageCount={pageCount}
                 disabled={isValidating} onChange={setPage}/>}
         </>}

@@ -9,10 +9,10 @@ import type {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/typ
 export type ResourceGroupSummary = {key: string | null; label: string; rank: number | null; count: number};
 export type ResourceGroupsPage = {
     groups: ResourceGroupSummary[];
-    totalGroups: number;
-    totalItems: number;
+    total_groups: number;
+    total_items: number;
     reference: string;
-    timeZone: string;
+    time_zone: string;
 };
 export type GroupingRequest = {id: string; timeZone: string; reference: string};
 export const GROUPS_PAGE_SIZE = 10;
