@@ -1,16 +1,15 @@
 "use client";
 
-import React, {FC, useEffect} from 'react';
+import React, {FC, useCallback, useEffect, useRef, useState} from 'react';
 import {Button} from "@/components/ui/button";
 import {MdSearch} from "react-icons/md";
 import {usePathname, useRouter, useSearchParams} from "next/navigation";
 import {useSearch} from "@/context/search/search-context";
-import {useDebouncedValue} from "@/hooks/use-debounced-value";
 
 const SEARCH_DEBOUNCE_MS = 500;
 
 const SearchBar: FC = () => {
-    const {setSearch} = useSearch();
+    const {setSearch, registerCancelPendingSearch} = useSearch();
 
     const {replace} = useRouter();
     const pathname = usePathname();
@@ -18,61 +17,116 @@ const SearchBar: FC = () => {
     const q = searchParams.get("q") ?? "";
     const scope = searchParams.get("scope") || "beatmapsets";
 
-    const [value, setValue] = React.useState(q);
-    const debouncedSearch = useDebouncedValue(value, SEARCH_DEBOUNCE_MS);
+    const [value, setValue] = useState(q);
 
-    const inputRef = React.useRef<HTMLInputElement>(null);
-    const pushedQueryRef = React.useRef(q);
-    const pendingUrlSyncRef = React.useRef<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const pushedQueryRef = useRef(q);
+    const lastPathnameRef = useRef(pathname);
+    const isSelfSearchNavRef = useRef(false);
+    const routeRef = useRef({pathname, q, scope});
+    routeRef.current = {pathname, q, scope};
+
+    const cancelPendingSearch = useCallback(() => {
+        if (debounceTimeoutRef.current !== null) {
+            clearTimeout(debounceTimeoutRef.current);
+            debounceTimeoutRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
-        if (q !== pushedQueryRef.current) {
-            pendingUrlSyncRef.current = q;
+        registerCancelPendingSearch(cancelPendingSearch);
+        return () => registerCancelPendingSearch(null);
+    }, [cancelPendingSearch, registerCancelPendingSearch]);
+
+    // Cancel any pending debounced search as soon as navigation starts so a slow route transition cannot be superseded.
+    useEffect(() => {
+        const handleDocumentClick = (event: MouseEvent) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            const target = event.target;
+            const anchor = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
+            if (!anchor || anchor.hasAttribute("download")) return;
+            if (anchor.target && anchor.target !== "_self") return;
+
+            const rawHref = anchor.getAttribute("href");
+            if (!rawHref || rawHref.startsWith("#")) return;
+
+            try {
+                const url = new URL(anchor.href, window.location.href);
+                if (url.origin === window.location.origin && url.pathname === window.location.pathname && url.search === window.location.search) {
+                    return;
+                }
+            } catch {
+                return;
+            }
+
+            cancelPendingSearch();
+        };
+
+        const handlePopState = () => {
+            cancelPendingSearch();
+        };
+
+        document.addEventListener("click", handleDocumentClick, true);
+        window.addEventListener("popstate", handlePopState);
+
+        return () => {
+            document.removeEventListener("click", handleDocumentClick, true);
+            window.removeEventListener("popstate", handlePopState);
+            cancelPendingSearch();
+        };
+    }, [cancelPendingSearch]);
+
+    useEffect(() => {
+        const pathnameChanged = pathname !== lastPathnameRef.current;
+        lastPathnameRef.current = pathname;
+        const isSelfNav = isSelfSearchNavRef.current;
+        isSelfSearchNavRef.current = false;
+
+        if (q !== pushedQueryRef.current || (pathnameChanged && !isSelfNav)) {
+            cancelPendingSearch();
             pushedQueryRef.current = q;
             setValue((prev) => prev === q ? prev : q);
         }
 
         setSearch(q);
-    }, [q, setSearch]);
+    }, [cancelPendingSearch, pathname, q, setSearch]);
 
-    useEffect(() => {
-        if (pendingUrlSyncRef.current !== null) {
-            if (debouncedSearch !== pendingUrlSyncRef.current) {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const nextValue = e.target.value;
+        setValue(nextValue);
+        cancelPendingSearch();
+
+        debounceTimeoutRef.current = setTimeout(() => {
+            debounceTimeoutRef.current = null;
+            const {pathname: currentPathname, q: currentQ, scope: currentScope} = routeRef.current;
+
+            setSearch(nextValue);
+
+            if (nextValue === currentQ && nextValue === pushedQueryRef.current) {
                 return;
             }
 
-            pendingUrlSyncRef.current = null;
-        }
+            if (currentPathname !== "/search" && nextValue.trim().length === 0) {
+                return;
+            }
 
-        setSearch(debouncedSearch);
+            const params = new URLSearchParams();
+            params.set("scope", currentScope);
 
-        if (debouncedSearch === q) {
-            return;
-        }
+            if (nextValue) {
+                params.set("q", nextValue);
+            }
 
-        if (pathname !== "/search" && debouncedSearch.trim().length === 0) {
-            return;
-        }
+            const nextUrl = `/search?${params.toString()}`;
+            pushedQueryRef.current = nextValue;
+            isSelfSearchNavRef.current = currentPathname !== "/search";
 
-        const params = new URLSearchParams();
-
-        params.set("scope", scope);
-
-        if (debouncedSearch) {
-            params.set("q", debouncedSearch);
-        }
-
-        const nextUrl = `/search?${params.toString()}`;
-        pushedQueryRef.current = debouncedSearch;
-
-        replace(nextUrl);
-    }, [debouncedSearch, pathname, q, replace, scope, setSearch]);
-
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const newValue = e.target.value;
-        pendingUrlSyncRef.current = null;
-        setValue(newValue);
-    }
+            replace(nextUrl);
+        }, SEARCH_DEBOUNCE_MS);
+    };
 
     return (
         <div className="relative flex h-12 min-w-0 flex-1 items-center rounded-full">

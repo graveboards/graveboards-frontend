@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import type {Metadata} from 'next';
 import BeatmapsetListings from "@/components/new/beatmapset-listings";
 import {BeatmapsetSnapshotSortingEnum, Order} from "@/types/sorting";
+import PageContent from "@/components/new/layout/page-content";
 
 export const metadata: Metadata = {
     title: 'Home | Graveboards',
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 const Home = () => {
     return (
-        <div className="flex flex-col gap-6">
+        <PageContent className="flex flex-col gap-6">
             <BeatmapsetListings
                 title="Latest Beatmapsets"
                 defaultSorting={[
@@ -21,7 +22,7 @@ const Home = () => {
                 showFilters={false}
                 showSearch={false}
             />
-        </div>
+        </PageContent>
     );
 };
 

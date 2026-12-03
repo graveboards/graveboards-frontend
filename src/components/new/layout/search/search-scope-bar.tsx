@@ -4,6 +4,7 @@ import React from 'react';
 import {useRouter, useSearchParams} from "next/navigation";
 import {SearchQueryScope} from "@/types/search";
 import {PageTab, PageTabs} from "@/components/new/layout/page-tabs";
+import {useSearch} from "@/context/search/search-context";
 
 const items: Record<SearchQueryScope, { label: string }> = {
     beatmapsets: {label: "Beatmapsets"},
@@ -15,6 +16,7 @@ const items: Record<SearchQueryScope, { label: string }> = {
 const SearchScopeBar = () => {
     const {replace, push} = useRouter();
     const searchParams = useSearchParams();
+    const {cancelPendingSearch} = useSearch();
 
     const scope = searchParams.get("scope") as SearchQueryScope ?? "beatmapsets";
     const q = searchParams.get("q");
@@ -22,6 +24,8 @@ const SearchScopeBar = () => {
     const isActive = (queryScope: SearchQueryScope) => scope === queryScope;
 
     const handleScopeChange = (scope: SearchQueryScope) => {
+        cancelPendingSearch();
+
         const params = new URLSearchParams();
         params.set("scope", scope);
         if (q) {

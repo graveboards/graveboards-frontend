@@ -12,6 +12,8 @@ import AuthToast from "@/components/new/layout/auth-toast";
 import {TimeProvider} from "@/context/time-context";
 import {ThemeProvider} from "@/context/theme-context";
 import {TooltipProvider} from "@/components/ui/tooltip";
+import Topbar from "@/components/new/layout/topbar/topbar";
+import {SearchProvider} from "@/context/search/search-context";
 
 export const metadata: Metadata = {
     title: "Graveboards",
@@ -34,7 +36,12 @@ const RootLayout = ({
                     }: Readonly<{
     children: React.ReactNode;
 }>) => (
-    <html lang="en" suppressHydrationWarning>
+    <html
+        lang="en"
+        data-scroll-behavior="smooth"
+        className="scroll-smooth scroll-pt-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] motion-reduce:scroll-auto"
+        suppressHydrationWarning
+    >
     <head>
         <script dangerouslySetInnerHTML={{__html: themeScript}}/>
     </head>
@@ -52,7 +59,10 @@ const RootLayout = ({
                             <div className="flex">
                                 <Sidebar/>
                                 <div className="min-w-0 flex-1">
-                                    {children}
+                                    <SearchProvider>
+                                        <Topbar/>
+                                        {children}
+                                    </SearchProvider>
                                 </div>
                             </div>
                         </SidebarProvider>
