@@ -1,11 +1,13 @@
+"use client";
+
 import ProfileButton from "@/components/new/layout/topbar/profile-button";
 import LoginButton from "@/components/new/layout/topbar/login-button";
-import {verifySession} from "@/actions/session";
+import {useAuth} from "@/context/auth-context";
 
-const AuthButton = async () => {
-    const session = await verifySession();
+const AuthButton = () => {
+    const {isAuthenticated} = useAuth();
 
-    return session ? <ProfileButton/> : <LoginButton/>;
+    return isAuthenticated ? <ProfileButton/> : <LoginButton/>;
 };
 
 export default AuthButton;

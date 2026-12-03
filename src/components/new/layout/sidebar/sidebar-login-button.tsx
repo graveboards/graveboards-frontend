@@ -28,7 +28,7 @@ const SidebarLoginButton = () => {
     return (
         <SidebarButton
             onClick={() => {
-                startTransition(action);
+                startTransition(() => action(`${window.location.pathname}${window.location.search}`));
                 setDisabled(true);
             }}
             disabled={isDisabled}

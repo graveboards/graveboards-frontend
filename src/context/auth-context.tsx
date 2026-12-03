@@ -1,10 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {createContext, useContext} from "react";
 import { User } from "@/types/user";
 import { fetchUser, logoutUser as logoutUser } from "@/actions/auth";
 import toast from "react-hot-toast";
 import {isAdminUser} from "@/lib/queue-permissions";
+import useSWR from "swr";
 
 interface AuthContextType {
     user: User | null;
@@ -24,28 +25,25 @@ export const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const {
+        data: user = null,
+        isLoading,
+        mutate,
+    } = useSWR<User | null>(
+        "auth/current-user",
+        async () => (await fetchUser()) ?? null,
+        {
+            revalidateOnFocus: false,
+            shouldRetryOnError: false,
+            onError: () => {
+                toast.error("We couldn't load your session. Please sign in again.");
+            },
+        },
+    );
 
     const isAuthenticated = !!user;
 
     const isAdmin = isAdminUser(user);
-
-    useEffect(() => {
-        const fetchUserData = async () => {
-            try {
-                const userData = await fetchUser();
-                setUser(userData || null);
-            } catch {
-                toast.error("We couldn't load your session. Please sign in again.");
-                setUser(null);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchUserData().then();
-    }, []);
 
     const logout = async () => {
         try {
@@ -55,7 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
         }
 
-        setUser(null);
+        await mutate(null, {revalidate: false});
         window.location.reload();
     };
 
