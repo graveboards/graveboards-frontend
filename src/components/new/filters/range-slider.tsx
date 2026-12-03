@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useRef, useState} from 'react';
 import * as Slider from '@radix-ui/react-slider';
 
 const RangeSlider = ({
@@ -7,23 +7,33 @@ const RangeSlider = ({
     min,
     max,
     step = 0.01,
+    label = "Range",
 }: {
     values: number[];
     setValues: React.Dispatch<React.SetStateAction<number[]>>;
     min: number;
     max: number;
     step?: number;
+    label?: string;
 }) => {
+    const [previewValues, setPreviewValues] = useState<number[] | null>(null);
+    const dragging = useRef(false);
+    const displayedValues = previewValues ?? values;
+    const finishDrag = () => {
+        dragging.current = false;
+        setPreviewValues(null);
+    };
     const isRange = values.length === 2;
 
     const clamp = (value: number) => Math.min(max, Math.max(min, value));
-    const first = Number.isFinite(values[0]) ? clamp(values[0]) : min;
-    const second = Number.isFinite(values[1]) ? clamp(values[1]) : max;
+    const first = Number.isFinite(displayedValues[0]) ? clamp(displayedValues[0]) : min;
+    const second = Number.isFinite(displayedValues[1]) ? clamp(displayedValues[1]) : max;
     const normalizedValues = isRange
         ? [Math.min(first, second), Math.max(first, second)]
         : [first];
 
     const handleValuesChange = (nextValues: number[]) => {
+        setPreviewValues(null);
         if (isRange) {
             const nextStart = clamp(Math.min(nextValues[0], nextValues[1]));
             const nextEnd = clamp(Math.max(nextValues[0], nextValues[1]));
@@ -42,16 +52,21 @@ const RangeSlider = ({
                 max={max}
                 step={step}
                 value={normalizedValues}
-                onValueChange={handleValuesChange}
+                onValueChange={nextValues => { if (dragging.current) setPreviewValues(nextValues); }}
+                onValueCommit={handleValuesChange}
+                onPointerDown={() => { dragging.current = true; }}
+                onPointerUp={finishDrag}
+                onPointerCancel={finishDrag}
                 minStepsBetweenThumbs={isRange ? 1 : undefined}
             >
-                <Slider.Track className="relative grow bg-tertiary-800 h-1 rounded-full">
+                <Slider.Track className="relative grow bg-tertiary-300 dark:bg-tertiary-800 h-1 rounded-full">
                     <Slider.Range className="absolute h-full overflow-hidden rounded-full bg-primary-500"/>
                 </Slider.Track>
 
-                {normalizedValues.map((value, index) => (
+                {normalizedValues.map((_, index) => (
                     <Slider.Thumb
-                        key={`${index}-${value}`}
+                        key={index}
+                        aria-label={`${label} ${index === 0 ? "minimum" : "maximum"}`}
                         className="relative rounded-full flex items-center justify-center size-4 bg-primary-500"
                     />
                 ))}

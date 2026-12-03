@@ -9,8 +9,20 @@
   --color-request-rejected: #e82025;
   --color-request-pending: #777777;
 
+  --color-beatmap-status-text: #2a3033;
+  --color-beatmap-status-graveyard: #000000;
+  --color-beatmap-status-graveyard-text: #6e7d85;
+  --color-beatmap-status-wip: #ff9966;
+  --color-beatmap-status-pending: #ffd966;
+  --color-beatmap-status-qualified: #66ccff;
+  --color-beatmap-status-ranked: #b3ff66;
+  --color-beatmap-status-approved: #b3ff66;
+  --color-beatmap-status-loved: #ff66aa;
+
   --color-beatmapset-verified: #e82025;
   --color-beatmapset-unverified: #ffdad6;
+  --color-featured-artist: hsl(200 80% 60%);
+  --color-featured-artist-hover: hsl(200 100% 70%);
 
   --color-primary-10: #fffbff;
   --color-primary-20: #fff8f7;

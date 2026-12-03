@@ -1,8 +1,9 @@
-import React, {FC, useState} from 'react';
+import React, {FC, useEffect, useState} from 'react';
 import RequestStatusBadge from "@/components/requests/request-status-badge";
 import { RequestStatus, RequestStatuses } from "@/types/request";
 import { FaCircleNotch } from "react-icons/fa6";
-import Select from "@/components/ui/select";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
+import {cn} from "@/lib/utils";
 
 interface SelectRequestStatusProps {
     initialStatus: RequestStatus;
@@ -18,9 +19,14 @@ const SelectRequestStatus: FC<SelectRequestStatusProps> = ({
                                                                className = "w-full sm:w-auto",
                                                                disabled,
                                                                isPending,
+                                                               name,
                                                                onSelect,
                                                            }) => {
     const [status, setStatus] = useState<RequestStatus>(initialStatus);
+
+    useEffect(() => {
+        setStatus(initialStatus);
+    }, [initialStatus]);
 
     const handleSelect = (newStatus: RequestStatus) => {
         setStatus(newStatus);
@@ -28,27 +34,28 @@ const SelectRequestStatus: FC<SelectRequestStatusProps> = ({
     };
 
     return (
-        <>
-            <Select
-                items={[...Object.values(RequestStatuses)]}
-                renderItem={(item) => (
-                    <div className="flex items-center gap-1">
-                        <RequestStatusBadge status={item} truncate={true}/>
-
-                        {isPending && (
-                            <div className="items-center justify-center flex ml-1.5">
-                                <FaCircleNotch className="size-4 animate-spin"/>
-                            </div>
-                        )}
+        <Select
+            name={name}
+            value={String(status)}
+            onValueChange={(value) => handleSelect(Number(value) as RequestStatus)}
+            disabled={disabled || isPending}
+        >
+            <SelectTrigger aria-label="Request status" className={cn("h-auto p-2", className)}>
+                <SelectValue>
+                    <div className="flex min-w-0 items-center gap-1">
+                        <RequestStatusBadge status={status} collapseAt="xl"/>
+                        {isPending && <FaCircleNotch className="ml-1.5 size-4 shrink-0 animate-spin"/>}
                     </div>
-                )}
-                onItemSelect={(item) => handleSelect(item || RequestStatuses.Pending)}
-                selected={Object.values(RequestStatuses).find((s) => s === status)}
-                isSelected={(item) => item === status}
-                className={className}
-                disabled={disabled || isPending}
-            />
-        </>
+                </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+                {Object.values(RequestStatuses).map((item) => (
+                    <SelectItem key={item} value={String(item)}>
+                        <RequestStatusBadge status={item}/>
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
     );
 };
 

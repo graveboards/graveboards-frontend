@@ -11,6 +11,7 @@ import {Nunito} from "next/font/google";
 import AuthToast from "@/components/new/layout/auth-toast";
 import {TimeProvider} from "@/context/time-context";
 import {ThemeProvider} from "@/context/theme-context";
+import {TooltipProvider} from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
     title: "Graveboards",
@@ -39,25 +40,27 @@ const RootLayout = ({
     </head>
     <body className={`bg-white dark:bg-black text-black dark:text-white antialiased ${nunito.className}`}>
     <ThemeProvider>
-        <Toaster position="bottom-center"/>
-        <Suspense fallback={null}>
-            <AuthToast/>
-        </Suspense>
-        <AuthProvider>
-            <TimeProvider>
-                <BeatmapPreviewProvider>
-                    <SidebarProvider>
-                        <div className="flex">
-                            <Sidebar/>
-                            <div className="min-w-0 flex-1">
-                                {children}
+        <TooltipProvider>
+            <Toaster position="bottom-center"/>
+            <Suspense fallback={null}>
+                <AuthToast/>
+            </Suspense>
+            <AuthProvider>
+                <TimeProvider>
+                    <BeatmapPreviewProvider>
+                        <SidebarProvider>
+                            <div className="flex">
+                                <Sidebar/>
+                                <div className="min-w-0 flex-1">
+                                    {children}
+                                </div>
                             </div>
-                        </div>
-                    </SidebarProvider>
-                    <PreviewPlayer/>
-                </BeatmapPreviewProvider>
-            </TimeProvider>
-        </AuthProvider>
+                        </SidebarProvider>
+                        <PreviewPlayer/>
+                    </BeatmapPreviewProvider>
+                </TimeProvider>
+            </AuthProvider>
+        </TooltipProvider>
     </ThemeProvider>
     </body>
     </html>
