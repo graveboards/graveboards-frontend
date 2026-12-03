@@ -51,7 +51,6 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
         <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)} (${beatmap.version})`} className="relative flex min-w-0 rounded-xl p-px" style={{backgroundColor: difficultyColor}}>
             <div className="@container/list-card group/beatmap-card relative isolate flex min-h-16 min-w-0 grow overflow-hidden rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
                 <Link href={beatmapPath}
-                      target="_blank" rel="noopener noreferrer"
                       aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)} (${beatmap.version})`}
                       className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"/>
                 <div className="pointer-events-none relative z-10 -mr-8 flex w-14 shrink-0 items-center justify-center rounded-l-xl pr-8 text-xs"
@@ -137,7 +136,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
                         </div>
                     </div>
                 </div>
-                <Link href={beatmapPath} target="_blank" rel="noopener noreferrer" aria-label={`Open ${beatmap.version}`}
+                <Link href={beatmapPath} aria-label={`Open ${beatmap.version}`}
                       className="relative z-0 -ml-8 flex w-14 shrink-0 items-center justify-center rounded-r-xl pl-8 transition-all duration-150 ease-in-out group-hover/beatmap-card:w-20 focus-visible:outline-none"
                       style={{backgroundColor: difficultyColor, color: difficultyTextColor}}>
                     <MdChevronRight className="size-6 shrink-0" aria-hidden="true"/>

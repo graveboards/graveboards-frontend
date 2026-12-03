@@ -212,6 +212,8 @@ interface PageTabProps {
     href?: string;
     isActive: boolean;
     onClick?: MouseEventHandler<HTMLButtonElement>;
+    rel?: string;
+    target?: string;
 }
 
 export const PageTab: FC<PageTabProps> = ({
@@ -220,6 +222,8 @@ export const PageTab: FC<PageTabProps> = ({
     href,
     isActive,
     onClick,
+    rel,
+    target,
 }) => {
     const tabClassName = cn(
         "group relative flex h-8 shrink-0 snap-start cursor-pointer items-center",
@@ -251,6 +255,8 @@ export const PageTab: FC<PageTabProps> = ({
                 className={tabClassName}
                 data-page-tab
                 href={href}
+                rel={rel}
+                target={target}
             >
                 {content}
             </Link>

@@ -1,7 +1,7 @@
 import {BeatmapSnapshot} from "@/types/beatmap";
 
 export function getBeatmapsetPath(beatmapsetId: number): string {
-    return `https://osu.ppy.sh/beatmapsets/${beatmapsetId}`;
+    return `/beatmapsets/${beatmapsetId}`;
 }
 
 export function getUserProfilePath(userId?: number | null): string {
