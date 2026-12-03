@@ -37,8 +37,9 @@ export function useResourceListQuery<K extends EndpointKey>(
     const [stored, setState] = useState(initial);
     // Reset before rendering children when the caller changes the list's scope.
     // Equivalent inline params objects do not reset the user's controls.
-    const state = stored.scopeKey === scopeKey ? stored : initial;
-    if (stored.scopeKey !== scopeKey) setState(initial);
+    // Grouping is a view choice, so a new search or filter scope keeps it.
+    const state = stored.scopeKey === scopeKey ? stored : {...initial, grouping: stored.grouping};
+    if (stored.scopeKey !== scopeKey) setState(state);
     const groupingOptions = getGroupingOptions(endpoint.key, resolved.filters);
     const selectedGrouping = resolveGrouping(groupingOptions, state.grouping);
 
