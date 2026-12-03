@@ -70,6 +70,8 @@ const PreviewPlayer = () => {
         previewTime,
         volume,
     } = useBeatmapPreview();
+    const previewTimeRef = useRef(previewTime);
+    previewTimeRef.current = previewTime;
     const selectedBeatmapKey = selection
         ? `${selection.beatmapId}:${selection.snapshotNumber}`
         : null;
@@ -120,7 +122,10 @@ const PreviewPlayer = () => {
             if (previewer) {
                 previewer.resize(width, height, devicePixelRatio);
 
-                renderPreviewFrame(timestampRef.current);
+                // Until the audio settles the clock is still at zero, so keep showing the preview point.
+                renderPreviewFrame(timelineModeRef.current === "beatmap"
+                    ? timestampRef.current
+                    : previewTimeRef.current);
             }
         };
         const observer = new ResizeObserver(resizeCanvas);
