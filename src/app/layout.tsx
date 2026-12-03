@@ -10,6 +10,7 @@ import {SidebarProvider} from "@/context/layout/sidebar-context";
 import {Nunito} from "next/font/google";
 import AuthToast from "@/components/new/layout/auth-toast";
 import {TimeProvider} from "@/context/time-context";
+import {ThemeProvider} from "@/context/theme-context";
 
 export const metadata: Metadata = {
     title: "Graveboards",
@@ -18,32 +19,46 @@ export const metadata: Metadata = {
 
 const nunito = Nunito({subsets: ['latin']});
 
+const themeScript = `
+    try {
+        const theme = localStorage.getItem("graveboards-theme");
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    } catch {}
+`;
+
 const RootLayout = ({
                         children
                     }: Readonly<{
     children: React.ReactNode;
 }>) => (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+    <head>
+        <script dangerouslySetInnerHTML={{__html: themeScript}}/>
+    </head>
     <body className={`bg-white dark:bg-black text-black dark:text-white antialiased ${nunito.className}`}>
-    <Toaster position="bottom-center"/>
-    <Suspense fallback={null}>
-        <AuthToast/>
-    </Suspense>
-    <AuthProvider>
-        <TimeProvider>
-            <BeatmapPreviewProvider>
-                <SidebarProvider>
-                    <div className="flex">
-                        <Sidebar/>
-                        <div className="min-w-0 flex-1">
-                            {children}
+    <ThemeProvider>
+        <Toaster position="bottom-center"/>
+        <Suspense fallback={null}>
+            <AuthToast/>
+        </Suspense>
+        <AuthProvider>
+            <TimeProvider>
+                <BeatmapPreviewProvider>
+                    <SidebarProvider>
+                        <div className="flex">
+                            <Sidebar/>
+                            <div className="min-w-0 flex-1">
+                                {children}
+                            </div>
                         </div>
-                    </div>
-                </SidebarProvider>
-                <PreviewPlayer/>
-            </BeatmapPreviewProvider>
-        </TimeProvider>
-    </AuthProvider>
+                    </SidebarProvider>
+                    <PreviewPlayer/>
+                </BeatmapPreviewProvider>
+            </TimeProvider>
+        </AuthProvider>
+    </ThemeProvider>
     </body>
     </html>
 );

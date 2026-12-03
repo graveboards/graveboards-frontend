@@ -34,7 +34,7 @@ const LoginButton = () => {
             <button
                 className="h-14 px-6 items-center gap-2 rounded-full bg-primary-500 hover:bg-primary-400 active:bg-primary-300 shrink-0 hidden sm:flex justify-center transition-all duration-300 ease-in-out"
                 onClick={() => {
-                    startTransition(action);
+                    startTransition(() => action(`${window.location.pathname}${window.location.search}`));
                     setDisabled(true);
                 }}>
                 <MdPerson className="size-6 text-white"/>

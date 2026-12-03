@@ -5,11 +5,20 @@ import {useBeatmapPreview} from "@/context/preview-context";
 import Image from "next/image";
 import {Popover} from "radix-ui";
 import * as Slider from "@radix-ui/react-slider";
-import {MdLogout, MdPerson, MdVolumeUp} from "react-icons/md";
+import {MdComputer, MdDarkMode, MdLightMode, MdLogout, MdPerson, MdVolumeUp} from "react-icons/md";
+import {useTheme, type Theme} from "@/context/theme-context";
+import {cn} from "@/lib/utils";
+
+const themeOptions = [
+    {label: "Light", value: "light", icon: MdLightMode},
+    {label: "Dark", value: "dark", icon: MdDarkMode},
+    {label: "Auto", value: "system", icon: MdComputer},
+] satisfies Array<{label: string; value: Theme; icon: typeof MdLightMode}>;
 
 const ProfileButton = () => {
     const {logout, user} = useAuth();
     const {setVolume, volume} = useBeatmapPreview();
+    const {setTheme, theme} = useTheme();
     const avatarUrl = user?.profile?.avatar_url;
     const username = user?.profile?.username;
     const volumePercentage = Math.round(volume * 100);
@@ -43,7 +52,7 @@ const ProfileButton = () => {
                     align="end"
                     sideOffset={16}
                     collisionPadding={16}
-                    className="z-70 w-[196px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-tertiary-200 bg-white text-tertiary-700 shadow-xl outline-none dark:border-tertiary-700 dark:bg-tertiary-850 dark:text-tertiary-300"
+                    className="z-70 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-tertiary-200 bg-white text-tertiary-700 shadow-xl outline-none dark:border-tertiary-700 dark:bg-tertiary-850 dark:text-tertiary-300"
                 >
                     <section className="border-b border-tertiary-200 p-3 dark:border-tertiary-700">
                         <h2 className="mb-1.5 font-semibold tracking-wide text-tertiary-600 dark:text-tertiary-300">
@@ -63,6 +72,33 @@ const ProfileButton = () => {
                         <h2 className="mb-1.5 font-semibold tracking-wide text-tertiary-600 dark:text-tertiary-300">
                             Preferences
                         </h2>
+                        <div className="mb-1 flex items-center gap-1.5 px-1 py-1 text-sm">
+                            <MdLightMode className="size-4 shrink-0"/>
+                            Appearance
+                        </div>
+                        <div
+                            aria-label="Appearance"
+                            className="mb-2 grid grid-cols-3 gap-1 rounded-lg bg-tertiary-100 p-1 dark:bg-tertiary-800"
+                            role="group"
+                        >
+                            {themeOptions.map(({icon: Icon, label, value}) => (
+                                <button
+                                    aria-pressed={theme === value}
+                                    className={cn(
+                                        "flex h-8 items-center justify-center gap-1 rounded-md px-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+                                        theme === value
+                                            ? "bg-white text-primary-500 shadow-sm dark:bg-tertiary-700"
+                                            : "text-tertiary-600 hover:bg-white/70 dark:text-tertiary-400 dark:hover:bg-tertiary-700/70",
+                                    )}
+                                    key={value}
+                                    onClick={() => setTheme(value)}
+                                    type="button"
+                                >
+                                    <Icon className="size-3.5 shrink-0"/>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                         <div className="flex items-center gap-1.5 px-1 py-1 text-sm">
                             <MdVolumeUp className="size-4 shrink-0"/>
                             Preview Volume

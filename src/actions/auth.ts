@@ -7,6 +7,8 @@ import {User} from "@/types/user";
 import {JWTPayload} from "jose";
 import {SERVER_API_URL} from "@/lib/server-api-url";
 import {LoginRateLimitedError} from "@/lib/errors";
+import {cookies} from "next/headers";
+import {AUTH_RETURN_PATH_COOKIE, safeAuthReturnPath} from "@/lib/auth-return-path";
 
 const API_URL = SERVER_API_URL;
 
@@ -34,7 +36,10 @@ export interface LoginResponse {
     state: string;
 }
 
-export const startOAuth = async () => {
+export const startOAuth = async (
+    _previousState: LoginResponse | null,
+    returnPath: string,
+): Promise<LoginResponse | null> => {
     const response = await fetch(`${API_URL}/login`, {
         method: "GET",
         headers: {
@@ -44,10 +49,21 @@ export const startOAuth = async () => {
     });
 
     if (!response.ok) {
-        return;
+        return null;
     }
 
-    return await response.json() as LoginResponse;
+    const login = await response.json() as LoginResponse;
+    const cookieStore = await cookies();
+
+    cookieStore.set(AUTH_RETURN_PATH_COOKIE, encodeURIComponent(safeAuthReturnPath(returnPath)), {
+        httpOnly: true,
+        maxAge: 10 * 60,
+        path: "/",
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+    });
+
+    return login;
 };
 
 export interface CodeResponse {
@@ -61,7 +77,7 @@ export const loginUser = async (code: string, state: string) => {
             "Content-Type": "application/x-www-form-urlencoded",
             ...await clientIpHeader(),
         },
-        body: new URLSearchParams({ code, state }).toString()
+        body: new URLSearchParams({code, state}).toString()
     });
 
     if (response.status === 429) {

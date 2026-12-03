@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --animate-wiggle: wiggle 1s ease-in-out infinite;
 
@@ -118,10 +120,8 @@
     height: 0.25rem;
 }
 
-@media (prefers-color-scheme: dark) {
-    .range-slider {
-        background-color: var(--color-tertiary-700);
-    }
+.dark .range-slider {
+    background-color: var(--color-tertiary-700);
 }
 
 .star-rating {
