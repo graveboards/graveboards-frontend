@@ -19,6 +19,7 @@ const Home = () => {
                     }
                 ]}
                 showSorting={false}
+                showGrouping={false}
                 showFilters={false}
                 showSearch={false}
             />
