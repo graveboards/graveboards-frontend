@@ -1,12 +1,25 @@
 "use client";
 
-import React, {useEffect, useRef, useState} from "react";
+import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
+import Link from "next/link";
+import {getUserProfilePath} from "@/utils/beatmap-utils";
+import React, {useCallback, useEffect, useRef, useState} from "react";
 import {useBeatmapPreview} from "@/context/preview-context";
-import {MdClose, MdErrorOutline, MdHistory, MdLockOutline, MdMusicNote, MdRefresh} from "react-icons/md";
+import {
+    MdClose,
+    MdErrorOutline,
+    MdFullscreen,
+    MdFullscreenExit,
+    MdHistory,
+    MdLockOutline,
+    MdMusicNote,
+    MdRefresh,
+} from "react-icons/md";
 import {useTime} from "@/context/time-context";
 import PreviewPlayerVolume from "@/components/new/preview/preview-player-volume";
 import PreviewPlayerControls from "@/components/new/preview/preview-player-controls";
 import PreviewPlayerDifficultySelect from "@/components/new/preview/preview-player-difficulty-select";
+import {cn} from "@/lib/utils";
 
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
@@ -22,10 +35,11 @@ const PreviewPlayer = () => {
     const timelineModeRef = useRef<TimelineMode>("pending");
     const timelineBeatmapKeyRef = useRef<string | null>(null);
 
-    const [canvasScale, setCanvasScale] = useState(1);
+    const [canvasSize, setCanvasSize] = useState({height: CANVAS_HEIGHT, width: CANVAS_WIDTH});
     const [audioReady, setAudioReady] = useState(false);
     const [audioDuration, setAudioDuration] = useState(0);
     const [audioError, setAudioError] = useState<string | null>(null);
+    const [isExpanded, setIsExpanded] = useState(false);
 
     const {
         timestamp,
@@ -37,6 +51,8 @@ const PreviewPlayer = () => {
         stop,
         reset,
     } = useTime();
+    const timestampRef = useRef(timestamp);
+    timestampRef.current = timestamp;
     const {
         selection,
         difficulties,
@@ -54,12 +70,29 @@ const PreviewPlayer = () => {
         previewTime,
         volume,
     } = useBeatmapPreview();
+    const previewTimeRef = useRef(previewTime);
+    previewTimeRef.current = previewTime;
     const selectedBeatmapKey = selection
         ? `${selection.beatmapId}:${selection.snapshotNumber}`
         : null;
     const selectedBeatmapsetKey = selection
         ? `${selection.beatmapsetId}:${selection.beatmapsetSnapshotNumber}`
         : null;
+    const renderPreviewFrame = useCallback((time: number) => {
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d");
+        const previewer = previewerRef.current;
+
+        if (!canvas || !context || !previewer) {
+            return;
+        }
+
+        context.save();
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.restore();
+        previewer.render(time);
+    }, [previewerRef]);
 
     useEffect(() => {
         if (canvasRef.current) {
@@ -75,14 +108,32 @@ const PreviewPlayer = () => {
         }
 
         const resizeCanvas = () => {
-            setCanvasScale(viewport.clientWidth / CANVAS_WIDTH);
+            if (viewport.clientWidth <= 0 || viewport.clientHeight <= 0) {
+                return;
+            }
+
+            const width = viewport.clientWidth;
+            const height = viewport.clientHeight;
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const previewer = previewerRef.current;
+
+            setCanvasSize({height, width});
+
+            if (previewer) {
+                previewer.resize(width, height, devicePixelRatio);
+
+                // Until the audio settles the clock is still at zero, so keep showing the preview point.
+                renderPreviewFrame(timelineModeRef.current === "beatmap"
+                    ? timestampRef.current
+                    : previewTimeRef.current);
+            }
         };
         const observer = new ResizeObserver(resizeCanvas);
 
         resizeCanvas();
         observer.observe(viewport);
         return () => observer.disconnect();
-    }, [selectedBeatmapsetKey]);
+    }, [initializePreviewer, isExpanded, previewerRef, renderPreviewFrame, selectedBeatmapsetKey]);
 
     useEffect(() => {
         reset();
@@ -200,9 +251,9 @@ const PreviewPlayer = () => {
             && timelineModeRef.current === "beatmap"
             && totalLength > 0
         ) {
-            previewerRef.current?.render(timestamp);
+            renderPreviewFrame(timestamp);
         }
-    }, [gameplayStatus, previewerRef, timestamp, totalLength]);
+    }, [gameplayStatus, renderPreviewFrame, timestamp, totalLength]);
 
     useEffect(() => {
         const audio = audioRef.current;
@@ -370,7 +421,12 @@ const PreviewPlayer = () => {
             data-preview-time={Math.round(previewTime)}
             data-current-time={Math.round(timestamp)}
             data-audio-window-end={Math.round(audioWindowEnd)}
-            className="bg-tertiary-100 sm:m-4 z-40 dark:bg-tertiary-900 shadow-xl sm:rounded-xl fixed bottom-0 right-0 overflow-hidden w-full sm:w-[40rem] sm:max-w-[calc(100%-2rem)] md:max-w-[calc(100%-18rem)]"
+            className={cn(
+                "fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-xl dark:bg-tertiary-900",
+                isExpanded
+                    ? "bottom-0 left-0 right-0 top-[var(--topbar-height,5.5rem)] w-auto max-w-none sm:top-[var(--topbar-height,7rem)] md:left-64"
+                    : "bottom-0 right-0 w-full sm:m-4 sm:w-[40rem] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-20rem)]",
+            )}
         >
             <audio
                 ref={audioRef}
@@ -411,30 +467,45 @@ const PreviewPlayer = () => {
 
             <div
                 ref={canvasViewportRef}
-                className="relative bg-tertiary-800 dark:bg-tertiary-900 overflow-hidden aspect-4/3"
-                style={selection.coverUrl ? {
-                    backgroundImage: `linear-gradient(rgb(0 0 0 / 55%), rgb(0 0 0 / 70%)), url(${selection.coverUrl})`,
-                    backgroundPosition: "center",
-                    backgroundSize: "cover",
-                } : undefined}
+                className={cn(
+                    "relative overflow-hidden bg-tertiary-800 dark:bg-tertiary-900",
+                    isExpanded ? "min-h-0 flex-1" : "aspect-4/3 shrink-0",
+                )}
             >
-                <canvas
-                    ref={canvasRef}
-                    role="img"
-                    aria-label={`Gameplay preview for ${displayTitle}`}
-                    aria-hidden={gameplayStatus !== "ready"}
-                    className={`absolute left-0 top-0 origin-top-left transition-opacity ${gameplayStatus === "ready" ? "opacity-100" : "opacity-0"}`}
-                    style={{
-                        height: CANVAS_HEIGHT,
-                        width: CANVAS_WIDTH,
-                        transform: `scale(${canvasScale})`,
-                    }}
-                />
+                {selection.coverUrl && (
+                    <div
+                        aria-hidden="true"
+                        className={cn(
+                            "absolute bg-cover bg-center",
+                            isExpanded
+                                ? "-inset-8 scale-110 blur-lg"
+                                : "inset-0",
+                        )}
+                        style={{backgroundImage: `url(${selection.coverUrl})`}}
+                    />
+                )}
+
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                    <canvas
+                        ref={canvasRef}
+                        role="img"
+                        aria-label={`Gameplay preview for ${displayTitle}`}
+                        aria-hidden={gameplayStatus !== "ready"}
+                        className={cn(
+                            "shrink-0 transition-opacity",
+                            gameplayStatus === "ready" ? "opacity-100" : "opacity-0",
+                        )}
+                        style={{
+                            height: canvasSize.height,
+                            width: canvasSize.width,
+                        }}
+                    />
+                </div>
 
                 {gameplayStatus !== "ready" && (
                     <div
                         aria-live="polite"
-                        className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center text-white"
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 px-8 text-center text-white"
                     >
                         {gameplayStatus === "loading" && (
                             <>
@@ -472,8 +543,9 @@ const PreviewPlayer = () => {
                                 </span>
                                 <span className="text-sm text-white/75">{gameplayError}</span>
                                 <button
+                                    type="button"
                                     onClick={retryPreview}
-                                    className="mt-1 flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25"
+                                    className="mt-1 flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                 >
                                     <MdRefresh className="size-4"/>
                                     Retry
@@ -486,8 +558,10 @@ const PreviewPlayer = () => {
                 <div
                     className="absolute inset-x-0 top-0 z-20 flex py-3 items-center justify-between gap-3 bg-linear-to-b from-black/80 to-transparent px-3 text-white">
                     <div className="min-w-0 flex-1 drop-shadow-md">
-                        <div className="truncate text-lg font-bold">
-                            {displayArtist} - {displayTitle}
+                        <div className="flex min-w-0 items-baseline gap-1 text-lg font-bold">
+                            <ArtistLabel artist={displayArtist} trackId={selection.trackId} className="max-w-[50%] shrink-0"/>
+                            <span className="shrink-0">-</span>
+                            <span className="truncate">{displayTitle}</span>
                         </div>
                         <div className="flex min-w-0 items-center gap-1">
                             <span className="shrink-0">Mapped by</span>
@@ -500,14 +574,14 @@ const PreviewPlayer = () => {
                                 />
                             )}
                             {selection.mapperUserId ? (
-                                <a
-                                    href={`https://osu.ppy.sh/users/${selection.mapperUserId}`}
+                                <Link
+                                    href={getUserProfilePath(selection.mapperUserId)}
                                     target="_blank"
-                                    rel="noreferrer"
+                                    rel="noopener noreferrer"
                                     className="truncate font-bold hover:underline"
                                 >
                                     {selection.mapperName}
-                                </a>
+                                </Link>
                             ) : (
                                 <span className="truncate font-bold">{selection.mapperName}</span>
                             )}
@@ -515,6 +589,21 @@ const PreviewPlayer = () => {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
+                        <button
+                            type="button"
+                            aria-label={isExpanded ? "Restore preview size" : "Expand preview"}
+                            aria-pressed={isExpanded}
+                            onClick={() => setIsExpanded((expanded) => !expanded)}
+                            className={cn(
+                                "shrink-0 rounded-full p-1 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+                                !isExpanded && "hidden sm:block",
+                            )}
+                        >
+                            {isExpanded
+                                ? <MdFullscreenExit className="size-6"/>
+                                : <MdFullscreen className="size-6"/>
+                            }
+                        </button>
                         <PreviewPlayerDifficultySelect
                             difficulties={selectableDifficulties}
                             selected={selectedDifficulty}
@@ -524,8 +613,11 @@ const PreviewPlayer = () => {
                         <button
                             type="button"
                             aria-label="Close preview"
-                            onClick={clearBeatmap}
-                            className="shrink-0 rounded-full p-1 hover:bg-white/15"
+                            onClick={() => {
+                                setIsExpanded(false);
+                                clearBeatmap();
+                            }}
+                            className="shrink-0 rounded-full p-1 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                         >
                             <MdClose className="size-6"/>
                         </button>
@@ -547,7 +639,7 @@ const PreviewPlayer = () => {
                     className="flex items-center justify-between gap-3 bg-red-100 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
                 >
                     <span>{audioError}</span>
-                    <button type="button" onClick={retryAudio} className="flex shrink-0 items-center gap-1 font-bold">
+                    <button type="button" onClick={retryAudio} className="flex shrink-0 items-center gap-1 rounded font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
                         <MdRefresh className="size-4"/>
                         Retry audio
                     </button>

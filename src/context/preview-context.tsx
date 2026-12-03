@@ -11,12 +11,17 @@ import React, {
     useState,
 } from "react";
 import "osu-beatmap-preview/assets/fonts/torus.css";
-import {StandardBeatmapPreview} from "osu-beatmap-preview";
-import {getBeatmapOsuFile, getBeatmapPreviewDifficulties} from "@/actions/beatmaps";
+import {StandardBeatmapPreviewer} from "osu-beatmap-preview";
+import {
+    getBeatmapPreviewDifficulties,
+    type BeatmapPreviewDifficultiesResult,
+} from "@/actions/beatmaps";
 import {BeatmapDifficultySection, BeatmapMetadataSection} from "osu-classes";
 import {GameMode} from "@/types/beatmapset";
 import {useAuth} from "@/context/auth-context";
 import type {BeatmapPreviewDifficulty, BeatmapPreviewSelection} from "@/types/beatmap-preview";
+import useSWR from "swr";
+import {useBeatmapOsuFile} from "@/hooks/use-beatmap-osu-file";
 
 export type GameplayPreviewStatus = "idle" | "loading" | "ready" | "restricted" | "unsupported" | "error";
 
@@ -28,7 +33,7 @@ interface BeatmapPreviewContextProps {
     selectDifficulty: (difficulty: BeatmapPreviewDifficulty) => void;
     clearBeatmap: () => void;
     retryPreview: () => void;
-    previewerRef: React.RefObject<StandardBeatmapPreview | null>;
+    previewerRef: React.RefObject<StandardBeatmapPreviewer | null>;
     initializePreviewer: (canvas: HTMLCanvasElement) => void;
     gameplayStatus: GameplayPreviewStatus;
     gameplayError: string | null;
@@ -61,18 +66,61 @@ const mergeDifficulties = (
 
 export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({children}) => {
     const {isAuthenticated, isLoading: authLoading} = useAuth();
-    const previewerRef = useRef<StandardBeatmapPreview | null>(null);
+    const previewerRef = useRef<StandardBeatmapPreviewer | null>(null);
     const loadGenerationRef = useRef(0);
-    const difficultiesGenerationRef = useRef(0);
 
     const [previewerReady, setPreviewerReady] = useState(false);
     const [selection, setSelection] = useState<BeatmapPreviewSelection | null>(null);
     const [difficulties, setDifficulties] = useState<BeatmapPreviewDifficulty[]>([]);
-    const [difficultiesLoading, setDifficultiesLoading] = useState(false);
     const [gameplayStatus, setGameplayStatus] = useState<GameplayPreviewStatus>("idle");
     const [gameplayError, setGameplayError] = useState<string | null>(null);
     const [gameplayNotice, setGameplayNotice] = useState<string | null>(null);
     const [retryAttempt, setRetryAttempt] = useState(0);
+    const beatmapsetId = selection?.beatmapsetId;
+    const beatmapsetSnapshotNumber = selection?.beatmapsetSnapshotNumber;
+    const difficultiesKey = (
+        beatmapsetId
+        && beatmapsetSnapshotNumber
+        && !selection?.difficultiesComplete
+        && !authLoading
+        && isAuthenticated
+    )
+        ? ["beatmap-preview-difficulties", beatmapsetId, beatmapsetSnapshotNumber] as const
+        : null;
+    const {
+        data: difficultiesResult,
+        isLoading: difficultiesLoading,
+    } = useSWR<BeatmapPreviewDifficultiesResult>(
+        difficultiesKey,
+        () => getBeatmapPreviewDifficulties(beatmapsetId!, beatmapsetSnapshotNumber!),
+        {
+            revalidateOnFocus: false,
+            shouldRetryOnError: false,
+        },
+    );
+    const mergedDifficulties = useMemo(
+        () => difficultiesResult?.ok
+            ? mergeDifficulties(difficulties, difficultiesResult.difficulties)
+            : difficulties,
+        [difficulties, difficultiesResult],
+    );
+    const canLoadBeatmap = Boolean(
+        selection
+        && !authLoading
+        && isAuthenticated
+        && previewerReady
+        && selection.mode === GameMode.Osu
+    );
+    const {
+        data: beatmapResult,
+        error: beatmapRequestError,
+        isLoading: beatmapIsLoading,
+    } = useBeatmapOsuFile(
+        selection?.beatmapId ?? 0,
+        selection?.snapshotNumber ?? 0,
+        canLoadBeatmap,
+        retryAttempt,
+    );
 
     const [metadata, setMetadata] = useState<BeatmapMetadataSection | null>(null);
     const [difficulty, setDifficulty] = useState<BeatmapDifficultySection | null>(null);
@@ -91,7 +139,7 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         }
 
         previewerRef.current?.dispose();
-        previewerRef.current = new StandardBeatmapPreview(canvas, {
+        previewerRef.current = new StandardBeatmapPreviewer(canvas, {
             width: 640,
             height: 480,
             useBeatmapPreviewTime: false,
@@ -106,7 +154,10 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
     }, []);
 
     useEffect(() => {
-        const storageVolume = localStorage.getItem("volume");
+        let storageVolume: string | null = null;
+        try {
+            storageVolume = localStorage.getItem("volume");
+        } catch {}
         const parsedVolume = storageVolume ? Number.parseFloat(storageVolume) : 0.5;
         setVolumeState(Number.isFinite(parsedVolume) ? Math.min(1, Math.max(0, parsedVolume)) : 0.5);
         setVolumeReady(true);
@@ -114,7 +165,9 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
 
     useEffect(() => {
         if (volumeReady) {
-            localStorage.setItem("volume", volume.toString());
+            try {
+                localStorage.setItem("volume", volume.toString());
+            } catch {}
         }
     }, [volume, volumeReady]);
 
@@ -124,10 +177,8 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
 
     const selectBeatmap = useCallback((nextSelection: BeatmapPreviewSelection) => {
         loadGenerationRef.current += 1;
-        difficultiesGenerationRef.current += 1;
         setSelection(nextSelection);
         setDifficulties(mergeDifficulties(nextSelection.difficulties));
-        setDifficultiesLoading(false);
         setMetadata(null);
         setDifficulty(null);
         setBeatmapLength(0);
@@ -173,10 +224,8 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
 
     const clearBeatmap = useCallback(() => {
         loadGenerationRef.current += 1;
-        difficultiesGenerationRef.current += 1;
         setSelection(null);
         setDifficulties([]);
-        setDifficultiesLoading(false);
         setMetadata(null);
         setDifficulty(null);
         setBeatmapLength(0);
@@ -184,7 +233,9 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         setGameplayError(null);
         setGameplayNotice(null);
         setGameplayStatus("idle");
-        previewerRef.current?.clear();
+        previewerRef.current?.dispose();
+        previewerRef.current = null;
+        setPreviewerReady(false);
     }, []);
 
     const retryPreview = useCallback(() => {
@@ -201,49 +252,6 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         setGameplayStatus("loading");
         setRetryAttempt((attempt) => attempt + 1);
     }, [authLoading, isAuthenticated, selection]);
-
-    useEffect(() => {
-        const beatmapsetId = selection?.beatmapsetId;
-        const beatmapsetSnapshotNumber = selection?.beatmapsetSnapshotNumber;
-
-        if (
-            !beatmapsetId
-            || !beatmapsetSnapshotNumber
-            || selection?.difficultiesComplete
-            || authLoading
-            || !isAuthenticated
-        ) {
-            return;
-        }
-
-        const generation = ++difficultiesGenerationRef.current;
-        setDifficultiesLoading(true);
-
-        const loadDifficulties = async () => {
-            const result = await getBeatmapPreviewDifficulties(
-                beatmapsetId,
-                beatmapsetSnapshotNumber,
-            );
-
-            if (generation !== difficultiesGenerationRef.current) {
-                return;
-            }
-
-            setDifficultiesLoading(false);
-
-            if (result.ok) {
-                setDifficulties((current) => mergeDifficulties(current, result.difficulties));
-            }
-        };
-
-        void loadDifficulties();
-    }, [
-        authLoading,
-        isAuthenticated,
-        selection?.beatmapsetId,
-        selection?.beatmapsetSnapshotNumber,
-        selection?.difficultiesComplete,
-    ]);
 
     useEffect(() => {
         if (!selection || authLoading) {
@@ -274,75 +282,93 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         }
 
         const generation = ++loadGenerationRef.current;
-        setGameplayStatus("loading");
-        setGameplayError(null);
+        if (beatmapIsLoading || !beatmapResult && !beatmapRequestError) {
+            setGameplayStatus("loading");
+            setGameplayError(null);
+            return;
+        }
 
-        const loadBeatmap = async () => {
-            try {
-                const result = await getBeatmapOsuFile(selection.beatmapId, selection.snapshotNumber);
+        if (beatmapRequestError) {
+            previewerRef.current?.clear();
+            setGameplayStatus("error");
+            setGameplayError("The beatmap preview could not be loaded.");
+            return;
+        }
 
-                if (generation !== loadGenerationRef.current) {
-                    return;
-                }
+        if (!beatmapResult) {
+            return;
+        }
 
-                if (!previewerRef.current) {
-                    setGameplayStatus("error");
-                    setGameplayError("The beatmap renderer could not be initialized.");
-                    return;
-                }
+        if (!previewerRef.current) {
+            setGameplayStatus("error");
+            setGameplayError("The beatmap renderer could not be initialized.");
+            return;
+        }
 
-                if (!result.ok) {
-                    previewerRef.current.clear();
-                    setGameplayStatus(result.reason === "unauthenticated" ? "restricted" : "error");
-                    setGameplayError(result.message);
-                    return;
-                }
+        if (!beatmapResult.ok) {
+            previewerRef.current.clear();
+            setGameplayStatus(beatmapResult.reason === "unauthenticated" ? "restricted" : "error");
+            setGameplayError(beatmapResult.message);
+            return;
+        }
 
-                const beatmap = previewerRef.current.loadBeatmapText(result.text);
+        try {
+            const {beatmap} = previewerRef.current.loadBeatmapText(beatmapResult.text);
 
-                if (generation !== loadGenerationRef.current) {
-                    return;
-                }
-
-                const totalLength = Math.max(0, beatmap.totalLength);
-                const normalizedPreviewTime = beatmap.general.previewTime >= 0
-                    ? Math.min(beatmap.general.previewTime, totalLength)
-                    : 0;
-
-                setMetadata(beatmap.metadata || null);
-                setDifficulty(beatmap.difficulty || null);
-                setBeatmapLength(totalLength);
-                setPreviewTime(normalizedPreviewTime);
-                setGameplayNotice(result.fallback
-                    ? "Showing the latest osu! version because this archived snapshot is unavailable."
-                    : null);
-                previewerRef.current.render(normalizedPreviewTime);
-                setGameplayStatus("ready");
-            } catch {
-                if (generation !== loadGenerationRef.current) {
-                    return;
-                }
-
-                previewerRef.current?.clear();
-                setGameplayStatus("error");
-                setGameplayError("The beatmap preview could not be loaded.");
+            if (generation !== loadGenerationRef.current) {
+                return;
             }
-        };
 
-        void loadBeatmap();
-    }, [authLoading, isAuthenticated, previewerReady, retryAttempt, selection]);
+            const totalLength = Math.max(0, beatmap.totalLength);
+            const normalizedPreviewTime = beatmap.general.previewTime >= 0
+                ? Math.min(beatmap.general.previewTime, totalLength)
+                : 0;
+
+            setMetadata(beatmap.metadata || null);
+            setDifficulty(beatmap.difficulty || null);
+            setBeatmapLength(totalLength);
+            setPreviewTime(normalizedPreviewTime);
+            setGameplayNotice(beatmapResult.fallback
+                ? "Showing the latest osu! version because this archived snapshot is unavailable."
+                : null);
+            previewerRef.current.render(normalizedPreviewTime);
+            setGameplayStatus("ready");
+        } catch {
+            if (generation !== loadGenerationRef.current) {
+                return;
+            }
+
+            previewerRef.current?.clear();
+            setGameplayStatus("error");
+            setGameplayError("The beatmap preview could not be loaded.");
+        }
+    }, [
+        authLoading,
+        beatmapIsLoading,
+        beatmapRequestError,
+        beatmapResult,
+        isAuthenticated,
+        previewerReady,
+        selection,
+    ]);
+
+    const visibleGameplayStatus = (
+        !authLoading
+        && !isAuthenticated
+        && selection?.mode === GameMode.Osu
+    ) ? "restricted" : gameplayStatus;
 
     const value = useMemo(() => ({
         selection,
         selectBeatmap,
-        difficulties,
+        difficulties: mergedDifficulties,
         difficultiesLoading,
         selectDifficulty,
         clearBeatmap,
         retryPreview,
         previewerRef,
         initializePreviewer,
-        gameplayStatus,
+        gameplayStatus: visibleGameplayStatus,
         gameplayError,
         gameplayNotice,
         metadata,
@@ -354,12 +380,12 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
     }), [
         clearBeatmap,
         beatmapLength,
-        difficulties,
+        mergedDifficulties,
         difficultiesLoading,
         difficulty,
         gameplayError,
         gameplayNotice,
-        gameplayStatus,
+        visibleGameplayStatus,
         initializePreviewer,
         metadata,
         previewTime,

@@ -64,7 +64,7 @@ const PreviewPlayerControls = ({
                 <div className="font-bold">
                     {formatTime(Math.floor(timestamp / 1000))}
                 </div>
-                <div className="text-tertiary-500">
+                <div className="text-tertiary-600">
                     {totalLength > 0 ? formatTime(Math.floor(totalLength / 1000)) : "0:00"}
                 </div>
             </div>
