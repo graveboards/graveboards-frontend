@@ -1,7 +1,6 @@
 import React from 'react';
 import {redirect} from "next/navigation";
 import {verifySession} from "@/actions/session";
-import Topbar from "@/components/new/layout/topbar/topbar";
 
 const Layout = async ({children}: {children: React.ReactNode}) => {
     const session = await verifySession();
@@ -12,7 +11,6 @@ const Layout = async ({children}: {children: React.ReactNode}) => {
 
     return (
         <>
-            <Topbar />
             {children}
         </>
     );
