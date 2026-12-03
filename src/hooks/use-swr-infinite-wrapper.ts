@@ -13,6 +13,8 @@ type PlainObject = Record<string, unknown>;
 
 const DEFAULT_ERROR_RETRY_INTERVAL_MS = 3_000;
 const DEFAULT_ERROR_RETRY_COUNT = 5;
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 100;
 
 const isPlainObject = (value: unknown): value is PlainObject => (
     typeof value === "object" && value !== null && !Array.isArray(value)
@@ -45,43 +47,89 @@ export type InfiniteParams<K extends EndpointKey> = {
     include?: EndpointSpecification[K]["include"];
 }
 
+const normalizePageSize = (value: number | undefined, fallback: number): number => (
+    Number.isFinite(value)
+        ? Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(value as number)))
+        : fallback
+);
+
+const normalizeOffset = (value: number | undefined, fallback: number): number => (
+    Number.isFinite(value)
+        ? Math.max(0, Math.floor(value as number))
+        : fallback
+);
+
+export type ResolvedInfiniteParams<K extends EndpointKey> = {
+    limit: number;
+    baseOffset: number;
+    search?: string;
+    sorting?: EndpointSpecification[K]["sorting"];
+    filters?: EndpointSpecification[K]["filters"];
+    include?: EndpointSpecification[K]["include"];
+};
+
+export function resolveInfiniteParams<K extends EndpointKey>(
+    endpoint: EndpointDefinition<K>,
+    params: InfiniteParams<K>,
+    defaults?: InfiniteParams<K>,
+): ResolvedInfiniteParams<K> {
+    const effectiveDefaults = deepMerge(endpoint.defaults, defaults) ?? {};
+    const defaultLimit = normalizePageSize(effectiveDefaults.limit, DEFAULT_PAGE_SIZE);
+    const defaultOffset = normalizeOffset(effectiveDefaults.offset, 0);
+
+    return {
+        limit: normalizePageSize(params.limit, defaultLimit),
+        baseOffset: normalizeOffset(params.offset, defaultOffset),
+        search: params.search ?? effectiveDefaults.search,
+        sorting: deepMerge(effectiveDefaults.sorting, params.sorting),
+        filters: deepMerge(effectiveDefaults.filters, params.filters),
+        include: deepMerge(effectiveDefaults.include, params.include),
+    };
+}
+
+export function buildAPIPageUrl<K extends EndpointKey>(
+    apiUrl: string,
+    endpoint: EndpointDefinition<K>,
+    resolved: ResolvedInfiniteParams<K>,
+    pageIndex: number,
+): string {
+    const safePageIndex = Number.isFinite(pageIndex)
+        ? Math.max(0, Math.floor(pageIndex))
+        : 0;
+    const offset = resolved.baseOffset + safePageIndex * resolved.limit;
+    const query = qs.stringify(
+        {
+            limit: resolved.limit,
+            offset,
+            search: resolved.search && resolved.search.length > 0 ? resolved.search : undefined,
+            search_mode: "engine",
+            sorting: resolved.sorting?.map((sorting) => JSON.stringify(sorting)),
+            filters: resolved.filters,
+            include: resolved.include,
+        },
+        {
+            arrayFormat: "repeat",
+            encodeValuesOnly: true,
+        }
+    );
+
+    return `${apiUrl}${endpoint.path}?${query}`;
+}
+
 export function makeSWRInfiniteWrapper(apiUrl: string, fetcher: <T>(url: string) => Promise<T>) {
-    return function useSWRInfiniteWrapper<K extends EndpointKey>(endpoint: EndpointDefinition<K>, params: InfiniteParams<K>, defaults?: InfiniteParams<K>, config?: SWRInfiniteConfiguration<EndpointSpecification[K]["page"]>): SWRInfiniteResponse<EndpointSpecification[K]["page"]> & {
+    return function useSWRInfiniteWrapper<K extends EndpointKey>(endpoint: EndpointDefinition<K>, params: InfiniteParams<K>, defaults?: InfiniteParams<K>, config?: SWRInfiniteConfiguration<EndpointSpecification[K]["page"]>, enabled = true): SWRInfiniteResponse<EndpointSpecification[K]["page"]> & {
         items: EndpointSpecification[K]["page"][number][];
         isEmpty: boolean;
         isReachingEnd: boolean
     } {
-        const effectiveDefaults = deepMerge(defaults, endpoint.defaults) ?? {};
-
-        const limit = params.limit ?? effectiveDefaults.limit ?? 10;
-        const baseOffset = params.offset ?? effectiveDefaults.offset ?? 0;
-
-        const sorting = deepMerge(params.sorting, effectiveDefaults.sorting);
-        const filters = deepMerge(params.filters, effectiveDefaults.filters);
-        const include = deepMerge(params.include, effectiveDefaults.include);
+        const resolved = resolveInfiniteParams(endpoint, params, defaults);
+        const {limit} = resolved;
 
         const getKey = (pageIndex: number, previousPageData: EndpointSpecification[K]["page"] | null) => {
+            if (!enabled) return null;
             if (previousPageData && previousPageData.length < limit) return null;
 
-            const offset = baseOffset + pageIndex * limit;
-
-            const query = qs.stringify(
-                {
-                    limit,
-                    offset,
-                    search: params.search && params.search?.length > 0 ? params.search : undefined,
-                    search_mode: "engine",
-                    sorting: sorting?.map((s) => JSON.stringify(s)),
-                    filters,
-                    include,
-                },
-                {
-                    arrayFormat: "repeat",
-                    encodeValuesOnly: true,
-                }
-            );
-
-            return `${apiUrl}${endpoint.path}?${query}`;
+            return buildAPIPageUrl(apiUrl, endpoint, resolved, pageIndex);
         }
 
         const swr = useSWRInfinite<EndpointSpecification[K]["page"]>(

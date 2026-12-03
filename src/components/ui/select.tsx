@@ -1,177 +1,259 @@
-import React, { HTMLAttributes, useEffect, useRef, useState } from "react";
-import clsx from "clsx";
-import { MdCheck, MdOutlineKeyboardArrowDown, MdOutlineKeyboardArrowUp } from "react-icons/md";
+"use client";
+
+import {createContext, useContext, useId, useRef, useState, type ComponentProps, type ReactNode} from "react";
+import {DropdownMenu, Select as SelectPrimitive} from "radix-ui";
+import {MdCheck, MdKeyboardArrowDown, MdKeyboardArrowUp} from "react-icons/md";
 import {cn} from "@/lib/utils";
 
-interface SelectProps<T> extends HTMLAttributes<HTMLDivElement> {
-    items: T[];
-    onItemSelect: (selectedItem: T | null) => void;
-    renderItem: (item: T) => React.ReactNode;
-    renderSelected?: (item: T) => React.ReactNode;
-    isSelected: (item: T) => boolean;
-    selected?: T | T[] | null;
-    placeholder?: string;
+type ExpandableSelectProps = ComponentProps<typeof DropdownMenu.Root> & {
+    expandableGroups: true;
+    multiple?: false;
+    value: string;
+    onValueChange: (value: string) => void;
     disabled?: boolean;
-    footer?: React.ReactNode;
-    triggerAriaLabelledBy?: string;
-    triggerAriaDescribedBy?: string;
-}
-
-const MAX_DROPDOWN_HEIGHT = 308;
-const ESTIMATED_OPTION_HEIGHT = 42;
-const VIEWPORT_PADDING = 16;
-
-const Select = <T, >({
-                         items,
-                         onItemSelect,
-                         isSelected,
-                         renderItem,
-                         renderSelected,
-                         selected,
-                         placeholder,
-                         className,
-                         disabled,
-                         footer,
-                         triggerAriaLabelledBy,
-                         triggerAriaDescribedBy,
-                         ...props
-                     }: SelectProps<T>) => {
-    const [open, setOpen] = useState(false);
-    const [dropdownDirection, setDropdownDirection] = useState<"up" | "down">("down");
-
-    const dropdownRef = useRef<HTMLDivElement | null>(null);
-
-    const handleSelect = (item: T) => {
-        onItemSelect(item);
-        setOpen(false);
-    };
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-                setOpen(false);
-            }
-        };
-
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        const updateDropdownDirection = () => {
-            const rect = dropdownRef.current?.getBoundingClientRect();
-
-            if (!rect) {
-                return;
-            }
-
-            const availableBelow = window.innerHeight - rect.bottom - VIEWPORT_PADDING;
-            const availableAbove = rect.top - VIEWPORT_PADDING;
-            const estimatedDropdownHeight = Math.min(
-                items.length * ESTIMATED_OPTION_HEIGHT + (footer ? ESTIMATED_OPTION_HEIGHT : 0),
-                MAX_DROPDOWN_HEIGHT
-            );
-
-            setDropdownDirection(
-                availableBelow < estimatedDropdownHeight && availableAbove > availableBelow ? "up" : "down"
-            );
-        };
-
-        updateDropdownDirection();
-        window.addEventListener("resize", updateDropdownDirection);
-        window.addEventListener("scroll", updateDropdownDirection, true);
-
-        return () => {
-            window.removeEventListener("resize", updateDropdownDirection);
-            window.removeEventListener("scroll", updateDropdownDirection, true);
-        };
-    }, [footer, items.length, open]);
-
-    return (
-        <div
-            ref={dropdownRef}
-            className={cn(
-                className,
-                `border-transparent relative transition-colors duration-300 ease-in-out sm:border-0 sm:rounded-none border rounded-lg`,
-                { "sm:border-primary-500 z-50": open }
-            )}
-            {...props}
-        >
-            <button
-                aria-labelledby={triggerAriaLabelledBy}
-                aria-describedby={triggerAriaDescribedBy}
-                disabled={disabled}
-                type="button"
-                className={clsx(
-                    `${className} whitespace-nowrap p-2 sm:rounded-lg backdrop-blur-sm border enabled:hover:bg-tertiary-100 enabled:active:bg-tertiary-200 dark:enabled:hover:bg-tertiary-800 dark:enabled:active:bg-tertiary-700 disabled:opacity-50 flex items-center justify-between gap-1 transition-colors duration-300 ease-in-out`,
-                    open ? clsx(
-                        "border-primary-500 bg-tertiary-100 dark:bg-tertiary-800",
-                        dropdownDirection === "up" ? "rounded-b-lg" : "rounded-t-lg"
-                    ) : "border-tertiary-300 dark:border-tertiary-700 rounded-lg"
-                )}
-                onClick={() => setOpen(!open)}>
-                <div className="flex items-center gap-1 w-full flex-wrap">
-                    {
-                        selected instanceof Array ? (
-                            selected.length > 0 ? selected.map((item, index) => (
-                                <div key={index} className="flex items-center gap-1.5">
-                                    {renderSelected ? renderSelected(item) : renderItem(item)}
-                                </div>
-                            )) : (
-                                <p className={clsx(open ? "text-black dark:text-white" : "text-tertiary-400", "transition-colors duration-300 ease-in-out")}>{placeholder || "Select Item(s)"}</p>
-                            )
-                        ) : (selected !== null && selected !== undefined) ? (
-                            renderSelected ? renderSelected(selected) : renderItem(selected)
-                        ) : (
-                            <p className={clsx(open ? "text-black dark:text-white" : "text-tertiary-400", "transition-colors duration-300 ease-in-out")}>{placeholder || "Select Item"}</p>
-                        )
-                    }
-                </div>
-
-                {
-                    open ? (
-                        <MdOutlineKeyboardArrowUp className="size-5" />
-                    ) : (
-                        <MdOutlineKeyboardArrowDown className="size-5" />
-                    )
-                }
-            </button>
-            {open && (
-                <div
-                    className={cn(
-                        "absolute left-0 w-[calc(100%+2px)] overflow-y-auto flex flex-col z-50 bg-tertiary-100 dark:bg-tertiary-900 sm:w-max sm:border border-tertiary-400 dark:border-tertiary-700 border min-w-full max-h-77 snap-y",
-                        dropdownDirection === "up"
-                            ? "bottom-full border-b-0 rounded-t-lg sm:mb-2 sm:border-b sm:rounded-lg"
-                            : "top-full border-t-0 rounded-b-lg sm:mt-2 sm:border-t sm:rounded-lg"
-                    )}>
-                    {items.map((item, index) => (
-                        <div key={index} onClick={() => handleSelect(item)} className={
-                            clsx(
-                                isSelected(item) ? "bg-tertiary-200 dark:bg-tertiary-800 text-black dark:text-white" : "text-tertiary-500 dark:text-tertiary-400",
-                                "cursor-pointer whitespace-nowrap p-2 flex-1 flex gap-1.5 items-center justify-between hover:bg-tertiary-200 active:bg-tertiary-300 active:text-black dark:hover:bg-tertiary-800 dark:active:bg-tertiary-700 dark:active:text-white transition-colors duration-300 ease-in-out"
-                            )
-                        }>
-                            {renderItem(item)}
-                            {isSelected(item) && (
-                                <div
-                                    className="flex items-center justify-center text-black dark:text-white rounded-full w-6 h-6">
-                                    <MdCheck />
-                                </div>
-                            )}
-                        </div>
-                    ))}
-
-                    {footer}
-                </div>
-            )}
-        </div>
-    );
 };
 
-export default Select;
+type MultipleSelectProps = ComponentProps<typeof DropdownMenu.Root> & {
+    multiple: true;
+    expandableGroups?: boolean;
+    value: readonly string[];
+    onValueChange: (value: string[]) => void;
+    disabled?: boolean;
+};
+
+type SelectProps = (ComponentProps<typeof SelectPrimitive.Root> & {expandableGroups?: false; multiple?: false}) | ExpandableSelectProps | MultipleSelectProps;
+type MenuSelectState = Pick<ExpandableSelectProps, "multiple" | "value" | "onValueChange" | "disabled">
+    | Pick<MultipleSelectProps, "multiple" | "value" | "onValueChange" | "disabled">;
+
+const MenuSelectContext = createContext<MenuSelectState | null>(null);
+
+const triggerStyles = cn(
+    "flex h-9 w-fit items-center justify-between gap-2 rounded-md border border-tertiary-300 bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none transition-colors duration-300 ease-in-out disabled:cursor-not-allowed data-[disabled]:opacity-50 dark:border-tertiary-700 [&_svg]:shrink-0",
+    "[&:not([data-disabled]):hover:not(:active)]:bg-tertiary-100 dark:[&:not([data-disabled]):hover:not(:active)]:bg-tertiary-800",
+    "[&:not([data-disabled]):active]:bg-tertiary-200 dark:[&:not([data-disabled]):active]:bg-tertiary-700",
+    "focus-visible:border-primary-500 focus-visible:bg-tertiary-100 dark:focus-visible:border-primary-500 dark:focus-visible:bg-tertiary-800",
+    "data-[state=open]:border-primary-500 data-[state=open]:bg-tertiary-100 dark:data-[state=open]:border-primary-500 dark:data-[state=open]:bg-tertiary-800",
+);
+const contentStyles = "relative z-70 overflow-x-hidden overflow-y-auto rounded-md border border-tertiary-200 bg-white text-tertiary-950 shadow-md dark:border-tertiary-700 dark:bg-tertiary-850 dark:text-white";
+const itemStyles = cn(
+    "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm text-tertiary-600 outline-none transition-colors duration-300 ease-in-out data-[disabled]:pointer-events-none data-[disabled]:opacity-50 dark:text-tertiary-400",
+    "data-highlighted:bg-tertiary-200 dark:data-highlighted:bg-tertiary-800",
+    "data-[state=checked]:bg-tertiary-200 data-[state=checked]:text-black dark:data-[state=checked]:bg-tertiary-800 dark:data-[state=checked]:text-white",
+    "[&:not([data-disabled]):active]:bg-tertiary-300 [&:not([data-disabled]):active]:text-black dark:[&:not([data-disabled]):active]:bg-tertiary-700 dark:[&:not([data-disabled]):active]:text-white",
+);
+
+function Select(props: SelectProps) {
+    if (props.multiple || props.expandableGroups) {
+        return <MenuSelect {...props}/>;
+    }
+    const {children, expandableGroups, multiple, ...rootProps} = props;
+    return (
+        <MenuSelectContext.Provider value={null}>
+            <SelectPrimitive.Root data-slot="select" data-expandable-groups={expandableGroups} data-multiple={multiple} {...rootProps}>
+                {children}
+            </SelectPrimitive.Root>
+        </MenuSelectContext.Provider>
+    );
+}
+
+// Menus support interactive group headings, multiple selections, and actions alongside options.
+function MenuSelect(props: ExpandableSelectProps | MultipleSelectProps) {
+    const {children, open, defaultOpen, onOpenChange, dir, modal} = props;
+    return (
+        <MenuSelectContext.Provider value={props}>
+            <DropdownMenu.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} dir={dir} modal={modal}>
+                {children}
+            </DropdownMenu.Root>
+        </MenuSelectContext.Provider>
+    );
+}
+
+function SelectValue({children, placeholder, ...props}: ComponentProps<typeof SelectPrimitive.Value>) {
+    const menu = useContext(MenuSelectContext);
+    const placeholderContent = <span className="text-tertiary-600 dark:text-tertiary-400">{placeholder}</span>;
+    if (menu) {
+        // Supply children for rich selected labels, including labels in collapsed groups.
+        const value = menu.multiple ? menu.value.join(", ") : menu.value;
+        return <span data-slot="select-value" {...props}>{children ?? (value || placeholderContent)}</span>;
+    }
+    return <SelectPrimitive.Value data-slot="select-value" placeholder={placeholderContent} {...props}>{children}</SelectPrimitive.Value>;
+}
+
+type SelectTriggerProps = ComponentProps<typeof SelectPrimitive.Trigger> & {
+    chips?: ReactNode;
+};
+
+function SelectTrigger({className, children, chips, disabled, ...props}: SelectTriggerProps) {
+    const menu = useContext(MenuSelectContext);
+    const Trigger = menu ? DropdownMenu.Trigger : SelectPrimitive.Trigger;
+    const isDisabled = menu?.disabled || disabled;
+
+    if (chips !== undefined) {
+        return (
+            <div data-slot="select-chip-trigger" data-disabled={isDisabled || undefined}
+                className={cn(
+                    triggerStyles,
+                    "group/select-trigger relative h-auto min-h-9 w-full min-w-0 py-1.5",
+                    "has-[[data-slot=select-trigger]:focus-visible]:border-primary-500 has-[[data-slot=select-trigger]:focus-visible]:bg-tertiary-100 dark:has-[[data-slot=select-trigger]:focus-visible]:border-primary-500 dark:has-[[data-slot=select-trigger]:focus-visible]:bg-tertiary-800",
+                    "has-[[data-state=open]]:border-primary-500 has-[[data-state=open]]:bg-tertiary-100 dark:has-[[data-state=open]]:border-primary-500 dark:has-[[data-state=open]]:bg-tertiary-800",
+                    className,
+                )}>
+                {/* The full-size button anchors the popup; chip buttons remain its siblings. */}
+                <Trigger data-slot="select-trigger" disabled={isDisabled} aria-label="Choose options"
+                    className="absolute inset-0 size-full rounded-md outline-none disabled:cursor-not-allowed" {...props}/>
+                {/* Chips use the available width instead of widening content-sized parents. */}
+                <fieldset disabled={isDisabled} className="pointer-events-none relative min-w-0 flex-1 border-0 p-0 [contain:inline-size] [&_button]:pointer-events-auto">
+                    {chips ?? children}
+                </fieldset>
+                <MdKeyboardArrowDown className="pointer-events-none relative size-4 opacity-50 transition-transform group-has-[[data-state=open]]/select-trigger:rotate-180 motion-reduce:transition-none" aria-hidden="true"/>
+            </div>
+        );
+    }
+
+    return (
+        <Trigger data-slot="select-trigger" disabled={isDisabled} className={cn(triggerStyles, "group/select-trigger", className)} {...props}>
+            {children}
+            <MdKeyboardArrowDown className="size-4 opacity-50 transition-transform group-data-[state=open]/select-trigger:rotate-180 motion-reduce:transition-none" aria-hidden="true"/>
+        </Trigger>
+    );
+}
+
+type SelectContentProps = ComponentProps<typeof SelectPrimitive.Content> & {
+    container?: ComponentProps<typeof SelectPrimitive.Portal>["container"];
+};
+
+function SelectContent({className, children, container, position = "popper", sideOffset = 4, ...props}: SelectContentProps) {
+    const menu = useContext(MenuSelectContext);
+    if (menu) {
+        return (
+            <DropdownMenu.Portal container={container}>
+                <DropdownMenu.Content data-slot="select-content" align="start" sideOffset={sideOffset}
+                    className={cn(contentStyles, "max-h-(--radix-dropdown-menu-content-available-height) min-w-(--radix-dropdown-menu-trigger-width) max-w-(--radix-dropdown-menu-content-available-width) p-1", className)}
+                    {...props}>
+                    {menu.multiple ? children : <DropdownMenu.RadioGroup value={menu.value} onValueChange={menu.onValueChange}>
+                        {children}
+                    </DropdownMenu.RadioGroup>}
+                </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+        );
+    }
+    return (
+        <SelectPrimitive.Portal container={container}>
+            <SelectPrimitive.Content data-slot="select-content" position={position} sideOffset={sideOffset}
+                className={cn(contentStyles, "max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width)", className)}
+                {...props}>
+                <SelectPrimitive.ScrollUpButton className="flex cursor-default items-center justify-center py-1">
+                    <MdKeyboardArrowUp className="size-4" aria-hidden="true"/>
+                </SelectPrimitive.ScrollUpButton>
+                <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
+                <SelectPrimitive.ScrollDownButton className="flex cursor-default items-center justify-center py-1">
+                    <MdKeyboardArrowDown className="size-4" aria-hidden="true"/>
+                </SelectPrimitive.ScrollDownButton>
+            </SelectPrimitive.Content>
+        </SelectPrimitive.Portal>
+    );
+}
+
+function SelectItem({className, children, onSelect, value, ...props}: ComponentProps<typeof SelectPrimitive.Item>) {
+    const menu = useContext(MenuSelectContext);
+    const Indicator = menu ? DropdownMenu.ItemIndicator : SelectPrimitive.ItemIndicator;
+    const content = (
+        <>
+            <span className="absolute right-2 flex size-3.5 items-center justify-center">
+                <Indicator><MdCheck className="size-4" aria-hidden="true"/></Indicator>
+            </span>
+            {menu ? children : <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>}
+        </>
+    );
+    if (menu?.multiple) {
+        return (
+            <DropdownMenu.CheckboxItem data-slot="select-item" className={cn(itemStyles, className)}
+                checked={menu.value.includes(value)}
+                onCheckedChange={checked => menu.onValueChange(checked
+                    ? [...menu.value.filter(item => item !== value), value]
+                    : menu.value.filter(item => item !== value))}
+                onSelect={event => event.preventDefault()} {...props}>
+                {content}
+            </DropdownMenu.CheckboxItem>
+        );
+    }
+    return menu
+        ? <DropdownMenu.RadioItem data-slot="select-item" value={value} className={cn(itemStyles, className)} {...props}>{content}</DropdownMenu.RadioItem>
+        : <SelectPrimitive.Item data-slot="select-item" value={value} className={cn(itemStyles, className)} onSelect={onSelect} {...props}>{content}</SelectPrimitive.Item>;
+}
+
+function SelectAction({className, onSelect, ...props}: ComponentProps<typeof DropdownMenu.Item>) {
+    const menu = useContext(MenuSelectContext);
+    if (!menu) {
+        throw new Error("SelectAction requires a multiple or expandable Select.");
+    }
+    return (
+        <DropdownMenu.Item data-slot="select-action" className={cn(itemStyles, "pr-2", className)}
+            onSelect={event => {event.preventDefault(); onSelect?.(event);}} {...props}/>
+    );
+}
+
+function SelectGroup(props: ComponentProps<typeof SelectPrimitive.Group>) {
+    const menu = useContext(MenuSelectContext);
+    const Group = menu ? DropdownMenu.Group : SelectPrimitive.Group;
+    return <Group data-slot="select-group" {...props}/>;
+}
+
+function SelectLabel({className, ...props}: ComponentProps<typeof SelectPrimitive.Label>) {
+    const menu = useContext(MenuSelectContext);
+    const Label = menu ? DropdownMenu.Label : SelectPrimitive.Label;
+    return <Label data-slot="select-label" className={cn("flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold text-tertiary-600 dark:text-tertiary-400", className)} {...props}/>;
+}
+
+function SelectSeparator({className, ...props}: ComponentProps<typeof SelectPrimitive.Separator>) {
+    const menu = useContext(MenuSelectContext);
+    const Separator = menu ? DropdownMenu.Separator : SelectPrimitive.Separator;
+    return <Separator data-slot="select-separator" className={cn("-mx-1 my-1 h-px bg-tertiary-200 dark:bg-tertiary-700", className)} {...props}/>;
+}
+
+function SelectCollapsibleGroup({label, textValue, children, defaultOpen = false}: {
+    label: ReactNode;
+    textValue: string;
+    children: ReactNode;
+    defaultOpen?: boolean;
+}) {
+    const menu = useContext(MenuSelectContext);
+    const [open, setOpen] = useState(defaultOpen);
+    const triggerRef = useRef<HTMLDivElement>(null);
+    const labelId = useId();
+    const contentId = useId();
+
+    if (!menu) {
+        throw new Error("SelectCollapsibleGroup requires a multiple or expandable Select.");
+    }
+
+    return (
+        <DropdownMenu.Group data-slot="select-collapsible-group" aria-labelledby={labelId}
+            onKeyDown={event => {
+                if (event.key === "ArrowLeft" && open) {
+                    event.preventDefault();
+                    triggerRef.current?.focus();
+                    setOpen(false);
+                }
+            }}>
+            <DropdownMenu.Item ref={triggerRef} id={labelId} textValue={textValue}
+                aria-expanded={open} aria-controls={contentId}
+                className={cn(itemStyles, "justify-between pr-2")}
+                onSelect={event => {event.preventDefault(); setOpen(previous => !previous);}}
+                onKeyDown={event => {
+                    if (event.key === "ArrowRight") {
+                        event.preventDefault();
+                        setOpen(true);
+                    }
+                }}>
+                <span className="flex items-center gap-1.5">{label}</span>
+                <MdKeyboardArrowDown className={cn("size-4", open && "rotate-180")} aria-hidden="true"/>
+            </DropdownMenu.Item>
+            <div id={contentId} role="group" aria-labelledby={labelId} hidden={!open}>
+                {open && children}
+            </div>
+        </DropdownMenu.Group>
+    );
+}
+
+export {Select, SelectAction, SelectCollapsibleGroup, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue};

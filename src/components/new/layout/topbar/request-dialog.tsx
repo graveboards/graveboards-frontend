@@ -73,7 +73,7 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
         };
 
         const handleQueuesChange = useCallback((queues: number[]) => {
-            if (queues.length < 3) {
+            if (queues.length <= 3) {
                 setQueues(queues);
                 setRulesAccepted(false);
             }
@@ -144,7 +144,7 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                                 Queue(s)<span className="text-red-500">*</span>
                             </span>
 
-                            <QueuesSelect onSelect={handleQueuesChange} />
+                            <QueuesSelect maxSelections={3} onSelect={handleQueuesChange} />
 
                             <span className="px-2 text-sm dark:text-tertiary-500 text-tertiary-400">
                                 You can select up to 3 queues at once.

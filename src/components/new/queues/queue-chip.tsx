@@ -9,21 +9,18 @@ interface QueueChipProps {
 
 const QueueChip: FC<QueueChipProps> = ({queue, removeQueue}) => {
     return (
-        <div className="flex rounded-full overflow-hidden text-sm tracking-wide">
-            <div className="flex items-center gap-1 py-0.5 pl-1.5 pr-1.5 bg-tertiary-50 dark:bg-tertiary-800 text-black dark:text-white">
+        <div className="flex max-w-full rounded-full overflow-hidden text-sm tracking-wide">
+            <div className="flex min-w-0 items-center gap-1 py-0.5 pl-1.5 pr-1.5 bg-tertiary-50 dark:bg-tertiary-800 text-black dark:text-white">
                 <div
-                   className="size-4 bg-gray-500 rounded-full bg-cover"
+                   className="size-4 shrink-0 bg-gray-500 rounded-full bg-cover"
                    style={{backgroundImage: `url(${queue.user_profile?.avatar_url})`}}></div>
-                {queue.name}
+                <span className="truncate">{queue.name}</span>
             </div>
-            <div
-                onClick={(event) => {
-                    event.stopPropagation();
-                    removeQueue(queue);
-                }}
-                className="flex items-center py-0.5 pr-1.5 bg-tertiary-50 dark:bg-tertiary-800 text-black dark:text-white">
-                <GoX/>
-            </div>
+            <button type="button" aria-label={`Remove ${queue.name}`}
+                onClick={() => removeQueue(queue)}
+                className="flex shrink-0 items-center py-0.5 pr-1.5 bg-tertiary-50 dark:bg-tertiary-800 text-black dark:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-400">
+                <GoX aria-hidden="true"/>
+            </button>
         </div>
     );
 };

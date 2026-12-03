@@ -45,15 +45,15 @@ export interface BeatmapsetSnapshot {
     discussion_locked: boolean;
     favourite_count: number;
     genre: {
-        genre_id: GenreInt;
-        genre_name: Genre;
-    };
+        id: GenreInt;
+        name: Genre;
+    } | null;
     hype: { current: number; required: number; };
     is_scoreable: boolean;
     language: {
-        language_id: LanguageInt;
-        language_name: Language;
-    };
+        id: LanguageInt;
+        name: Language;
+    } | null;
     last_updated: string;
     legacy_thread_url: string | null;
     nominations_summary: {
@@ -95,7 +95,7 @@ export enum GenreInt {
     Pop,
     Other,
     Novelty,
-    HipHop,
+    HipHop = 9,
     Electronic,
     Metal,
     Classical,
@@ -138,7 +138,7 @@ export enum BeatmapsetSnapshotRanked {
     Graveyard = -2,
     Wip = -1,
     Pending = 0,
-    Status = 1,
+    Ranked = 1,
     Approved = 2,
     Qualified = 3,
     Loved = 4
@@ -148,7 +148,7 @@ export enum BeatmapsetSnapshotStatus {
     Graveyard = "graveyard",
     Wip = "wip",
     Pending = "pending",
-    Status = "Status",
+    Ranked = "ranked",
     Approved = "approved",
     Qualified = "qualified",
     Loved = "loved"

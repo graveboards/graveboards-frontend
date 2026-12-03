@@ -11,6 +11,21 @@ export interface User {
     roles?: UserRole[];
 }
 
+export interface Team {
+    flag_url?: string | null;
+    id?: number;
+    name?: string;
+    short_name?: string;
+}
+
+export interface Badge {
+    awarded_at?: string;
+    description?: string;
+    "image@2x_url"?: string | null;
+    image_url?: string;
+    url?: string;
+}
+
 export interface UserProfile {
     id?: number;
     user_id?: number;
@@ -31,13 +46,7 @@ export interface UserProfile {
         "image@2x"?: string | null;
     }[];
     avatar_url?: string;
-    badges?: {
-        awarded_at?: string;
-        description?: string;
-        "image@2x_url"?: string | null;
-        image_url?: string;
-        url?: string;
-    }[];
+    badges?: Badge[];
     beatmap_playcounts_count?: number;
     comments_count?: number;
     country_code?: string;
@@ -157,7 +166,7 @@ export interface UserProfile {
         rank?: { country?: number | null; };
     };
     support_level?: number;
-    team?: { flag_url?: string | null; id?: number; name?: string; short_name?: string; };
+    team?: Team;
     title?: string | null;
     title_url?: string | null;
     twitter?: string | null;

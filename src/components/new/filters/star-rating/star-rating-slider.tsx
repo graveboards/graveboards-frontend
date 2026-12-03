@@ -33,7 +33,7 @@ const StarRatingSlider = ({values, setValues}: { values: number[], setValues: Re
                     className="relative rounded-full flex items-center justify-center px-2 py-0.5 text-xs whitespace-nowrap transition-[color]"
                     style={{
                         backgroundColor: ColorUtils.forStarRating(clampedValue),
-                        color: clampedValue >= 6.5 ? "#fff" : "#000",
+                        color: ColorUtils.forStarRatingText(clampedValue),
                     }}
                 >
                     ★ {clampedValue.toFixed(2) === "10.01" ? "10.00+" : clampedValue.toFixed(2)}
