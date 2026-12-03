@@ -29,7 +29,7 @@ const DifficultyLabel = ({
             className="px-2 py-0.5 rounded-full font-semibold whitespace-nowrap select-none text-xs"
             style={{
                 backgroundColor: ColorUtils.forStarRating(difficulty.difficultyRating),
-                color: difficulty.difficultyRating >= 6.5 ? "#fff" : "#000"
+                color: ColorUtils.forStarRatingText(difficulty.difficultyRating)
             }}
         >
                 ★ {difficulty.difficultyRating.toFixed(2)}
