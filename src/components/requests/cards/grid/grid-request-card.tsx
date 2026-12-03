@@ -18,6 +18,10 @@ import {GridBeatmapsetCardDetails} from "@/components/new/beatmapsets/cards/grid
 import RequestStatusBadge from "@/components/requests/request-status-badge";
 import {RequestDate} from "@/components/requests/request-date";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
+import {useAuth} from "@/context/auth-context";
+import {useRequestStatus} from "@/hooks/use-request-status";
+import {getRequesterStatusAction} from "@/lib/request-status-actions";
+import {RequesterRequestAction} from "@/components/requests/requester-request-action";
 
 interface RequestPanelProps {
     request: Request;
@@ -32,6 +36,9 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
     const [isHovered, setHover] = useState(false);
     const pathname = usePathname();
     const {selectBeatmap} = useBeatmapPreview();
+    const {user} = useAuth();
+    const {status, isPending, changeStatus} = useRequestStatus(request);
+    const requesterAction = getRequesterStatusAction(request, status, user?.id);
     const beatmapset = request.beatmapset_snapshot;
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
     const isCurrentQueue = currentQueueId === String(request.queue_id);
@@ -74,7 +81,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
                     <div className="flex w-full justify-between gap-1.5">
                         <div className="flex gap-1.5 items-center">
                             <RequestStatusBadge
-                                status={request.status}
+                                status={status}
                                 size="md"
                             />
                             {beatmapset && <BeatmapStatusBadge
@@ -172,6 +179,10 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
                             <div className="flex size-9 shrink-0 items-center justify-center">
                                 <RequestComment comment={request.comment}/>
                             </div>
+                        )}
+                        {requesterAction !== null && (
+                            <RequesterRequestAction request={request} status={status} target={requesterAction}
+                                                    isPending={isPending} onChange={changeStatus}/>
                         )}
                     </div>
                     {beatmapset && (

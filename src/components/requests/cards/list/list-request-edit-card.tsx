@@ -1,20 +1,17 @@
 "use client";
 
 import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
-import {FC, useActionState} from "react";
-import {Request, RequestStatus, RequestStatuses} from "@/types/request";
-import {MdCheck, MdChevronRight, MdClose, MdPlayArrow, MdSchedule} from "react-icons/md";
+import {FC} from "react";
+import {Request} from "@/types/request";
+import {MdChevronRight, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
-import {patchRequest} from "@/actions/requests";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import toast from "react-hot-toast";
-import {useRevalidateRequests} from "@/hooks/use-revalidate-requests";
-import {cn} from "@/lib/utils";
 import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
+import {useRequestStatus} from "@/hooks/use-request-status";
+import {StaffRequestActions} from "@/components/requests/staff-request-actions";
 import {RequestComment} from "@/components/requests/request-comment";
 
 import BeatmapStatusBadge from "@/components/new/beatmapsets/details/beatmap-status-badge";
@@ -29,29 +26,8 @@ interface ListRequestEditCardProps {
     request: Request,
 }
 
-const requestStatusActions = [
-    {
-        status: RequestStatuses.Pending,
-        label: "Reset to pending",
-        Icon: MdSchedule,
-        className: "bg-request-pending hover:bg-request-pending active:bg-request-pending",
-    },
-    {
-        status: RequestStatuses.Rejected,
-        label: "Reject request",
-        Icon: MdClose,
-        className: "bg-request-rejected hover:bg-request-rejected active:bg-request-rejected",
-    },
-    {
-        status: RequestStatuses.Accepted,
-        label: "Accept request",
-        Icon: MdCheck,
-        className: "bg-request-accepted hover:bg-request-accepted active:bg-request-accepted",
-    },
-];
-
 const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
-    const revalidateRequests = useRevalidateRequests();
+    const {status, isPending, changeStatus} = useRequestStatus(request);
 
     const pathname = usePathname();
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
@@ -60,37 +36,6 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
     const previewBeatmap = request.beatmapset_snapshot
         ? getDefaultBeatmapPreview(request.beatmapset_snapshot)
         : undefined;
-
-    const [requestStatusState, dispatchRequestStatus, isRequestStatusPending] = useActionState(async (prevState: {
-        baseStatus: RequestStatus;
-        status: RequestStatus;
-    }, formData: FormData) => {
-        const currentStatus = prevState.baseStatus === request.status ? prevState.status : request.status;
-        const action = requestStatusActions.find(({status}) => String(status) === formData.get("status"));
-
-        if (!action || action.status === currentStatus) return {baseStatus: request.status, status: currentStatus};
-
-        const {status} = action;
-        try {
-            const result = await patchRequest(request.id, {status});
-
-            if (!result) {
-                toast.error("Failed to update request status");
-                return {baseStatus: request.status, status: currentStatus};
-            }
-        } catch {
-            toast.error("Failed to update request status");
-            return {baseStatus: request.status, status: currentStatus};
-        }
-
-        toast.success("Request status updated");
-        await revalidateRequests();
-        return {baseStatus: request.status, status};
-    }, {baseStatus: request.status, status: request.status});
-
-    const displayedStatus = requestStatusState.baseStatus === request.status
-        ? requestStatusState.status
-        : request.status;
 
     const beatmapset = request.beatmapset_snapshot;
     const isRequesterHost = beatmapset?.user_id === request.user_id;
@@ -140,7 +85,7 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <RequestStatusBadge status={displayedStatus} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
+                            <RequestStatusBadge status={status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
                             {beatmapset && <>
                                 <BeatmapStatusBadge status={beatmapset.status} size="xs" display="icon"/>
                                 {!isRequesterHost && (
@@ -187,26 +132,8 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                         )}
                     </div>
 
-                    <form action={dispatchRequestStatus}
-                          aria-label="Request status actions"
-                          aria-busy={isRequestStatusPending}
-                          className="pointer-events-auto flex shrink-0 flex-col gap-1 @min-[40rem]/list-card:flex-row">
-                        {requestStatusActions
-                            .filter(({status}) => status !== displayedStatus)
-                            .map(({status, label, Icon, className}) => (
-                                <Tooltip key={status}>
-                                    <TooltipTrigger asChild>
-                                        <Button type="submit" name="status" value={status} size="xs" rounded="md"
-                                                disabled={isRequestStatusPending}
-                                                aria-label={label}
-                                                className={cn("hover:opacity-85 active:opacity-70 disabled:cursor-not-allowed disabled:opacity-50", className)}>
-                                            <Icon className="size-4 shrink-0" aria-hidden="true"/>
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{label}</TooltipContent>
-                                </Tooltip>
-                            ))}
-                    </form>
+                    <StaffRequestActions request={request} status={status} isPending={isPending}
+                                         onChange={changeStatus}/>
                 </div>
             </div>
 

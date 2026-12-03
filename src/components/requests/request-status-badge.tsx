@@ -1,13 +1,13 @@
 import {StatusBadge, type StatusBadgeOptions} from "@/components/ui/status-badge";
 import {cn} from "@/lib/utils";
 import type {RequestStatus} from "@/types/request";
-import {requestStatusPresentation} from "./request-status";
+import {getRequestStatusPresentation} from "./request-status";
 
 interface RequestStatusBadgeProps extends StatusBadgeOptions {
     status: RequestStatus;
 }
 
 export default function RequestStatusBadge({status, className, ...props}: RequestStatusBadgeProps) {
-    const presentation = requestStatusPresentation[status];
+    const presentation = getRequestStatusPresentation(status);
     return <StatusBadge {...presentation} {...props} className={cn(presentation.className, className)}/>;
 }

@@ -19,6 +19,10 @@ import {InlineUserAvatar} from "@/components/new/users/inline-user-avatar";
 
 import {ListRequestCardDetails} from "./list-request-card-details";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
+import {useAuth} from "@/context/auth-context";
+import {useRequestStatus} from "@/hooks/use-request-status";
+import {getRequesterStatusAction} from "@/lib/request-status-actions";
+import {RequesterRequestAction} from "@/components/requests/requester-request-action";
 
 interface RequestCardProps {
     request: Request,
@@ -29,6 +33,9 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
     const isCurrentQueue = currentQueueId === String(request.queue_id);
     const {selectBeatmap} = useBeatmapPreview();
+    const {user} = useAuth();
+    const {status, isPending, changeStatus} = useRequestStatus(request);
+    const requesterAction = getRequesterStatusAction(request, status, user?.id);
     const previewBeatmap = request.beatmapset_snapshot
         ? getDefaultBeatmapPreview(request.beatmapset_snapshot)
         : undefined;
@@ -85,7 +92,7 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <RequestStatusBadge status={request.status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
+                            <RequestStatusBadge status={status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
                             {beatmapset && <>
                                 <BeatmapStatusBadge status={beatmapset.status} size="xs" display="icon"/>
                                 {!isRequesterHost && (
@@ -125,12 +132,16 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                     </div>
                 </div>
 
-                <div className="flex shrink-0 items-center justify-end">
+                <div className="flex shrink-0 items-center justify-end gap-1">
                     <div className="flex size-9 shrink-0 items-center justify-center">
                         {request.comment && (
                             <RequestComment comment={request.comment}/>
                         )}
                     </div>
+                    {requesterAction !== null && (
+                        <RequesterRequestAction request={request} status={status} target={requesterAction}
+                                                isPending={isPending} onChange={changeStatus}/>
+                    )}
                 </div>
             </div>
 
