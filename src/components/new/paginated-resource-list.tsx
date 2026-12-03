@@ -60,6 +60,8 @@ type Props<K extends EndpointKey> = {
     showFilters?: boolean;
     showSorting?: boolean;
     editMode?: boolean;
+    /** Page-level buttons shown after the list controls. */
+    actions?: React.ReactNode;
 
     loader: (view: Layout) => React.ReactNode;
     /**
@@ -139,14 +141,14 @@ const EmptyState = () => (
             No results found
         </p>
         <p className="text-center text-md text-muted-foreground text-tertiary-600">
-            There is nothing to show here yet.
+            Try adjusting your search criteria or filters.
         </p>
     </div>
 );
 
 const ErrorState = () => (
     <div role="alert" className="py-12 text-center text-2xl font-semibold text-red-500">
-        Failed to load resources
+        Failed to load resources. Try adjusting your filters or retry shortly.
     </div>
 );
 
@@ -791,6 +793,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
     showFilters = true,
     showSorting = true,
     editMode = false,
+    actions,
     ...sectionProps
 }: Props<K>) {
     const navigationMode = navigation.mode ?? "pagination";
@@ -836,13 +839,13 @@ export function PaginatedResourceList<K extends EndpointKey>({
                     {title}
                 </h2>
 
-                {renderControls && (
+                {(renderControls || actions) && (
                     <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end sm:gap-4">
-                        {effectiveShowLayoutSwitch && (
+                        {renderControls && effectiveShowLayoutSwitch && (
                             <LayoutSwitch layout={layout} setLayout={setLayout}/>
                         )}
-                        {effectiveShowLayoutSwitch && hasQueryControls && <ControlsDivider/>}
-                        {hasQueryControls && (
+                        {renderControls && effectiveShowLayoutSwitch && hasQueryControls && <ControlsDivider/>}
+                        {renderControls && hasQueryControls && (
                             <div className="relative flex gap-2">
                                 {showSearch && <Search key={query.scopeKey} search={query.search} setSearch={query.setSearch}/>}
                                 {showFilters && (
@@ -866,6 +869,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
                                 )}
                             </div>
                         )}
+                        {actions}
                     </div>
                 )}
             </header>
