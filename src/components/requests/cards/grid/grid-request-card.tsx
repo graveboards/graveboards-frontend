@@ -84,6 +84,10 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
                                 status={status}
                                 size="md"
                             />
+                            {requesterAction !== null && (
+                                <RequesterRequestAction request={request} status={status} target={requesterAction}
+                                                        isPending={isPending} onChange={changeStatus}/>
+                            )}
                             {beatmapset && <BeatmapStatusBadge
                                 status={beatmapset.status}
                                 size="md"
@@ -179,10 +183,6 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
                             <div className="flex size-9 shrink-0 items-center justify-center">
                                 <RequestComment comment={request.comment}/>
                             </div>
-                        )}
-                        {requesterAction !== null && (
-                            <RequesterRequestAction request={request} status={status} target={requesterAction}
-                                                    isPending={isPending} onChange={changeStatus}/>
                         )}
                     </div>
                     {beatmapset && (

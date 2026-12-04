@@ -93,6 +93,10 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
                             <RequestStatusBadge status={status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
+                            {requesterAction !== null && (
+                                <RequesterRequestAction request={request} status={status} target={requesterAction}
+                                                        isPending={isPending} onChange={changeStatus}/>
+                            )}
                             {beatmapset && <>
                                 <BeatmapStatusBadge status={beatmapset.status} size="xs" display="icon"/>
                                 {!isRequesterHost && (
@@ -132,16 +136,12 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                     </div>
                 </div>
 
-                <div className="flex shrink-0 items-center justify-end gap-1">
+                <div className="flex shrink-0 items-center justify-end">
                     <div className="flex size-9 shrink-0 items-center justify-center">
                         {request.comment && (
                             <RequestComment comment={request.comment}/>
                         )}
                     </div>
-                    {requesterAction !== null && (
-                        <RequesterRequestAction request={request} status={status} target={requesterAction}
-                                                isPending={isPending} onChange={changeStatus}/>
-                    )}
                 </div>
             </div>
 

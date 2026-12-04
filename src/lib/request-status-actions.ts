@@ -30,14 +30,8 @@ export const getStatusActionLabel = (current: RequestStatus, target: RequestStat
         : statusActionLabels[target]
 );
 
-/** The usual next steps from each status; closed requests have none. */
-const quickStatuses: Partial<Record<RequestStatus, RequestStatus[]>> = {
-    [RequestStatuses.Pending]: [RequestStatuses.Accepted, RequestStatuses.Rejected],
-    [RequestStatuses.OnHold]: [RequestStatuses.Accepted, RequestStatuses.Rejected],
-    [RequestStatuses.Accepted]: [RequestStatuses.Modded, RequestStatuses.Rejected],
-    [RequestStatuses.Modded]: [RequestStatuses.Nominated, RequestStatuses.Rejected],
-    [RequestStatuses.Nominated]: [RequestStatuses.Ranked],
-};
+/** The statuses with a card button, in the order the buttons appear. */
+const buttonStatuses: RequestStatus[] = [RequestStatuses.Pending, RequestStatuses.Rejected, RequestStatuses.Accepted];
 
 /** Statuses in the order a request usually moves through them. */
 const orderedStatuses: RequestStatus[] = [
@@ -65,9 +59,10 @@ export const getStaffStatusActions = (current: RequestStatus, {isRequester, canN
         if (target === RequestStatuses.Cancelled) return current !== RequestStatuses.Pending || isRequester;
         return true;
     });
-    const quick = (quickStatuses[current] ?? []).filter((target) => allowed.includes(target));
+    // The two of the three that differ from the current status; any other status gets the same two as Pending.
+    const buttons = buttonStatuses.filter((target) => target !== current).slice(-2);
 
-    return {quick, menu: allowed.filter((target) => !quick.includes(target))};
+    return {buttons, menu: allowed.filter((target) => !buttons.includes(target))};
 };
 
 /** The one change a requester may make to their own request, if any. */

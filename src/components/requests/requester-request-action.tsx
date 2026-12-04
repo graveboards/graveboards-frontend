@@ -29,11 +29,11 @@ export const RequesterRequestAction: FC<RequesterRequestActionProps> = ({request
         <>
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <Button type="button" variant="clear" size="xs" rounded="md" disabled={isPending}
+                    <Button type="button" variant="clear" size="xs" rounded="sm" disabled={isPending}
                             aria-label={label}
                             onClick={() => isCancel ? setConfirming(true) : onChange(target)}
-                            className="pointer-events-auto h-9 disabled:cursor-not-allowed disabled:opacity-50">
-                        <Icon className="size-5 shrink-0" aria-hidden="true"/>
+                            className="pointer-events-auto -my-0.5 size-5 px-0 disabled:cursor-not-allowed disabled:opacity-50">
+                        <Icon className="size-4 shrink-0" aria-hidden="true"/>
                     </Button>
                 </TooltipTrigger>
                 <TooltipContent>{label}</TooltipContent>
