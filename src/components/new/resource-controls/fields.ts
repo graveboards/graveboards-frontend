@@ -10,6 +10,8 @@ import {
     BeatmapSortingEnum, BeatmapsetSortingEnum, BeatmapSnapshotSortingEnum,
     BeatmapsetSnapshotSortingEnum, QueueSortingEnum, RequestSortingEnum, UserSortingEnum,
 } from "@/types/sorting";
+import {getRequestStatusPresentation} from "@/components/requests/request-status";
+import {orderedStatuses as orderedRequestStatuses} from "@/lib/request-status-actions";
 
 export type Operator = keyof FilterOperators<unknown>;
 export type FieldType = "string" | "number" | "boolean" | "date" | "enum";
@@ -75,8 +77,10 @@ export function usesUserLookup(field: FilterField | undefined, operator: Operato
 
 // Requests use the backend's IntegerField, StringField and RequestStatusField schemas.
 const enumOperators = ["eq", "neq", "in", "not_in", "is_null"] as const;
-const requestStatusOperators = ["eq", "neq", "in", "not_in", "gte", "lte", "gt", "lt", "is_null"] as const;
 const requestCommentOperators = [...fieldOperators.string, "gt", "gte", "lt", "lte"] as const;
+
+const requestStatusChoices = orderedRequestStatuses
+    .map(value => ({value, label: getRequestStatusPresentation(value).label}));
 
 const statusChoices = ["graveyard", "wip", "pending", "ranked", "approved", "qualified", "loved"]
     .map(value => ({value, label: value === "wip" ? "WIP" : value[0].toUpperCase() + value.slice(1)}));
@@ -218,9 +222,8 @@ export const filterGroups = {
         {path: "user_id", label: "User", icon: MdPersonOutline, type: "number", integer: true, lookup: "user"},
         {path: "beatmapset_id", label: "Beatmapset ID", icon: MdOutlineNumbers, type: "number", integer: true},
         {path: "queue_id", label: "Queue ID", icon: MdOutlineNumbers, type: "number", integer: true},
-        {path: "status", label: "Request Status", icon: MdOutlineNumbers, type: "enum", choiceBadge: "request-status", operators: requestStatusOperators, choices: [
-            {value: 0, label: "Pending"}, {value: 1, label: "Accepted"}, {value: -1, label: "Rejected"},
-        ]},
+        // No range operators: the status numbers are identifiers, not a ranking.
+        {path: "status", label: "Request Status", icon: MdOutlineNumbers, type: "enum", choiceBadge: "request-status", operators: enumOperators, choices: requestStatusChoices},
         {path: "comment", label: "Comment", icon: BsTextareaT, type: "string", operators: requestCommentOperators},
         {path: "mv_checked", label: "MV checked", type: "boolean"},
         // Calendar inputs offer day boundaries, not exact timestamp equality or membership.

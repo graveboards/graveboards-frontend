@@ -28,6 +28,7 @@ import {FilterRangeControls} from "./filter-range-controls";
 import BeatmapStatusBadge from "@/components/new/beatmapsets/details/beatmap-status-badge";
 import RulesetIcon from "@/components/new/icons/rulesets";
 import type {BeatmapsetSnapshotStatus, GameMode} from "@/types/beatmapset";
+import type {RequestStatus} from "@/types/request";
 
 const chipOperators: Record<Operator, string> = {
     eq: "=", neq: "≠", gt: ">", gte: "≥", lt: "<", lte: "≤",
@@ -41,10 +42,11 @@ const operatorIcons: Record<Operator, IconType> = {
 };
 
 function FilterChoiceLabel({field, choice, onRemove}: {field: FilterField; choice: Choice; onRemove?: () => void}) {
-    if (field.choiceBadge === "request-status" && (choice.value === -1 || choice.value === 0 || choice.value === 1)) {
+    if (field.choiceBadge === "request-status") {
+        const status = choice.value as RequestStatus;
         return onRemove
-            ? <RequestStatusChip status={choice.value} onRemove={onRemove}/>
-            : <RequestStatusBadge status={choice.value}/>;
+            ? <RequestStatusChip status={status} onRemove={onRemove}/>
+            : <RequestStatusBadge status={status}/>;
     }
     if (onRemove) return <button type="button" aria-label={`Remove ${choice.label}`} onClick={onRemove}
         onPointerDown={event => event.preventDefault()}
