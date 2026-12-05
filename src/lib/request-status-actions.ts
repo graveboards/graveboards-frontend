@@ -5,7 +5,7 @@ import type {User} from "@/types/user";
 const NOMINATOR_GROUPS = new Set(["nat", "bng", "bng_limited"]);
 
 /** Mirrors the backend check: a nominating group covering one of the set's game modes. */
-export const canNominateRequest = (request: Request, user: User | null | undefined): boolean => {
+const canNominateRequest =(request: Request, user: User | null | undefined): boolean => {
     const modes = new Set<string>(request.beatmapset_snapshot?.beatmap_snapshots.map(({mode}) => mode));
 
     return user?.profile?.groups?.some(({identifier, playmodes}) => (
@@ -13,25 +13,13 @@ export const canNominateRequest = (request: Request, user: User | null | undefin
     )) ?? false;
 };
 
-const statusActionLabels: Record<RequestStatus, string> = {
-    [RequestStatuses.Pending]: "Reset to pending",
-    [RequestStatuses.OnHold]: "Put on hold",
-    [RequestStatuses.Accepted]: "Accept request",
-    [RequestStatuses.Modded]: "Mark as modded",
-    [RequestStatuses.Nominated]: "Mark as nominated",
-    [RequestStatuses.Ranked]: "Mark as ranked",
-    [RequestStatuses.Rejected]: "Reject request",
-    [RequestStatuses.Cancelled]: "Cancel request",
-};
-
-export const getStatusActionLabel = (current: RequestStatus, target: RequestStatus): string => (
-    current === RequestStatuses.Cancelled && target === RequestStatuses.Pending
-        ? "Reopen request"
-        : statusActionLabels[target]
-);
-
 /** The statuses with a card button, in the order the buttons appear. */
 const buttonStatuses: RequestStatus[] = [RequestStatuses.Pending, RequestStatuses.Rejected, RequestStatuses.Accepted];
+
+/** The two of the three that differ from the current status; any other status gets the same two as Pending. */
+export const getStaffButtonStatuses = (current: RequestStatus): RequestStatus[] => (
+    buttonStatuses.filter((target) => target !== current).slice(-2)
+);
 
 /** Statuses in the order a request usually moves through them. */
 const orderedStatuses: RequestStatus[] = [
@@ -45,36 +33,34 @@ const orderedStatuses: RequestStatus[] = [
     RequestStatuses.Cancelled,
 ];
 
-interface StaffViewer {
-    isRequester: boolean;
-    canNominate: boolean;
-}
+/** What the queue's owner, managers and admins find in the status list: the current status and what they may set. */
+export const getStaffStatusOptions = (
+    request: Request,
+    current: RequestStatus,
+    user: User | null | undefined,
+): RequestStatus[] => {
+    const isRequester = user?.id === request.user_id;
+    const canNominate = canNominateRequest(request, user);
 
-/** What the queue's owner, managers and admins may set, split into card buttons and menu items. */
-export const getStaffStatusActions = (current: RequestStatus, {isRequester, canNominate}: StaffViewer) => {
-    const allowed = orderedStatuses.filter((target) => {
-        if (target === current) return false;
+    return orderedStatuses.filter((target) => {
+        if (target === current) return true;
         if (target === RequestStatuses.Nominated) return canNominate;
         // A pending request is the requester's to cancel; the queue rejects it instead.
         if (target === RequestStatuses.Cancelled) return current !== RequestStatuses.Pending || isRequester;
         return true;
     });
-    // The two of the three that differ from the current status; any other status gets the same two as Pending.
-    const buttons = buttonStatuses.filter((target) => target !== current).slice(-2);
-
-    return {buttons, menu: allowed.filter((target) => !buttons.includes(target))};
 };
 
-/** The one change a requester may make to their own request, if any. */
-export const getRequesterStatusAction = (
+/** The current status and the one change a requester may make to their own request, if any. */
+export const getRequesterStatusOptions = (
     request: Request,
     current: RequestStatus,
     userId: number | undefined,
-): RequestStatus | null => {
-    if (userId === undefined || request.user_id !== userId) return null;
-    if (current === RequestStatuses.Pending) return RequestStatuses.Cancelled;
+): RequestStatus[] => {
+    if (userId === undefined || request.user_id !== userId) return [current];
+    if (current === RequestStatuses.Pending) return [current, RequestStatuses.Cancelled];
     if (current === RequestStatuses.Cancelled && request.status_changed_by_user_id === userId) {
-        return RequestStatuses.Pending;
+        return [RequestStatuses.Pending, current];
     }
-    return null;
+    return [current];
 };

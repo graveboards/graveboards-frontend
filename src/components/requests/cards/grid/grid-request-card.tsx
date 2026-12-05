@@ -15,13 +15,12 @@ import {InlineUserAvatar} from "@/components/new/users/inline-user-avatar";
 import {RequestComment} from "@/components/requests/request-comment";
 import {Request} from "@/types/request";
 import {GridBeatmapsetCardDetails} from "@/components/new/beatmapsets/cards/grid/grid-beatmapset-card-details";
-import RequestStatusBadge from "@/components/requests/request-status-badge";
+import {RequestStatusSelect} from "@/components/requests/request-status-select";
 import {RequestDate} from "@/components/requests/request-date";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
 import {useAuth} from "@/context/auth-context";
 import {useRequestStatus} from "@/hooks/use-request-status";
-import {getRequesterStatusAction} from "@/lib/request-status-actions";
-import {RequesterRequestAction} from "@/components/requests/requester-request-action";
+import {getRequesterStatusOptions} from "@/lib/request-status-actions";
 
 interface RequestPanelProps {
     request: Request;
@@ -38,7 +37,6 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
     const {selectBeatmap} = useBeatmapPreview();
     const {user} = useAuth();
     const {status, isPending, changeStatus} = useRequestStatus(request);
-    const requesterAction = getRequesterStatusAction(request, status, user?.id);
     const beatmapset = request.beatmapset_snapshot;
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
     const isCurrentQueue = currentQueueId === String(request.queue_id);
@@ -80,14 +78,9 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
                     className={cn("relative w-full h-full transition-opacity duration-300 ease-in-out delay-300 z-10", hover && "opacity-0 delay-0")}>
                     <div className="flex w-full justify-between gap-1.5">
                         <div className="flex gap-1.5 items-center">
-                            <RequestStatusBadge
-                                status={status}
-                                size="md"
-                            />
-                            {requesterAction !== null && (
-                                <RequesterRequestAction request={request} status={status} target={requesterAction}
-                                                        isPending={isPending} onChange={changeStatus}/>
-                            )}
+                            <RequestStatusSelect request={request} status={status} isPending={isPending} onChange={changeStatus}
+                                                 options={getRequesterStatusOptions(request, status, user?.id)} confirmCancel
+                                                 size="md"/>
                             {beatmapset && <BeatmapStatusBadge
                                 status={beatmapset.status}
                                 size="md"

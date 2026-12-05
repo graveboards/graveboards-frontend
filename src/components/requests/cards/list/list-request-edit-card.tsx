@@ -18,7 +18,9 @@ import BeatmapStatusBadge from "@/components/new/beatmapsets/details/beatmap-sta
 import {InlineUserAvatar} from "@/components/new/users/inline-user-avatar";
 
 import {ListRequestCardDetails} from "./list-request-card-details";
-import RequestStatusBadge from "@/components/requests/request-status-badge";
+import {RequestStatusSelect} from "@/components/requests/request-status-select";
+import {useAuth} from "@/context/auth-context";
+import {getStaffStatusOptions} from "@/lib/request-status-actions";
 import {RequestDate} from "@/components/requests/request-date";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
 
@@ -28,6 +30,7 @@ interface ListRequestEditCardProps {
 
 const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
     const {status, isPending, changeStatus} = useRequestStatus(request);
+    const {user} = useAuth();
 
     const pathname = usePathname();
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
@@ -87,7 +90,8 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <RequestStatusBadge status={status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
+                            <RequestStatusSelect request={request} status={status} isPending={isPending} onChange={changeStatus}
+                                                 options={getStaffStatusOptions(request, status, user)} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
                             {beatmapset && <>
                                 <BeatmapStatusBadge status={beatmapset.status} size="xs" display="icon"/>
                                 {!isRequesterHost && (
@@ -134,8 +138,7 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                         )}
                     </div>
 
-                    <StaffRequestActions request={request} status={status} isPending={isPending}
-                                         onChange={changeStatus}/>
+                    <StaffRequestActions status={status} isPending={isPending} onChange={changeStatus}/>
                 </div>
             </div>
 

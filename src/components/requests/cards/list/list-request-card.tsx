@@ -4,7 +4,7 @@ import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
 import {FC} from "react";
 import {Request} from "@/types/request";
 import {MdChevronRight, MdPlayArrow} from "react-icons/md";
-import RequestStatusBadge from "@/components/requests/request-status-badge";
+import {RequestStatusSelect} from "@/components/requests/request-status-select";
 import {RequestDate} from "@/components/requests/request-date";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
@@ -21,8 +21,7 @@ import {ListRequestCardDetails} from "./list-request-card-details";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
 import {useAuth} from "@/context/auth-context";
 import {useRequestStatus} from "@/hooks/use-request-status";
-import {getRequesterStatusAction} from "@/lib/request-status-actions";
-import {RequesterRequestAction} from "@/components/requests/requester-request-action";
+import {getRequesterStatusOptions} from "@/lib/request-status-actions";
 
 interface RequestCardProps {
     request: Request,
@@ -35,7 +34,6 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
     const {selectBeatmap} = useBeatmapPreview();
     const {user} = useAuth();
     const {status, isPending, changeStatus} = useRequestStatus(request);
-    const requesterAction = getRequesterStatusAction(request, status, user?.id);
     const previewBeatmap = request.beatmapset_snapshot
         ? getDefaultBeatmapPreview(request.beatmapset_snapshot)
         : undefined;
@@ -94,11 +92,9 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <RequestStatusBadge status={status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
-                            {requesterAction !== null && (
-                                <RequesterRequestAction request={request} status={status} target={requesterAction}
-                                                        isPending={isPending} onChange={changeStatus}/>
-                            )}
+                            <RequestStatusSelect request={request} status={status} isPending={isPending} onChange={changeStatus}
+                                                 options={getRequesterStatusOptions(request, status, user?.id)} confirmCancel
+                                                 size="xs" collapseAt="sm" collapseRelativeTo="container"/>
                             {beatmapset && <>
                                 <BeatmapStatusBadge status={beatmapset.status} size="xs" display="icon"/>
                                 {!isRequesterHost && (
