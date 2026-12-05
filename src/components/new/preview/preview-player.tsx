@@ -20,6 +20,11 @@ import PreviewPlayerVolume from "@/components/new/preview/preview-player-volume"
 import PreviewPlayerControls from "@/components/new/preview/preview-player-controls";
 import PreviewPlayerDifficultySelect from "@/components/new/preview/preview-player-difficulty-select";
 import {cn} from "@/lib/utils";
+import PreviewPlayerResizeHandles from "@/components/new/preview/preview-player-resize-handles";
+import PreviewPlayerSettings from "@/components/new/preview/preview-player-settings";
+import {updatePreferences, usePreferences, type PlayerSize} from "@/lib/preferences";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
+import ModToggles from "@/components/new/mods/mod-toggles";
 
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
@@ -28,6 +33,7 @@ const AUDIO_SYNC_TOLERANCE_MS = 120;
 type TimelineMode = "pending" | "audio" | "beatmap";
 
 const PreviewPlayer = () => {
+    const asideRef = useRef<HTMLElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const canvasViewportRef = useRef<HTMLDivElement | null>(null);
     const audioRef = useRef<HTMLAudioElement>(null);
@@ -40,6 +46,9 @@ const PreviewPlayer = () => {
     const [audioDuration, setAudioDuration] = useState(0);
     const [audioError, setAudioError] = useState<string | null>(null);
     const [isExpanded, setIsExpanded] = useState(false);
+    const [draggedSize, setDraggedSize] = useState<PlayerSize | null>(null);
+    const {autoStart, loopPreview, playbackRate, backgroundDim, backgroundBlur, playerSize} = usePreferences();
+    const format = useMetadataFormat();
 
     const {
         timestamp,
@@ -50,6 +59,7 @@ const PreviewPlayer = () => {
         start,
         stop,
         reset,
+        setLoopRange,
     } = useTime();
     const timestampRef = useRef(timestamp);
     timestampRef.current = timestamp;
@@ -68,6 +78,7 @@ const PreviewPlayer = () => {
         metadata,
         beatmapLength,
         previewTime,
+        previewRevision,
         volume,
     } = useBeatmapPreview();
     const previewTimeRef = useRef(previewTime);
@@ -93,6 +104,12 @@ const PreviewPlayer = () => {
         context.restore();
         previewer.render(time);
     }, [previewerRef]);
+    const redrawCurrentFrame = useCallback(() => {
+        // Until the audio settles the clock is still at zero, so keep showing the preview point.
+        renderPreviewFrame(timelineModeRef.current === "beatmap"
+            ? timestampRef.current
+            : previewTimeRef.current);
+    }, [renderPreviewFrame]);
 
     useEffect(() => {
         if (canvasRef.current) {
@@ -122,10 +139,7 @@ const PreviewPlayer = () => {
             if (previewer) {
                 previewer.resize(width, height, devicePixelRatio);
 
-                // Until the audio settles the clock is still at zero, so keep showing the preview point.
-                renderPreviewFrame(timelineModeRef.current === "beatmap"
-                    ? timestampRef.current
-                    : previewTimeRef.current);
+                redrawCurrentFrame();
             }
         };
         const observer = new ResizeObserver(resizeCanvas);
@@ -133,7 +147,13 @@ const PreviewPlayer = () => {
         resizeCanvas();
         observer.observe(viewport);
         return () => observer.disconnect();
-    }, [initializePreviewer, isExpanded, previewerRef, renderPreviewFrame, selectedBeatmapsetKey]);
+    }, [initializePreviewer, isExpanded, previewerRef, redrawCurrentFrame, selectedBeatmapsetKey]);
+
+    useEffect(() => {
+        if (previewRevision > 0) {
+            redrawCurrentFrame();
+        }
+    }, [previewRevision, redrawCurrentFrame]);
 
     useEffect(() => {
         reset();
@@ -155,6 +175,14 @@ const PreviewPlayer = () => {
             audioRef.current.volume = volume;
         }
     }, [selectedBeatmapsetKey, volume]);
+
+    useEffect(() => {
+        if (audioRef.current) {
+            // `load()` restores the default rate, so both have to follow the setting.
+            audioRef.current.defaultPlaybackRate = playbackRate;
+            audioRef.current.playbackRate = playbackRate;
+        }
+    }, [audioReady, playbackRate, selectedBeatmapsetKey]);
 
     useEffect(() => {
         const audioIsAvailable = audioReady && audioDuration > 0;
@@ -198,7 +226,7 @@ const PreviewPlayer = () => {
             setTotalLength(timelineLength);
             setTimestamp(initialTimestamp);
 
-            if (wasPending || isRunning) {
+            if (wasPending ? autoStart : isRunning) {
                 start();
             }
             return;
@@ -227,7 +255,7 @@ const PreviewPlayer = () => {
             setTotalLength(audioDuration);
             setTimestamp(wasPending ? 0 : audioTimestamp);
 
-            if (wasPending || isRunning) {
+            if (wasPending ? autoStart : isRunning) {
                 start();
             }
         }
@@ -235,6 +263,7 @@ const PreviewPlayer = () => {
         audioDuration,
         audioError,
         audioReady,
+        autoStart,
         beatmapLength,
         gameplayStatus,
         isRunning,
@@ -244,6 +273,15 @@ const PreviewPlayer = () => {
         setTotalLength,
         start,
     ]);
+
+    useEffect(() => {
+        const mode = timelineModeRef.current;
+        const start = mode === "beatmap" ? previewTime : 0;
+
+        setLoopRange(loopPreview && mode !== "pending" && audioDuration > 0 && !audioError
+            ? {start, end: start + audioDuration}
+            : null);
+    }, [audioDuration, audioError, loopPreview, previewTime, selectedBeatmapKey, setLoopRange, totalLength]);
 
     useEffect(() => {
         if (
@@ -343,8 +381,17 @@ const PreviewPlayer = () => {
         return null;
     }
 
-    const displayTitle = metadata?.title || selection.title;
-    const displayArtist = metadata?.artist || selection.artist;
+    const names = {
+        title: metadata?.title || selection.title,
+        // The card's own original names come first: older .osu files carry none.
+        title_unicode: selection.titleUnicode || metadata?.titleUnicode,
+        artist: metadata?.artist || selection.artist,
+        artist_unicode: selection.artistUnicode || metadata?.artistUnicode,
+    };
+    const displayTitle = format.title(names);
+    const displayArtist = format.artist(names);
+    const size = isExpanded ? null : draggedSize ?? playerSize;
+    const blurCover = backgroundBlur === "always" || (backgroundBlur === "expanded" && isExpanded);
     const selectedDifficulty = difficulties.find((difficulty) => (
         difficulty.beatmapId === selection.beatmapId
         && difficulty.snapshotNumber === selection.snapshotNumber
@@ -415,6 +462,7 @@ const PreviewPlayer = () => {
 
     return (
         <aside
+            ref={asideRef}
             aria-label="Beatmap preview player"
             data-gameplay-status={gameplayStatus}
             data-timeline-mode={timelineModeRef.current}
@@ -425,9 +473,25 @@ const PreviewPlayer = () => {
                 "fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-xl dark:bg-tertiary-900",
                 isExpanded
                     ? "bottom-0 left-0 right-0 top-[var(--topbar-height,5.5rem)] w-auto max-w-none sm:top-[var(--topbar-height,7rem)] md:left-64"
-                    : "bottom-0 right-0 w-full sm:m-4 sm:w-[40rem] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-20rem)]",
+                    : "bottom-0 right-0 w-full sm:m-4 sm:w-[var(--player-width,40rem)] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-20rem)]",
             )}
+            style={size ? {
+                "--player-width": `${size.width}px`,
+                "--player-height": `${size.height}px`,
+            } as React.CSSProperties : undefined}
         >
+            {!isExpanded && (
+                <PreviewPlayerResizeHandles
+                    asideRef={asideRef}
+                    viewportRef={canvasViewportRef}
+                    onDrag={setDraggedSize}
+                    onCommit={(nextSize) => {
+                        updatePreferences({playerSize: nextSize});
+                        setDraggedSize(null);
+                    }}
+                />
+            )}
+
             <audio
                 ref={audioRef}
                 key={selectedBeatmapsetKey}
@@ -470,6 +534,7 @@ const PreviewPlayer = () => {
                 className={cn(
                     "relative overflow-hidden bg-tertiary-800 dark:bg-tertiary-900",
                     isExpanded ? "min-h-0 flex-1" : "aspect-4/3 shrink-0",
+                    size && "sm:aspect-auto sm:h-[var(--player-height)] sm:max-h-[calc(100dvh-7rem)]",
                 )}
             >
                 {selection.coverUrl && (
@@ -477,12 +542,16 @@ const PreviewPlayer = () => {
                         aria-hidden="true"
                         className={cn(
                             "absolute bg-cover bg-center",
-                            isExpanded
+                            blurCover
                                 ? "-inset-8 scale-110 blur-lg"
                                 : "inset-0",
                         )}
                         style={{backgroundImage: `url(${selection.coverUrl})`}}
                     />
+                )}
+
+                {backgroundDim > 0 && (
+                    <div aria-hidden="true" className="absolute inset-0 bg-black" style={{opacity: backgroundDim}}/>
                 )}
 
                 <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
@@ -622,6 +691,10 @@ const PreviewPlayer = () => {
                             <MdClose className="size-6"/>
                         </button>
                     </div>
+
+                    {selection.mode === "osu" && (gameplayStatus === "ready" || gameplayStatus === "loading") && (
+                        <ModToggles tone="overlay" className="absolute right-3 top-full"/>
+                    )}
                 </div>
 
                 {gameplayStatus === "ready" && gameplayNotice && (
@@ -656,6 +729,7 @@ const PreviewPlayer = () => {
                     onPause={pauseTimeline}
                 />
                 <PreviewPlayerVolume disabled={Boolean(audioError)}/>
+                <PreviewPlayerSettings/>
             </div>
         </aside>
     );

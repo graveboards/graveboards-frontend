@@ -5,7 +5,8 @@ import {useBeatmapPreview} from "@/context/preview-context";
 import Image from "next/image";
 import {Popover} from "radix-ui";
 import * as Slider from "@radix-ui/react-slider";
-import {MdComputer, MdDarkMode, MdLightMode, MdLogout, MdPerson, MdVolumeUp} from "react-icons/md";
+import {MdComputer, MdDarkMode, MdLightMode, MdLogout, MdPerson, MdSettings, MdVolumeUp} from "react-icons/md";
+import Link from "next/link";
 import {useTheme, type Theme} from "@/context/theme-context";
 import {cn} from "@/lib/utils";
 
@@ -58,6 +59,15 @@ const ProfileButton = () => {
                         <h2 className="mb-1.5 font-semibold tracking-wide text-tertiary-600 dark:text-tertiary-300">
                             General
                         </h2>
+                        <Popover.Close asChild>
+                            <Link
+                                href="/settings"
+                                className="flex w-full items-center gap-1.5 rounded-lg p-1.5 text-left text-sm transition-colors hover:bg-tertiary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-tertiary-700"
+                            >
+                                <MdSettings className="size-4 shrink-0"/>
+                                Settings
+                            </Link>
+                        </Popover.Close>
                         <button
                             type="button"
                             onClick={logout}

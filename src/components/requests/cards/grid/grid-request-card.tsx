@@ -6,6 +6,7 @@ import {MdFavorite, MdPerson, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {cn} from "@/lib/utils";
 import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
 import Link from "next/link";
@@ -37,6 +38,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
     const [isHovered, setHover] = useState(false);
     const pathname = usePathname();
     const {selectBeatmap} = useBeatmapPreview();
+    const format = useMetadataFormat();
     const {user} = useAuth();
     const {status, isPending, changeStatus} = useRequestStatus(request);
     const statusOptions = editMode
@@ -53,7 +55,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
     const avatarUser = beatmapset && !isRequesterHost
         ? {id: beatmapset.user_id, name: beatmapset.creator, url: beatmapset.user_profile?.avatar_url}
         : {id: request.user_id, name: requesterName, url: request.user_profile?.avatar_url};
-    const title = beatmapset?.title ?? `Beatmapset ${request.beatmapset_id}`;
+    const title = beatmapset ? format.title(beatmapset) : `Beatmapset ${request.beatmapset_id}`;
     const hover = isHovered && (beatmapset?.beatmap_snapshots.length ?? 0) > 1;
     const previewBeatmap = beatmapset ? getDefaultBeatmapPreview(beatmapset) : undefined;
     const handlePreview = () => {
@@ -68,7 +70,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
                 href={getBeatmapsetPath(request.beatmapset_id)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={beatmapset ? `${beatmapset.artist} — ${title}` : `Open ${title}`}
+                aria-label={beatmapset ? `${format.artist(beatmapset)} — ${title}` : `Open ${title}`}
                 className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
             />
             <div
@@ -114,7 +116,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
                         <div className="text-lg font-bold leading-6 text-shadow-md text-shadow-black/40">
                             {title}
                         </div>
-                        <ArtistLabel artist={beatmapset?.artist} trackId={beatmapset?.track_id}
+                        <ArtistLabel artist={beatmapset && format.artist(beatmapset)} trackId={beatmapset?.track_id}
                             className="text-sm font-semibold text-shadow-md text-shadow-black/40"/>
                     </div>
                 </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, {ComponentProps, FC, useEffect} from "react";
-import {MdChecklist, MdHome, MdList, MdLogout, MdSearch} from "react-icons/md";
+import {MdChecklist, MdHome, MdList, MdLogout, MdSearch, MdSettings} from "react-icons/md";
 import {useAuth} from "@/context/auth-context";
 import SidebarManage from "@/components/new/layout/sidebar/sidebar-manage";
 import {FaGithub} from "react-icons/fa";
@@ -100,6 +100,17 @@ const Sidebar: FC = () => {
                 </SidebarSection>
 
                 <SidebarManage/>
+
+                <SidebarSection>
+                    <SidebarSectionContent>
+                        <SidebarButton asChild isActive={isActive("/settings")}>
+                            <Link href="/settings">
+                                <MdSettings/>
+                                Settings
+                            </Link>
+                        </SidebarButton>
+                    </SidebarSectionContent>
+                </SidebarSection>
             </SidebarContent>
             <SidebarFooter>
                 Graveboards © 2026

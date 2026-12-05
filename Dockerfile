@@ -48,6 +48,7 @@ ENV INTERNAL_API_URL=http://graveboards-backend:8000/api/v1
 
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
 COPY --from=builder /app/node_modules ./node_modules
 
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \

@@ -6,6 +6,7 @@ import {MdCheckCircle, MdFavorite, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {BeatmapSnapshot} from "@/types/beatmap";
 import {createBeatmapPreviewSelection} from "@/lib/beatmap-preview-selection";
 import Link from "next/link";
@@ -23,22 +24,15 @@ const numberFormat = new Intl.NumberFormat("en", {
     notation: "compact",
 });
 
-const dateFormat = new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-});
-
 const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
     const {selectBeatmap} = useBeatmapPreview();
+    const format = useMetadataFormat();
     const beatmapset = beatmap.beatmapset_snapshots[0];
 
     if (!beatmapset) return null;
 
     const statusDate = getBeatmapsetStatusDate(beatmapset);
-    const date = statusDate.value ? new Date(statusDate.value) : null;
-    const formattedDate = date && Number.isFinite(date.getTime()) ? dateFormat.format(date) : null;
+    const formattedDate = format.date(statusDate.value);
 
     return (
         <div
@@ -50,7 +44,7 @@ const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
                     href={getBeatmapPath(beatmap, beatmapset.beatmapset_id)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${beatmapset.artist} — ${beatmapset.title}`}
+                    aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`}
                     className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
                 />
                 <div
@@ -85,9 +79,9 @@ const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
 
                         <div className="absolute bottom-0 w-full text-white">
                             <div className="text-lg font-bold leading-6 text-shadow-md text-shadow-black/40">
-                                {beatmapset.title}
+                                {format.title(beatmapset)}
                             </div>
-                            <ArtistLabel artist={beatmapset.artist} trackId={beatmapset.track_id}
+                            <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
                                 className="text-sm font-semibold text-shadow-md text-shadow-black/40"/>
                         </div>
                     </div>

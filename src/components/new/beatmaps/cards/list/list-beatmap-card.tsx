@@ -6,6 +6,7 @@ import {MdChevronRight, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {BeatmapSnapshot} from "@/types/beatmap";
 import {ListBeatmapCardDetails} from "./list-beatmap-card-details";
 import {ColorUtils} from "@/utils/color-utils";
@@ -22,6 +23,7 @@ interface ListBeatmapCardProps {
 
 const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
     const {selectBeatmap} = useBeatmapPreview();
+    const format = useMetadataFormat();
     const beatmapset = beatmap.beatmapset_snapshots[0];
 
     if (!beatmapset) return null;
@@ -50,7 +52,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
             <div className="@container/list-card group/beatmap-card relative isolate flex min-h-16 min-w-0 grow overflow-hidden rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
                 <Link href={beatmapPath}
                       target="_blank" rel="noopener noreferrer"
-                      aria-label={`${beatmapset.artist} — ${beatmapset.title} (${beatmap.version})`}
+                      aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)} (${beatmap.version})`}
                       className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"/>
                 <div className="pointer-events-none relative z-10 -mr-8 flex w-14 shrink-0 items-center justify-center rounded-l-xl pr-8 text-xs"
                      style={{backgroundColor: difficultyColor, color: difficultyTextColor}}>
@@ -72,9 +74,9 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
                     <div className="flex h-full min-w-0 flex-col justify-center gap-1.5 @min-[40rem]/list-card:gap-0.5">
                         <div className="flex min-w-0 items-center justify-between gap-2">
                             <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                                <span className="min-w-0 truncate font-bold leading-6" title={beatmapset.title}>{beatmapset.title}</span>
+                                <span className="min-w-0 truncate font-bold leading-6" title={format.title(beatmapset)}>{format.title(beatmapset)}</span>
                                 <span className="shrink-0">·</span>
-                                <ArtistLabel artist={beatmapset.artist} trackId={beatmapset.track_id}
+                                <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
                                     className="max-w-[40%] text-xs font-semibold"/>
                             </div>
                             <Button className="pointer-events-auto h-6 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
