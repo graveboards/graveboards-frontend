@@ -20,23 +20,28 @@ import {RequestDate} from "@/components/requests/request-date";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
 import {useAuth} from "@/context/auth-context";
 import {useRequestStatus} from "@/hooks/use-request-status";
-import {getRequesterStatusOptions} from "@/lib/request-status-actions";
+import {getRequesterStatusOptions, getStaffStatusOptions} from "@/lib/request-status-actions";
 
 interface RequestPanelProps {
     request: Request;
     showQueue?: boolean;
+    /** On the queue's manage page, where the status list offers what staff may set. */
+    editMode?: boolean;
 }
 
 const numberFormat = new Intl.NumberFormat("en", {
     notation: "compact",
 });
 
-const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => {
+const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, editMode = false}) => {
     const [isHovered, setHover] = useState(false);
     const pathname = usePathname();
     const {selectBeatmap} = useBeatmapPreview();
     const {user} = useAuth();
     const {status, isPending, changeStatus} = useRequestStatus(request);
+    const statusOptions = editMode
+        ? getStaffStatusOptions(request, status, user)
+        : getRequesterStatusOptions(request, status, user?.id);
     const beatmapset = request.beatmapset_snapshot;
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
     const isCurrentQueue = currentQueueId === String(request.queue_id);
@@ -79,7 +84,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true}) => 
                     <div className="flex w-full justify-between gap-1.5">
                         <div className="flex gap-1.5 items-center">
                             <RequestStatusSelect request={request} status={status} isPending={isPending} onChange={changeStatus}
-                                                 options={getRequesterStatusOptions(request, status, user?.id)} confirmCancel
+                                                 options={statusOptions} confirmCancel={!editMode}
                                                  size="md"/>
                             {beatmapset && <BeatmapStatusBadge
                                 status={beatmapset.status}
