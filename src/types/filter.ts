@@ -85,6 +85,7 @@ export interface BeatmapsetSnapshotFilterCore {
 }
 
 export interface BeatmapSnapshotFilterCore {
+    user_id?: FilterType<number>;
     accuracy?: FilterType<number>;
     ar?: FilterType<number>;
     bpm?: FilterType<number>;
@@ -155,6 +156,7 @@ export interface BeatmapTagFilter {
 }
 
 export interface ProfileFilter {
+    user_id?: FilterType<number>;
     username?: FilterType<string>;
     country_code?: FilterType<string>;
     graveyard_beatmapset_count?: FilterType<number>;

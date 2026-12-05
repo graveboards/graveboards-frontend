@@ -9,13 +9,14 @@ import Queues from "@/components/new/queues";
 import Requests from "@/components/new/requests";
 
 const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
-    const {search} = useSearch();
+    const {search, filterQueries} = useSearch();
+    const filterQuery = filterQueries[scope] ?? filterQueries.beatmapsets;
 
-    if (!search) {
+    if (!search && !filterQuery.conditions.length) {
         return (
             <div className="flex flex-col items-center justify-center py-12">
                 <p className="text-center text-2xl font-semibold text-tertiary-400">Looking for nothing?</p>
-                <p className="text-center text-md text-muted-foreground text-tertiary-500">
+                <p className="text-center text-md text-muted-foreground text-tertiary-600">
                     Try searching for something specific or explore popular beatmaps and queues.
                 </p>
             </div>
@@ -28,6 +29,7 @@ const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
                 return (
                     <BeatmapsetListings
                         title={"Most Relevant Beatmapsets"}
+                        filters={filterQueries.beatmapsets.requestParams.filters}
                         defaultSearch={search || undefined}
                         showSearch={false}
                         showFilters={false}
@@ -38,6 +40,7 @@ const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
                 return (
                     <BeatmapListings
                         title={"Most Relevant Beatmaps"}
+                        filters={filterQueries.beatmaps.requestParams.filters}
                         defaultSearch={search || undefined}
                         showSearch={false}
                         showFilters={false}
@@ -48,6 +51,7 @@ const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
                 return (
                     <Queues
                         title={"Most Relevant Queues"}
+                        filters={filterQueries.queues.requestParams.filters}
                         defaultSearch={search || undefined}
                         showSearch={false}
                         showFilters={false}
@@ -59,6 +63,7 @@ const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
                 return (
                     <Requests
                         title={"Most Relevant Requests"}
+                        filters={filterQueries.requests.requestParams.filters}
                         defaultSearch={search || undefined}
                         showSearch={false}
                         showFilters={false}

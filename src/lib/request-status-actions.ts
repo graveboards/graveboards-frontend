@@ -22,7 +22,7 @@ export const getStaffButtonStatuses = (current: RequestStatus): RequestStatus[] 
 );
 
 /** Statuses in the order a request usually moves through them. */
-const orderedStatuses: RequestStatus[] = [
+export const orderedStatuses: RequestStatus[] = [
     RequestStatuses.Pending,
     RequestStatuses.OnHold,
     RequestStatuses.Accepted,

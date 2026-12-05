@@ -1,5 +1,5 @@
 import {Suspense} from "react";
-import SearchBar from "@/components/new/layout/topbar/search-bar";
+import SearchBar, {SearchFilterChips} from "@/components/new/layout/topbar/search-bar";
 import AuthButton from "@/components/new/layout/topbar/auth-button";
 import TopbarToggle from "@/components/new/layout/topbar/topbar-toggle";
 import RequestButton from "@/components/new/layout/topbar/request-button";
@@ -21,6 +21,9 @@ const Topbar = () => {
                     <AuthButton/>
                 </div>
             </div>
+            <Suspense fallback={null}>
+                <SearchFilterChips/>
+            </Suspense>
         </TopbarFrame>
     );
 }

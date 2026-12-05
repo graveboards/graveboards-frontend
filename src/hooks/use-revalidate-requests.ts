@@ -7,6 +7,11 @@ const REQUESTS_PAGE_PREFIX = `${API_URL}/requests?`;
 // SWR stores a list's own state under a prefixed form of its first page URL.
 const REQUESTS_LIST_PREFIX = unstable_serialize(() => REQUESTS_PAGE_PREFIX);
 
+/** Page-at-a-time lists key their pages as `["paginated-resource-page", url]`. */
+const isPaginatedRequestsKey = (key: unknown) => Array.isArray(key)
+    && key[0] === "paginated-resource-page"
+    && String(key[1]).startsWith(REQUESTS_PAGE_PREFIX);
+
 /**
  * Refetches every loaded page of every request list. SWR skips `useSWRInfinite` keys in
  * predicate mutations, so drop the cached pages and revalidate each list by its own key.
@@ -18,6 +23,9 @@ export const useRevalidateRequests = () => {
         const keys = Array.from(cache.keys());
 
         keys.filter(key => key.startsWith(REQUESTS_PAGE_PREFIX)).forEach(key => cache.delete(key));
-        await Promise.all(keys.filter(key => key.startsWith(REQUESTS_LIST_PREFIX)).map(key => mutate(key)));
+        await Promise.all([
+            ...keys.filter(key => key.startsWith(REQUESTS_LIST_PREFIX)).map(key => mutate(key)),
+            mutate(isPaginatedRequestsKey),
+        ]);
     }, [cache, mutate]);
 };
