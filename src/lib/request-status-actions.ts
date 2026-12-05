@@ -59,7 +59,7 @@ export const getRequesterStatusOptions = (
 ): RequestStatus[] => {
     if (userId === undefined || request.user_id !== userId) return [current];
     if (current === RequestStatuses.Pending) return [current, RequestStatuses.Cancelled];
-    if (current === RequestStatuses.Cancelled && request.status_changed_by_user_id === userId) {
+    if (current === RequestStatuses.Cancelled && request.cancelled_by_requester) {
         return [RequestStatuses.Pending, current];
     }
     return [current];

@@ -27,8 +27,8 @@ export interface Request {
     created_at: string;
     updated_at: string;
     status: RequestStatus;
-    /** Who set the current status; null if never changed or changed automatically. */
-    status_changed_by_user_id?: number | null;
+    /** Whether the requester cancelled the request themselves, so they may reopen it. */
+    cancelled_by_requester?: boolean;
     beatmapset_snapshot?: BeatmapsetSnapshot;
     user_profile?: UserProfile;
     queue?: Queue;
