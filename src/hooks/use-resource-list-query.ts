@@ -4,6 +4,7 @@ import {useCallback, useState, type SetStateAction} from "react";
 import {resolveInfiniteParams, type InfiniteParams} from "@/hooks/use-swr-infinite-wrapper";
 import type {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/types/endpoints";
 import type {Order} from "@/types/sorting";
+import {getGroupingOptions, resolveGrouping, type ResourceGrouping} from "@/components/new/resource-controls/grouping";
 import {filterGroups, type FilterGroup} from "@/components/new/resource-controls/fields";
 import {buildResourceFilters, createFilterDraft, sameFilter, type DraftFilterCondition, type FilterCondition} from "@/components/new/resource-controls/filter-state";
 
@@ -15,6 +16,7 @@ type QueryState = {
     conditions: FilterCondition[];
     filterDraft: DraftFilterCondition[];
     sorting: SortingLayer[];
+    grouping: ResourceGrouping;
 };
 
 export function useResourceListQuery<K extends EndpointKey>(
@@ -30,12 +32,16 @@ export function useResourceListQuery<K extends EndpointKey>(
         conditions: [],
         filterDraft: [],
         sorting: resolved.sorting ?? [],
+        grouping: null,
     };
     const [stored, setState] = useState(initial);
     // Reset before rendering children when the caller changes the list's scope.
     // Equivalent inline params objects do not reset the user's controls.
-    const state = stored.scopeKey === scopeKey ? stored : initial;
-    if (stored.scopeKey !== scopeKey) setState(initial);
+    // Grouping is a view choice, so a new search or filter scope keeps it.
+    const state = stored.scopeKey === scopeKey ? stored : {...initial, grouping: stored.grouping};
+    if (stored.scopeKey !== scopeKey) setState(state);
+    const groupingOptions = getGroupingOptions(endpoint.key, resolved.filters);
+    const selectedGrouping = resolveGrouping(groupingOptions, state.grouping);
 
     const setSearch = useCallback((search: SetStateAction<string>) => {
         setState(previous => ({...previous, search: typeof search === "function" ? search(previous.search) : search}));
@@ -57,6 +63,10 @@ export function useResourceListQuery<K extends EndpointKey>(
     const setSorting = useCallback((sorting: SortingLayer[]) => {
         setState(previous => ({...previous, sorting}));
     }, []);
+    // A selection the current scope no longer offers is ignored when read, see selectedGrouping.
+    const setGrouping = useCallback((grouping: ResourceGrouping) => {
+        setState(previous => ({...previous, grouping}));
+    }, []);
 
     const groups: readonly FilterGroup[] = filterGroups[endpoint.key];
     const fields = groups.flatMap(group => group.fields);
@@ -72,11 +82,15 @@ export function useResourceListQuery<K extends EndpointKey>(
 
     return {
         ...state,
+        grouping: selectedGrouping?.id ?? null,
+        groupingOptions,
+        selectedGrouping,
         setSearch,
         setConditions,
         setFilterDraft,
         removeFilterCondition,
         setSorting,
+        setGrouping,
         scopeFilters: resolved.filters,
         requestParams,
         hasUserFilters: state.conditions.length > 0 || state.search !== (resolved.search ?? ""),

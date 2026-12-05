@@ -3,6 +3,8 @@
 import {useResourceListQuery} from "@/hooks/use-resource-list-query";
 import {ResourceFilters, ResourceFilterChips} from "./resource-controls/resource-filters";
 import {ResourceSorting} from "./resource-controls/resource-sorting";
+import {ResourceGroupingControl} from "./resource-controls/resource-grouping";
+import {ServerGroupedResources} from "./resource-controls/server-grouped-resources";
 
 import React, {
     ComponentPropsWithoutRef,
@@ -59,6 +61,7 @@ type Props<K extends EndpointKey> = {
     showSearch?: boolean;
     showFilters?: boolean;
     showSorting?: boolean;
+    showGrouping?: boolean;
     editMode?: boolean;
     /** Page-level buttons shown after the list controls. */
     actions?: React.ReactNode;
@@ -792,6 +795,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
     showSearch = true,
     showFilters = true,
     showSorting = true,
+    showGrouping = true,
     editMode = false,
     actions,
     ...sectionProps
@@ -814,7 +818,9 @@ export function PaginatedResourceList<K extends EndpointKey>({
         && showLayoutSwitch
         && !editMode;
     const hasQueryControls = showSearch || showFilters || showSorting;
-    const renderControls = showControls && (effectiveShowLayoutSwitch || hasQueryControls);
+    const canGroup = navigationMode === "pagination" && showGrouping && query.groupingOptions.length > 0;
+    const grouping = canGroup ? query.selectedGrouping : undefined;
+    const renderControls = showControls && (canGroup || effectiveShowLayoutSwitch || hasQueryControls);
     const titleId = `${id}-title`;
     const numberedNavigation = navigation as Extract<
         ResourceListNavigation,
@@ -841,6 +847,8 @@ export function PaginatedResourceList<K extends EndpointKey>({
 
                 {(renderControls || actions) && (
                     <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end sm:gap-4">
+                        {renderControls && canGroup && <ResourceGroupingControl options={query.groupingOptions} value={query.grouping} onChange={query.setGrouping}/>}
+                        {renderControls && canGroup && (effectiveShowLayoutSwitch || hasQueryControls) && <ControlsDivider/>}
                         {renderControls && effectiveShowLayoutSwitch && (
                             <LayoutSwitch layout={layout} setLayout={setLayout}/>
                         )}
@@ -895,6 +903,10 @@ export function PaginatedResourceList<K extends EndpointKey>({
                     classNames={classNames}
                     editMode={editMode}
                 />
+            ) : grouping ? (
+                <ServerGroupedResources endpoint={endpoint} params={requestParams} grouping={grouping}
+                    className={pageListClassName(layout, classNames?.list)} loader={loader(layout)} itemKey={itemKey}
+                    renderItem={item => renderItem(item, layout, editMode)} emptyState={emptyState}/>
             ) : (
                 <NumberedResourceList
                     id={id}

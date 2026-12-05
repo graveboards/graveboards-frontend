@@ -12,6 +12,12 @@ const isPaginatedRequestsKey = (key: unknown) => Array.isArray(key)
     && key[0] === "paginated-resource-page"
     && String(key[1]).startsWith(REQUESTS_PAGE_PREFIX);
 
+const GROUPED_KEYS: readonly unknown[] = ["resource-groups", "resource-group-items"];
+
+/** Grouped lists cache under [kind, user, url]; see use-resource-groups. */
+const isGroupedRequestsKey = (key: unknown) => Array.isArray(key)
+    && GROUPED_KEYS.includes(key[0]) && String(key[2]).startsWith(REQUESTS_PAGE_PREFIX);
+
 /**
  * Refetches every loaded page of every request list. SWR skips `useSWRInfinite` keys in
  * predicate mutations, so drop the cached pages and revalidate each list by its own key.
@@ -26,6 +32,8 @@ export const useRevalidateRequests = () => {
         await Promise.all([
             ...keys.filter(key => key.startsWith(REQUESTS_LIST_PREFIX)).map(key => mutate(key)),
             mutate(isPaginatedRequestsKey),
+            // A status change can move a request to another group, so refresh headings and members.
+            mutate(isGroupedRequestsKey),
         ]);
     }, [cache, mutate]);
 };

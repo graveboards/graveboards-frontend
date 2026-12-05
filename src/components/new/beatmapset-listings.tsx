@@ -18,6 +18,7 @@ interface BeatmapsetListingsProps {
     showControls?: boolean;
     showLayoutSwitch?: boolean;
     showSorting?: boolean;
+    showGrouping?: boolean;
     showFilters?: boolean;
     showSearch?: boolean;
     editMode?: boolean;
@@ -34,6 +35,7 @@ const BeatmapsetListings: FC<BeatmapsetListingsProps> = ({
                                                              showControls = true,
                                                              showLayoutSwitch = true,
                                                              showSorting = true,
+                                                             showGrouping = true,
                                                              showFilters = true,
                                                              showSearch = true,
                                                              editMode = false,
@@ -59,6 +61,7 @@ const BeatmapsetListings: FC<BeatmapsetListingsProps> = ({
             showControls={showControls}
             showLayoutSwitch={showLayoutSwitch}
             showSorting={showSorting}
+            showGrouping={showGrouping}
             showFilters={showFilters}
             showSearch={showSearch}
             editMode={editMode}
