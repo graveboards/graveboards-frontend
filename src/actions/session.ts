@@ -11,8 +11,20 @@ interface Session extends JWTPayload {
     iss?: string;
 }
 
-const sessionSecret = process.env.SESSION_SECRET || process.env.JWT_SECRET || "development-session-secret";
-const key = new TextEncoder().encode(sessionSecret);
+// The fallback is public, so anyone can sign a session with it. Only local development may use it.
+const sessionSecret = process.env.SESSION_SECRET || process.env.JWT_SECRET
+    || (process.env.NODE_ENV === "development" ? "development-session-secret" : undefined);
+
+// Checked on use rather than on import, because `next build` runs without secrets.
+const getSessionKey = () => {
+    if (!sessionSecret) {
+        // Logged here because callers treat a failure as "not signed in".
+        console.error("SESSION_SECRET is not set: sessions are rejected and sign-in fails.");
+        throw new Error("SESSION_SECRET is not set");
+    }
+
+    return new TextEncoder().encode(sessionSecret);
+};
 
 export const decrypt = async (session?: string) => {
     try {
@@ -20,7 +32,7 @@ export const decrypt = async (session?: string) => {
             return null;
         }
 
-        const {payload} = await jwtVerify(session, key, {algorithms: ["HS256"]});
+        const {payload} = await jwtVerify(session, getSessionKey(), {algorithms: ["HS256"]});
 
         return payload;
     } catch {
@@ -33,7 +45,7 @@ export const encrypt = async (payload: JWTPayload) => {
         .setProtectedHeader({alg: "HS256"})
         .setIssuedAt()
         .setExpirationTime('1day')
-        .sign(key)
+        .sign(getSessionKey())
 }
 
 export const createSession = async (token: string, payload: JWTPayload) => {
