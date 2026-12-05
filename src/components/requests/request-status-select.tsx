@@ -41,7 +41,11 @@ export const RequestStatusSelect: FC<RequestStatusSelectProps> = ({
     return (
         <>
             <Select value={String(status)} onValueChange={choose} disabled={isPending}>
-                <SelectPrimitive.Trigger asChild>
+                {/* Left alone, a letter typed on the closed trigger picks a match and saves it at once. */}
+                <SelectPrimitive.Trigger asChild onKeyDown={(event) => {
+                    const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
+                    if (!isShortcut && event.key.length === 1 && event.key !== " ") event.preventDefault();
+                }}>
                     <button type="button" aria-busy={isPending}
                             aria-label={`Status: ${getRequestStatusPresentation(status).label}. Change status`}
                             className="pointer-events-auto relative flex shrink-0 cursor-pointer rounded-full after:absolute after:-inset-1.5 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-50">
