@@ -51,12 +51,13 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
             <div className="relative z-10 hidden w-56 shrink-0 flex-col items-end justify-end gap-1.5 rounded-l-xl bg-tertiary-800 bg-center bg-no-repeat bg-size-[215%] p-2 pr-4 dark:bg-tertiary-950 @min-[64rem]/list-card:flex"
                  style={{backgroundImage: beatmapset ? `url(${beatmapset.covers["cover"]})` : undefined}}>
                 <div className="flex gap-1.5">
-                    <Button className="pointer-events-auto h-6.5 gap-1 px-1.5 text-sm font-semibold"
+                    <Button className="pointer-events-auto h-5 gap-1 px-1.5 text-xs font-semibold"
                             onClick={handlePreview} disabled={!previewBeatmap}
                             aria-label={`Preview ${beatmapset?.title ?? "beatmapset"}`}>
-                        <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
+                        <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
+                        PREVIEW
                     </Button>
-                    <div className="max-h-7 overflow-hidden rounded-lg bg-black/80 p-1.5 text-sm leading-none text-white">
+                    <div className="flex h-5 items-center overflow-hidden rounded-md bg-black/80 px-1.5 text-xs leading-none text-white">
                         {formatTime(previewBeatmap?.total_length ?? 0)}
                     </div>
                 </div>
@@ -74,10 +75,11 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                                     className="max-w-[40%] text-xs font-semibold"/>
                             </>}
                         </div>
-                        <Button className="pointer-events-auto h-6 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
+                        <Button className="pointer-events-auto h-5 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
                                 onClick={handlePreview} disabled={!previewBeatmap}
                                 aria-label={`Preview ${beatmapset?.title ?? "beatmapset"}`}>
                             <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
+                            <span className="hidden @min-[40rem]/list-card:inline">PREVIEW</span>
                         </Button>
                         <div className="hidden min-w-0 max-w-[40%] shrink-0 @min-[64rem]/list-card:block">
                             <ListRequestCardDetails beatmapset={beatmapset} beatmapsetId={request.beatmapset_id}/>
