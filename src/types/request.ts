@@ -2,10 +2,16 @@ import { BeatmapsetSnapshot } from "@/types/beatmapset";
 import { Queue } from "@/types/queue";
 import {UserProfile} from "@/types/user";
 
+// The numbers are identifiers, not a ranking.
 export const RequestStatuses = {
     Pending: 0,
     Rejected: -1,
     Accepted: 1,
+    Modded: 2,
+    Nominated: 3,
+    Ranked: 4,
+    OnHold: 5,
+    Cancelled: -2,
 } as const;
 
 export type RequestStatus = typeof RequestStatuses[keyof typeof RequestStatuses];
@@ -21,6 +27,8 @@ export interface Request {
     created_at: string;
     updated_at: string;
     status: RequestStatus;
+    /** Whether the requester cancelled the request themselves, so they may reopen it. */
+    cancelled_by_requester?: boolean;
     beatmapset_snapshot?: BeatmapsetSnapshot;
     user_profile?: UserProfile;
     queue?: Queue;

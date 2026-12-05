@@ -127,7 +127,7 @@ export const fetchUser = cache(async () => {
         return;
     }
 
-    const response = await fetch(`${API_URL}/users/${session.userId}?include[profile]=true&include[roles][id]=true&include[roles][name]=true`, {
+    const response = await fetch(`${API_URL}/users/${session.userId}?include[profile][groups]=true&include[roles][id]=true&include[roles][name]=true`, {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',

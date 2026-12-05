@@ -14,6 +14,11 @@
   --color-request-accepted: #a347eb;
   --color-request-rejected: #e82025;
   --color-request-pending: #777777;
+  --color-request-on-hold: #c86731;
+  --color-request-modded: #d04697;
+  --color-request-nominated: #3487be;
+  --color-request-ranked: #46902f;
+  --color-request-cancelled: #565656;
 
   --color-beatmap-status-text: #2a3033;
   --color-beatmap-status-graveyard: #000000;

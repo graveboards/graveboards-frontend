@@ -1,7 +1,7 @@
 "use server";
 
 import {verifySession} from "@/actions/session";
-import {Request} from "@/types/request";
+import {Request, type RequestStatus} from "@/types/request";
 import {SERVER_API_URL} from "@/lib/server-api-url";
 
 const API_URL = SERVER_API_URL;
@@ -93,14 +93,39 @@ export const getRequestTask = async (taskId: string) => {
     return await response.json() as RequestTask;
 };
 
-export const patchRequest = async (id: number, request: Partial<Request>) => {
+export interface PatchRequestResult {
+    ok: boolean;
+    /** Why the backend refused the change, in words meant for whoever made it. */
+    reason?: string;
+}
+
+// For any other status, `detail` says nothing useful to the person changing the request.
+const EXPLAINED_REFUSALS = new Set([400, 403, 409]);
+
+const readRefusalReason = async (response: Response) => {
+    if (!EXPLAINED_REFUSALS.has(response.status)) {
+        return undefined;
+    }
+
+    const problem: {detail?: unknown} | null = await response.json().catch(() => null);
+
+    // Some details repeat the status code in front: "400: The beatmapset is already ranked on osu!"
+    return typeof problem?.detail === "string" ? problem.detail.replace(/^\d{3}:\s*/, "") : undefined;
+};
+
+/** `fromStatus` is the status the user saw; the change is refused if the request has moved on. */
+export const patchRequest = async (
+    id: number,
+    request: Partial<Request>,
+    fromStatus: RequestStatus,
+): Promise<PatchRequestResult> => {
     const session = await verifySession();
 
     if (!session) {
-        return;
+        return {ok: false};
     }
 
-    const response = await fetch(`${API_URL}/requests/${id}`, {
+    const response = await fetch(`${API_URL}/requests/${id}?from_status=${fromStatus}`, {
         method: "PATCH",
         headers: {
             "Content-Type": "application/json",
@@ -110,10 +135,10 @@ export const patchRequest = async (id: number, request: Partial<Request>) => {
     });
 
     if (!response.ok) {
-        return null;
+        return {ok: false, reason: await readRefusalReason(response)};
     }
 
-    return await response.json();
+    return {ok: true};
 };
 
 /*export const deleteRequest = async (id: number, init?: RequestInit) => {

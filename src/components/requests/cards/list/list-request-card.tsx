@@ -4,7 +4,7 @@ import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
 import {FC} from "react";
 import {Request} from "@/types/request";
 import {MdChevronRight, MdPlayArrow} from "react-icons/md";
-import RequestStatusBadge from "@/components/requests/request-status-badge";
+import {RequestStatusSelect} from "@/components/requests/request-status-select";
 import {RequestDate} from "@/components/requests/request-date";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
@@ -19,6 +19,9 @@ import {InlineUserAvatar} from "@/components/new/users/inline-user-avatar";
 
 import {ListRequestCardDetails} from "./list-request-card-details";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
+import {useAuth} from "@/context/auth-context";
+import {useRequestStatus} from "@/hooks/use-request-status";
+import {getRequesterStatusOptions} from "@/lib/request-status-actions";
 
 interface RequestCardProps {
     request: Request,
@@ -29,6 +32,8 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
     const currentQueueId = pathname.match(/^\/queues\/(\d+)(?:\/|$)/)?.[1];
     const isCurrentQueue = currentQueueId === String(request.queue_id);
     const {selectBeatmap} = useBeatmapPreview();
+    const {user} = useAuth();
+    const {status, isPending, changeStatus} = useRequestStatus(request);
     const previewBeatmap = request.beatmapset_snapshot
         ? getDefaultBeatmapPreview(request.beatmapset_snapshot)
         : undefined;
@@ -51,12 +56,13 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
             <div className="pointer-events-none relative z-10 hidden w-56 shrink-0 flex-col items-end justify-end gap-1.5 rounded-l-xl bg-tertiary-800 bg-center bg-no-repeat bg-size-[215%] p-2 pr-4 dark:bg-tertiary-950 @min-[64rem]/list-card:flex"
                  style={{backgroundImage: beatmapset ? `url(${beatmapset.covers["cover"]})` : undefined}}>
                 <div className="flex gap-1.5">
-                    <Button className="pointer-events-auto h-6.5 gap-1 px-1.5 text-sm font-semibold"
+                    <Button className="pointer-events-auto h-5 gap-1 px-1.5 text-xs font-semibold"
                             onClick={handlePreview} disabled={!previewBeatmap}
                             aria-label={`Preview ${beatmapset?.title ?? "beatmapset"}`}>
-                        <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
+                        <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
+                        PREVIEW
                     </Button>
-                    <div className="max-h-7 overflow-hidden rounded-lg bg-black/80 p-1.5 text-sm leading-none text-white">
+                    <div className="flex h-5 items-center overflow-hidden rounded-md bg-black/80 px-1.5 text-xs leading-none text-white">
                         {formatTime(previewBeatmap?.total_length ?? 0)}
                     </div>
                 </div>
@@ -74,10 +80,11 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                                     className="max-w-[40%] text-xs font-semibold"/>
                             </>}
                         </div>
-                        <Button className="pointer-events-auto h-6 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
+                        <Button className="pointer-events-auto h-5 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
                                 onClick={handlePreview} disabled={!previewBeatmap}
                                 aria-label={`Preview ${beatmapset?.title ?? "beatmapset"}`}>
                             <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
+                            <span className="hidden @min-[40rem]/list-card:inline">PREVIEW</span>
                         </Button>
                         <div className="hidden min-w-0 max-w-[40%] shrink-0 @min-[64rem]/list-card:block">
                             <ListRequestCardDetails beatmapset={beatmapset} beatmapsetId={request.beatmapset_id}/>
@@ -85,7 +92,9 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <RequestStatusBadge status={request.status} size="xs" collapseAt="sm" collapseRelativeTo="container"/>
+                            <RequestStatusSelect request={request} status={status} isPending={isPending} onChange={changeStatus}
+                                                 options={getRequesterStatusOptions(request, status, user?.id)} confirmCancel
+                                                 size="xs" collapseAt="sm" collapseRelativeTo="container"/>
                             {beatmapset && <>
                                 <BeatmapStatusBadge status={beatmapset.status} size="xs" display="icon"/>
                                 {!isRequesterHost && (

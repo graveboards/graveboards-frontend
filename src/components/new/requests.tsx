@@ -4,7 +4,7 @@ import React, {FC} from "react";
 
 import RequestCard from "@/components/requests/cards/request-card";
 import RequestCardSkeleton from "@/components/requests/cards/request-card-skeleton";
-import {InfiniteResourceList} from "@/components/new/infinite-resource-list";
+import {InfiniteResourceList, Layout} from "@/components/new/infinite-resource-list";
 import {EndpointSpecification, RequestsEndpoint} from "@/types/endpoints";
 
 interface RequestsProps {
@@ -49,7 +49,9 @@ const Requests: FC<RequestsProps> = ({
             defaults={{filters: defaultFilters, sorting: defaultSorting, search: defaultSearch}}
             loader={(view) => <RequestCardSkeleton view={view}/>}
             itemKey={(request) => request.id}
-            renderItem={(request, view, editMode) => (
+            // Edit mode opens as a list. The resource list is not told about it, because it would hide the grid.
+            defaultLayout={editMode ? Layout.List : undefined}
+            renderItem={(request, view) => (
                 <RequestCard
                     request={request}
                     view={view}
@@ -61,7 +63,6 @@ const Requests: FC<RequestsProps> = ({
             showSorting={showSorting}
             showFilters={showFilters}
             showSearch={showSearch}
-            editMode={editMode}
         />
     );
 };
