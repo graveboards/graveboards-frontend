@@ -1,6 +1,6 @@
 import {startTransition, useActionState} from "react";
 import toast from "react-hot-toast";
-import {patchRequest} from "@/actions/requests";
+import {patchRequest, type PatchRequestResult} from "@/actions/requests";
 import {useRevalidateRequests} from "@/hooks/use-revalidate-requests";
 import type {Request, RequestStatus} from "@/types/request";
 
@@ -17,22 +17,22 @@ export const useRequestStatus = (request: Request) => {
 
         if (status === currentStatus) return unchanged;
 
-        let succeeded = false;
+        let result: PatchRequestResult;
         try {
-            succeeded = Boolean(await patchRequest(request.id, {status}, currentStatus));
+            result = await patchRequest(request.id, {status}, currentStatus);
         } catch {
-            succeeded = false;
+            result = {ok: false};
         }
 
-        if (succeeded) {
+        if (result.ok) {
             toast.success("Request status updated");
         } else {
-            toast.error("Failed to update request status");
+            toast.error(result.reason ?? "Failed to update request status");
         }
 
         // Also after a failure: it usually means the request changed since it was loaded.
         await revalidateRequests();
-        return succeeded ? {revision: request.updated_at, status} : unchanged;
+        return result.ok ? {revision: request.updated_at, status} : unchanged;
     }, {revision: request.updated_at, status: request.status});
 
     return {
