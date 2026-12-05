@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {MdSettings} from "react-icons/md";
 import PlayerPreferenceFields from "@/components/new/preferences/player-preference-fields";
-import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover";
+import {Popover, PopoverClose, PopoverContent, PopoverTrigger} from "@/components/ui/popover";
 import {updatePreferences, usePreferences} from "@/lib/preferences";
 
 const footerStyles = "rounded font-semibold text-primary-650 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300";
@@ -37,7 +37,9 @@ const PreviewPlayerSettings = () => {
                     <PlayerPreferenceFields/>
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-tertiary-300 px-4 py-2.5 text-sm dark:border-tertiary-700">
-                    <Link href="/settings" className={footerStyles}>All settings</Link>
+                    <PopoverClose asChild>
+                        <Link href="/settings" className={footerStyles}>All settings</Link>
+                    </PopoverClose>
                     {playerSize && (
                         <button type="button" className={footerStyles} onClick={() => updatePreferences({playerSize: null})}>
                             Reset player size
