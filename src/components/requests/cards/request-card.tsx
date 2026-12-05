@@ -14,7 +14,7 @@ interface RequestPanelProps {
 
 const RequestCard: FC<RequestPanelProps> = ({request, view, editMode = false}) => {
     if (view === "grid") {
-        return <GridRequestCard request={request}/>;
+        return <GridRequestCard request={request} editMode={editMode}/>;
     }
 
     return editMode

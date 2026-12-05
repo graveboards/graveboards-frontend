@@ -1,7 +1,7 @@
 "use server";
 
 import {verifySession} from "@/actions/session";
-import {Request} from "@/types/request";
+import {Request, type RequestStatus} from "@/types/request";
 import {SERVER_API_URL} from "@/lib/server-api-url";
 
 const API_URL = SERVER_API_URL;
@@ -93,14 +93,15 @@ export const getRequestTask = async (taskId: string) => {
     return await response.json() as RequestTask;
 };
 
-export const patchRequest = async (id: number, request: Partial<Request>) => {
+/** `fromStatus` is the status the user saw; the change is refused if the request has moved on. */
+export const patchRequest = async (id: number, request: Partial<Request>, fromStatus: RequestStatus) => {
     const session = await verifySession();
 
     if (!session) {
         return;
     }
 
-    const response = await fetch(`${API_URL}/requests/${id}`, {
+    const response = await fetch(`${API_URL}/requests/${id}?from_status=${fromStatus}`, {
         method: "PATCH",
         headers: {
             "Content-Type": "application/json",
