@@ -239,12 +239,14 @@ const PreviewPlayer = () => {
             || (gameplayStatus === "ready" && beatmapLength <= 0)
         );
 
-        if (
-            shouldUseAudioTimeline
-            && audioReady
-            && audioDuration > 0
-            && timelineModeRef.current !== "audio"
-        ) {
+        if (shouldUseAudioTimeline && audioReady && audioDuration > 0) {
+            // A switch between audio-only sets starts from the previous clip's length, so keep following the audio.
+            setTotalLength(audioDuration);
+
+            if (timelineModeRef.current === "audio") {
+                return;
+            }
+
             const wasPending = timelineModeRef.current === "pending";
             const audioTimestamp = Math.min(
                 (audioRef.current?.currentTime ?? 0) * 1000,
@@ -252,7 +254,6 @@ const PreviewPlayer = () => {
             );
 
             timelineModeRef.current = "audio";
-            setTotalLength(audioDuration);
             setTimestamp(wasPending ? 0 : audioTimestamp);
 
             if (wasPending ? autoStart : isRunning) {
@@ -729,7 +730,7 @@ const PreviewPlayer = () => {
                     onPause={pauseTimeline}
                 />
                 <PreviewPlayerVolume disabled={Boolean(audioError)}/>
-                <PreviewPlayerSettings/>
+                <PreviewPlayerSettings onOpenSettings={() => setIsExpanded(false)}/>
             </div>
         </aside>
     );

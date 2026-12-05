@@ -15,7 +15,7 @@ import React, {
     useState,
 } from "react";
 import {MdChevronLeft, MdChevronRight, MdMoreHoriz} from "react-icons/md";
-import {ControlsDivider, Layout, LayoutSwitch, Search, useListLayout} from "@/components/new/infinite-resource-list";
+import {ControlsDivider, Layout, LayoutSwitch, Search} from "@/components/new/infinite-resource-list";
 import {
     InfiniteParams,
     useAPIInfinite,
@@ -802,12 +802,21 @@ export function PaginatedResourceList<K extends EndpointKey>({
 }: Props<K>) {
     const navigationMode = navigation.mode ?? "pagination";
     const query = useResourceListQuery(endpoint, params, defaults);
+    const [layout, setLayout] = useState<Layout>(
+        editMode ? Layout.List : defaultLayout ?? Layout.Grid,
+    );
+
+    useEffect(() => {
+        if (editMode) {
+            setLayout(Layout.List);
+        }
+    }, [editMode]);
+
     const {requestParams} = query;
     const requestIdentity = getAPIPageIdentity(endpoint, requestParams, defaults);
     const effectiveShowLayoutSwitch = navigationMode === "pagination"
         && showLayoutSwitch
         && !editMode;
-    const [layout, setLayout] = useListLayout(defaultLayout, effectiveShowLayoutSwitch, editMode);
     const hasQueryControls = showSearch || showFilters || showSorting;
     const canGroup = navigationMode === "pagination" && showGrouping && query.groupingOptions.length > 0;
     const grouping = canGroup ? query.selectedGrouping : undefined;

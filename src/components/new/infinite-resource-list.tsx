@@ -53,7 +53,7 @@ type Props<K extends EndpointKey> = {
 } & ComponentProps<"div">;
 
 /** The page's own layout, or the user's preferred one where the list offers a switch. Switching on the page wins. */
-export const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, editMode: boolean) => {
+const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, editMode: boolean) => {
     const {listLayout} = usePreferences();
     const [chosenLayout, setLayout] = React.useState<Layout | null>(null);
     const preferredLayout = switchable && listLayout !== "page" ? listLayout as Layout : defaultLayout ?? Layout.Grid;

@@ -8,7 +8,8 @@ import {updatePreferences, usePreferences} from "@/lib/preferences";
 
 const footerStyles = "rounded font-semibold text-primary-650 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300";
 
-const PreviewPlayerSettings = () => {
+/** `onOpenSettings` lets an expanded player get out of the settings page's way. */
+const PreviewPlayerSettings = ({onOpenSettings}: {onOpenSettings: () => void}) => {
     const {playbackRate, playerSize} = usePreferences();
     // Settings persist between visits, so a changed speed stays visible.
     const active = playbackRate !== 1 ? `${playbackRate}×` : "";
@@ -38,7 +39,7 @@ const PreviewPlayerSettings = () => {
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-tertiary-300 px-4 py-2.5 text-sm dark:border-tertiary-700">
                     <PopoverClose asChild>
-                        <Link href="/settings" className={footerStyles}>All settings</Link>
+                        <Link href="/settings" onClick={onOpenSettings} className={footerStyles}>All settings</Link>
                     </PopoverClose>
                     {playerSize && (
                         <button type="button" className={footerStyles} onClick={() => updatePreferences({playerSize: null})}>
