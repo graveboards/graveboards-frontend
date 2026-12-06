@@ -1,11 +1,12 @@
 "use client";
 
-import {useCallback, useState, type SetStateAction} from "react";
+import {useCallback, useEffect, useRef, useState, type SetStateAction} from "react";
 import {resolveInfiniteParams, type InfiniteParams} from "@/hooks/use-swr-infinite-wrapper";
 import type {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/types/endpoints";
 import type {Order} from "@/types/sorting";
 import {getGroupingOptions, resolveGrouping, type ResourceGrouping} from "@/components/new/resource-controls/grouping";
 import {filterGroups, type FilterGroup} from "@/components/new/resource-controls/fields";
+import {readListState, writeListState} from "@/lib/list-state";
 import {buildResourceFilters, createFilterDraft, sameFilter, type DraftFilterCondition, type FilterCondition} from "@/components/new/resource-controls/filter-state";
 
 export type SortingLayer = {field: string; order?: Order; isDefault?: boolean};
@@ -23,6 +24,8 @@ export function useResourceListQuery<K extends EndpointKey>(
     endpoint: EndpointDefinition<K>,
     params: InfiniteParams<K>,
     defaults?: InfiniteParams<K>,
+    /** Remembers the user's filters, sorting and grouping in this browser under this id. */
+    persistId?: string,
 ) {
     const resolved = resolveInfiniteParams(endpoint, params, defaults);
     const scopeKey = JSON.stringify([endpoint.key, resolved.search, resolved.filters, resolved.sorting]);
@@ -40,6 +43,35 @@ export function useResourceListQuery<K extends EndpointKey>(
     // Grouping is a view choice, so a new search or filter scope keeps it.
     const state = stored.scopeKey === scopeKey ? stored : {...initial, grouping: stored.grouping};
     if (stored.scopeKey !== scopeKey) setState(state);
+    const loaded = useRef(false);
+    const changed = useRef(false);
+
+    // Read after mounting, so the first render matches what the server rendered.
+    useEffect(() => {
+        const remembered = readListState(persistId);
+        loaded.current = true;
+        if (!remembered.conditions && !remembered.sorting && remembered.grouping === undefined) return;
+
+        setState(previous => ({
+            ...previous,
+            ...remembered.conditions && {conditions: remembered.conditions, filterDraft: createFilterDraft(remembered.conditions)},
+            ...remembered.sorting && {sorting: remembered.sorting},
+            ...remembered.grouping !== undefined && {grouping: remembered.grouping},
+        }));
+    }, [persistId]);
+
+    // Only what the user did is remembered; a scope that resets the controls leaves it as it was.
+    const initialSorting = JSON.stringify(initial.sorting);
+    useEffect(() => {
+        if (!loaded.current || !changed.current) return;
+        changed.current = false;
+        writeListState(persistId, {
+            conditions: stored.conditions.length > 0 ? stored.conditions : undefined,
+            sorting: JSON.stringify(stored.sorting) === initialSorting ? undefined : stored.sorting,
+            grouping: stored.grouping ?? undefined,
+        });
+    }, [persistId, stored.conditions, stored.sorting, stored.grouping, initialSorting]);
+
     const groupingOptions = getGroupingOptions(endpoint.key, resolved.filters);
     const selectedGrouping = resolveGrouping(groupingOptions, state.grouping);
 
@@ -47,6 +79,7 @@ export function useResourceListQuery<K extends EndpointKey>(
         setState(previous => ({...previous, search: typeof search === "function" ? search(previous.search) : search}));
     }, []);
     const setConditions = useCallback((conditions: FilterCondition[]) => {
+        changed.current = true;
         setState(previous => ({...previous, conditions, filterDraft: createFilterDraft(conditions)}));
     }, []);
     const setFilterDraft = useCallback((draft: SetStateAction<DraftFilterCondition[]>) => {
@@ -54,6 +87,7 @@ export function useResourceListQuery<K extends EndpointKey>(
     }, []);
     const removeFilterCondition = useCallback((condition: FilterCondition) => {
         // Removing a chip applies only that removal, preserving other pending edits.
+        changed.current = true;
         setState(previous => ({
             ...previous,
             conditions: previous.conditions.filter(filter => !sameFilter(filter, condition)),
@@ -61,10 +95,12 @@ export function useResourceListQuery<K extends EndpointKey>(
         }));
     }, []);
     const setSorting = useCallback((sorting: SortingLayer[]) => {
+        changed.current = true;
         setState(previous => ({...previous, sorting}));
     }, []);
     // A selection the current scope no longer offers is ignored when read, see selectedGrouping.
     const setGrouping = useCallback((grouping: ResourceGrouping) => {
+        changed.current = true;
         setState(previous => ({...previous, grouping}));
     }, []);
 
