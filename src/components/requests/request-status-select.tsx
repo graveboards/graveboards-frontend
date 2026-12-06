@@ -10,6 +10,7 @@ import {Select, SelectContent, SelectItem} from "@/components/ui/select";
 import type {StatusBadgeOptions} from "@/components/ui/status-badge";
 import {getRequestStatusPresentation} from "@/components/requests/request-status";
 import RequestStatusBadge from "@/components/requests/request-status-badge";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {RequestStatuses, type Request, type RequestStatus} from "@/types/request";
 
 interface RequestStatusSelectProps extends Omit<StatusBadgeOptions, "className"> {
@@ -28,7 +29,9 @@ export const RequestStatusSelect: FC<RequestStatusSelectProps> = ({
     request, status, options, isPending, onChange, confirmCancel = false, ...badgeProps
 }) => {
     const [isConfirming, setConfirming] = useState(false);
-    const title = request.beatmapset_snapshot?.title ?? `Beatmapset ${request.beatmapset_id}`;
+    const format = useMetadataFormat();
+    const beatmapset = request.beatmapset_snapshot;
+    const title = beatmapset ? format.title(beatmapset) : `Beatmapset ${request.beatmapset_id}`;
 
     if (options.length < 2) return <RequestStatusBadge status={status} {...badgeProps}/>;
 

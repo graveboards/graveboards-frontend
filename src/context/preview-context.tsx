@@ -11,7 +11,7 @@ import React, {
     useState,
 } from "react";
 import "osu-beatmap-preview/assets/fonts/torus.css";
-import {StandardBeatmapPreviewer} from "osu-beatmap-preview";
+import {ArgonSkin, StandardBeatmapPreviewer} from "osu-beatmap-preview";
 import {
     getBeatmapPreviewDifficulties,
     type BeatmapPreviewDifficultiesResult,
@@ -22,6 +22,8 @@ import {useAuth} from "@/context/auth-context";
 import type {BeatmapPreviewDifficulty, BeatmapPreviewSelection} from "@/types/beatmap-preview";
 import useSWR from "swr";
 import {useBeatmapOsuFile} from "@/hooks/use-beatmap-osu-file";
+import {usePreferences} from "@/lib/preferences";
+import {getModBits, getSkinComponentOverrides} from "@/lib/preview-options";
 
 export type GameplayPreviewStatus = "idle" | "loading" | "ready" | "restricted" | "unsupported" | "error";
 
@@ -42,6 +44,8 @@ interface BeatmapPreviewContextProps {
     difficulty: BeatmapDifficultySection | null;
     beatmapLength: number;
     previewTime: number;
+    /** Changes whenever the previewer needs its current frame drawn again. */
+    previewRevision: number;
     volume: number;
     setVolume: (volume: number) => void;
 }
@@ -68,6 +72,11 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
     const {isAuthenticated, isLoading: authLoading} = useAuth();
     const previewerRef = useRef<StandardBeatmapPreviewer | null>(null);
     const loadGenerationRef = useRef(0);
+    const {autoplayCursor, cursorTrail, followPoints, approachCircles, hidden, difficultyMod} = usePreferences();
+    const mods = getModBits(hidden, difficultyMod);
+    const cursorOptionsRef = useRef({autoplay: autoplayCursor, cursorTrail});
+    cursorOptionsRef.current = {autoplay: autoplayCursor, cursorTrail};
+    const [previewRevision, setPreviewRevision] = useState(0);
 
     const [previewerReady, setPreviewerReady] = useState(false);
     const [selection, setSelection] = useState<BeatmapPreviewSelection | null>(null);
@@ -139,13 +148,27 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         }
 
         previewerRef.current?.dispose();
+        // A skin is fixed for a previewer's lifetime, so changing it builds a new previewer.
+        const components = getSkinComponentOverrides(followPoints, approachCircles);
         previewerRef.current = new StandardBeatmapPreviewer(canvas, {
             width: 640,
             height: 480,
             useBeatmapPreviewTime: false,
+            skin: components && new ArgonSkin({components}),
+            ...cursorOptionsRef.current,
         });
         setPreviewerReady(true);
-    }, [isAuthenticated]);
+    }, [approachCircles, followPoints, isAuthenticated]);
+
+    useEffect(() => {
+        const previewer = previewerRef.current;
+
+        if (previewer) {
+            previewer.autoplay = autoplayCursor;
+            previewer.cursorTrail = cursorTrail;
+            setPreviewRevision((revision) => revision + 1);
+        }
+    }, [autoplayCursor, cursorTrail]);
 
     useEffect(() => () => {
         loadGenerationRef.current += 1;
@@ -313,7 +336,7 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         }
 
         try {
-            const {beatmap} = previewerRef.current.loadBeatmapText(beatmapResult.text);
+            const {beatmap} = previewerRef.current.loadBeatmapText(beatmapResult.text, {mods});
 
             if (generation !== loadGenerationRef.current) {
                 return;
@@ -332,6 +355,7 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
                 ? "Showing the latest osu! version because this archived snapshot is unavailable."
                 : null);
             previewerRef.current.render(normalizedPreviewTime);
+            setPreviewRevision((revision) => revision + 1);
             setGameplayStatus("ready");
         } catch {
             if (generation !== loadGenerationRef.current) {
@@ -343,11 +367,14 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
             setGameplayError("The beatmap preview could not be loaded.");
         }
     }, [
+        approachCircles,
         authLoading,
         beatmapIsLoading,
         beatmapRequestError,
         beatmapResult,
+        followPoints,
         isAuthenticated,
+        mods,
         previewerReady,
         selection,
     ]);
@@ -375,6 +402,7 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         difficulty,
         beatmapLength,
         previewTime,
+        previewRevision,
         volume,
         setVolume,
     }), [
@@ -388,6 +416,7 @@ export const BeatmapPreviewProvider: FC<{ children: React.ReactNode }> = ({child
         visibleGameplayStatus,
         initializePreviewer,
         metadata,
+        previewRevision,
         previewTime,
         retryPreview,
         selectBeatmap,

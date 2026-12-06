@@ -7,6 +7,7 @@ import {MdChevronRight, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
@@ -40,7 +41,9 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
         ? getDefaultBeatmapPreview(request.beatmapset_snapshot)
         : undefined;
 
+    const format = useMetadataFormat();
     const beatmapset = request.beatmapset_snapshot;
+    const title = beatmapset && format.title(beatmapset);
     const isRequesterHost = beatmapset?.user_id === request.user_id;
     const requesterLabel = isRequesterHost ? "by" : "Requested by";
     const handlePreview = () => {
@@ -56,7 +59,7 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                 <div className="flex gap-1.5">
                     <Button className="pointer-events-auto h-5 gap-1 px-1.5 text-xs font-semibold"
                             onClick={handlePreview} disabled={!previewBeatmap}
-                            aria-label={`Preview ${beatmapset?.title ?? "beatmapset"}`}>
+                            aria-label={`Preview ${title ?? "beatmapset"}`}>
                         <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
                         PREVIEW
                     </Button>
@@ -69,18 +72,18 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 @min-[40rem]/list-card:gap-0.5">
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                            <span className="min-w-0 truncate font-bold leading-6" title={beatmapset?.title}>
-                                {beatmapset?.title ?? `Beatmapset ${request.beatmapset_id}`}
+                            <span className="min-w-0 truncate font-bold leading-6" title={title}>
+                                {title ?? `Beatmapset ${request.beatmapset_id}`}
                             </span>
                             {beatmapset?.artist && <>
                                 <span className="shrink-0">·</span>
-                                <ArtistLabel artist={beatmapset.artist} trackId={beatmapset.track_id}
+                                <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
                                     className="max-w-[40%] text-xs font-semibold"/>
                             </>}
                         </div>
                         <Button className="pointer-events-auto h-5 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
                                 onClick={handlePreview} disabled={!previewBeatmap}
-                                aria-label={`Preview ${beatmapset?.title ?? "beatmapset"}`}>
+                                aria-label={`Preview ${title ?? "beatmapset"}`}>
                             <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
                             <span className="hidden @min-[40rem]/list-card:inline">PREVIEW</span>
                         </Button>
@@ -144,7 +147,7 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
 
             <Link href={getBeatmapsetPath(request.beatmapset_id)}
                   target="_blank" rel="noopener noreferrer"
-                  aria-label={`Open ${beatmapset?.title ?? `beatmapset ${request.beatmapset_id}`}`}
+                  aria-label={`Open ${title ?? `beatmapset ${request.beatmapset_id}`}`}
                   className="relative z-0 -ml-8 flex w-14 shrink-0 items-center justify-center rounded-r-xl bg-tertiary-100 pl-8 transition-all duration-150 ease-in-out hover:w-20 hover:bg-tertiary-200 active:bg-tertiary-300 focus-visible:outline-none dark:bg-tertiary-800 dark:hover:bg-tertiary-700 dark:active:bg-tertiary-600">
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400" aria-hidden="true"/>
             </Link>

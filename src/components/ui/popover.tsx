@@ -7,6 +7,7 @@ import {cn} from "@/lib/utils";
 const Popover = PopoverPrimitive.Root;
 const PopoverTrigger = PopoverPrimitive.Trigger;
 const PopoverAnchor = PopoverPrimitive.Anchor;
+const PopoverClose = PopoverPrimitive.Close;
 
 function PopoverContent({className, align = "center", sideOffset = 4, ...props}: ComponentProps<typeof PopoverPrimitive.Content>) {
     return (
@@ -21,4 +22,4 @@ function PopoverContent({className, align = "center", sideOffset = 4, ...props}:
     );
 }
 
-export {Popover, PopoverTrigger, PopoverAnchor, PopoverContent};
+export {Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverClose};

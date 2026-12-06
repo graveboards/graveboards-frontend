@@ -7,6 +7,7 @@ import {MdCheckCircle, MdFavorite, MdPlayArrow} from "react-icons/md";
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {cn} from "@/lib/utils";
 import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
 import Link from "next/link";
@@ -23,21 +24,14 @@ const numberFormat = new Intl.NumberFormat("en", {
     notation: "compact",
 });
 
-const dateFormat = new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-});
-
 const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
     const [isHovered, setHover] = useState(false);
     const hover = isHovered && beatmapset.beatmap_snapshots.length > 1;
     const {selectBeatmap} = useBeatmapPreview();
+    const format = useMetadataFormat();
     const previewBeatmap = getDefaultBeatmapPreview(beatmapset);
     const statusDate = getBeatmapsetStatusDate(beatmapset);
-    const date = statusDate.value ? new Date(statusDate.value) : null;
-    const formattedDate = date && Number.isFinite(date.getTime()) ? dateFormat.format(date) : null;
+    const formattedDate = format.date(statusDate.value);
 
     return (
         <div className="group/beatmapset-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-64 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
@@ -45,7 +39,7 @@ const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${beatmapset.artist} — ${beatmapset.title}`}
+                aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`}
                 className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
             />
             <div
@@ -81,9 +75,9 @@ const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
 
                     <div className="absolute bottom-0 w-full text-white">
                         <div className="text-lg font-bold leading-6 text-shadow-md text-shadow-black/40">
-                            {beatmapset.title}
+                            {format.title(beatmapset)}
                         </div>
-                        <ArtistLabel artist={beatmapset.artist} trackId={beatmapset.track_id}
+                        <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
                             className="text-sm font-semibold text-shadow-md text-shadow-black/40"/>
                     </div>
                 </div>

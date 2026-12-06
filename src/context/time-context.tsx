@@ -10,6 +10,7 @@ import React, {
     useRef,
     useState,
 } from "react";
+import {usePreferences} from "@/lib/preferences";
 
 interface TimeContextProps {
     timestamp: number;
@@ -20,6 +21,13 @@ interface TimeContextProps {
     start: () => void;
     stop: () => void;
     reset: () => void;
+    /** Natural playback jumps back to `start` on reaching `end`; seeking past it does not. */
+    setLoopRange: (range: LoopRange | null) => void;
+}
+
+interface LoopRange {
+    start: number;
+    end: number;
 }
 
 const TimeContext = createContext<TimeContextProps | undefined>(undefined);
@@ -30,6 +38,12 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [isRunning, setIsRunning] = useState<boolean>(false);
     const timestampRef = useRef(0);
     const lastFrameTimeRef = useRef<number | null>(null);
+    const loopRangeRef = useRef<LoopRange | null>(null);
+    const {playbackRate} = usePreferences();
+
+    const setLoopRange = useCallback((range: LoopRange | null) => {
+        loopRangeRef.current = range;
+    }, []);
 
     const setTimestamp = useCallback((newTimestamp: number) => {
         const normalizedTimestamp = Math.max(0, newTimestamp);
@@ -65,15 +79,19 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             lastFrameTimeRef.current = frameTime;
 
             if (previousFrameTime !== null) {
-                const nextTimestamp = timestampRef.current + (frameTime - previousFrameTime);
-                const boundedTimestamp = totalLength > 0
-                    ? Math.min(nextTimestamp, totalLength)
-                    : nextTimestamp;
+                const nextTimestamp = timestampRef.current + (frameTime - previousFrameTime) * playbackRate;
+                const loop = loopRangeRef.current;
+                const loops = loop !== null && timestampRef.current < loop.end && nextTimestamp >= loop.end;
+                const boundedTimestamp = loops
+                    ? loop.start
+                    : totalLength > 0
+                        ? Math.min(nextTimestamp, totalLength)
+                        : nextTimestamp;
 
                 timestampRef.current = boundedTimestamp;
                 _setTimestamp(boundedTimestamp);
 
-                if (totalLength > 0 && boundedTimestamp >= totalLength) {
+                if (!loops && totalLength > 0 && boundedTimestamp >= totalLength) {
                     setIsRunning(false);
                     return;
                 }
@@ -87,7 +105,7 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             cancelAnimationFrame(animationFrame);
             lastFrameTimeRef.current = null;
         };
-    }, [isRunning, totalLength]);
+    }, [isRunning, playbackRate, totalLength]);
 
     const value = useMemo(() => ({
         timestamp,
@@ -98,7 +116,8 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         start,
         stop,
         reset,
-    }), [isRunning, reset, setTimestamp, start, stop, timestamp, totalLength]);
+        setLoopRange,
+    }), [isRunning, reset, setLoopRange, setTimestamp, start, stop, timestamp, totalLength]);
 
     return (
         <TimeContext.Provider value={value}>

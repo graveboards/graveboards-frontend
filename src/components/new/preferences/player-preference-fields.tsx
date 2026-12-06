@@ -1,0 +1,103 @@
+"use client";
+
+import {useId} from "react";
+import {MdAdjust, MdAdsClick, MdGesture, MdMoreHoriz, MdPlayArrow, MdRepeat} from "react-icons/md";
+import ModToggles from "@/components/new/mods/mod-toggles";
+import {ChoicePreference, PreferenceRow, SliderPreference, SwitchPreference} from "@/components/new/preferences/preference-controls";
+import {MAX_BACKGROUND_DIM, PLAYBACK_RATES, updatePreferences, usePreferences} from "@/lib/preferences";
+
+const Heading = ({children}: {children: string}) => (
+    <h3 className="pt-3 text-xs font-bold uppercase tracking-wide text-tertiary-500 first:pt-0 dark:text-tertiary-400">
+        {children}
+    </h3>
+);
+
+/**
+ * Preview player settings, shared by the in-player menu and the settings page.
+ * The player has its own mod icons, so only the page asks for them here.
+ */
+const PlayerPreferenceFields = ({showMods = false}: {showMods?: boolean}) => {
+    const preferences = usePreferences();
+    const modsLabelId = useId();
+
+    return (
+        <div className="flex min-w-0 flex-col">
+            <Heading>Playback</Heading>
+            <ChoicePreference
+                stacked
+                label="Speed"
+                value={preferences.playbackRate}
+                options={PLAYBACK_RATES.map((rate) => ({value: rate, label: `${rate}×`}))}
+                onChange={(playbackRate) => updatePreferences({playbackRate})}
+            />
+            <SwitchPreference
+                icon={MdPlayArrow}
+                label="Start automatically"
+                description="Play as soon as a preview opens."
+                checked={preferences.autoStart}
+                onChange={(autoStart) => updatePreferences({autoStart})}
+            />
+            <SwitchPreference
+                icon={MdRepeat}
+                label="Loop audio section"
+                description="Repeat the part of the map that has audio."
+                checked={preferences.loopPreview}
+                onChange={(loopPreview) => updatePreferences({loopPreview})}
+            />
+
+            <Heading>Gameplay</Heading>
+            <SwitchPreference
+                icon={MdAdsClick}
+                label="Autoplay cursor"
+                checked={preferences.autoplayCursor}
+                onChange={(autoplayCursor) => updatePreferences({autoplayCursor})}
+            />
+            <SwitchPreference
+                icon={MdGesture}
+                label="Cursor trail"
+                checked={preferences.cursorTrail}
+                disabled={!preferences.autoplayCursor}
+                onChange={(cursorTrail) => updatePreferences({cursorTrail})}
+            />
+            <SwitchPreference
+                icon={MdMoreHoriz}
+                label="Follow points"
+                checked={preferences.followPoints}
+                onChange={(followPoints) => updatePreferences({followPoints})}
+            />
+            <SwitchPreference
+                icon={MdAdjust}
+                label="Approach circles"
+                checked={preferences.approachCircles}
+                onChange={(approachCircles) => updatePreferences({approachCircles})}
+            />
+            {showMods && (
+                <PreferenceRow label="Mods" labelId={modsLabelId}>
+                    <ModToggles tone="surface" labelledBy={modsLabelId}/>
+                </PreferenceRow>
+            )}
+
+            <Heading>Background</Heading>
+            <SliderPreference
+                label="Dim"
+                value={preferences.backgroundDim}
+                max={MAX_BACKGROUND_DIM}
+                step={0.05}
+                onChange={(backgroundDim) => updatePreferences({backgroundDim})}
+            />
+            <ChoicePreference
+                stacked
+                label="Blur"
+                value={preferences.backgroundBlur}
+                options={[
+                    {value: "off", label: "Off"},
+                    {value: "expanded", label: "When expanded"},
+                    {value: "always", label: "Always"},
+                ]}
+                onChange={(backgroundBlur) => updatePreferences({backgroundBlur})}
+            />
+        </div>
+    );
+};
+
+export default PlayerPreferenceFields;

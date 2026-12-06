@@ -7,6 +7,7 @@ import {MdCheckCircle, MdChevronRight, MdFavorite, MdPlayArrow} from "react-icon
 import {formatTime} from "@/utils/time-utils";
 import {Button} from "@/components/ui/button";
 import {useBeatmapPreview} from "@/context/preview-context";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
 import Link from "next/link";
 import BeatmapStatusBadge from "@/components/new/beatmapsets/details/beatmap-status-badge";
@@ -25,19 +26,12 @@ const numberFormat = new Intl.NumberFormat("en", {
     notation: "compact",
 });
 
-const dateFormat = new Intl.DateTimeFormat("en", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-});
-
 const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
     const {selectBeatmap} = useBeatmapPreview();
+    const format = useMetadataFormat();
     const previewBeatmap = getDefaultBeatmapPreview(beatmapset);
     const statusDate = getBeatmapsetStatusDate(beatmapset);
-    const date = statusDate.value ? new Date(statusDate.value) : null;
-    const formattedDate = date && Number.isFinite(date.getTime()) ? dateFormat.format(date) : null;
+    const formattedDate = format.date(statusDate.value);
     const handlePreview = () => {
         if (previewBeatmap) {
             selectBeatmap(createBeatmapPreviewSelection(previewBeatmap, beatmapset));
@@ -50,7 +44,7 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${beatmapset.artist} — ${beatmapset.title}`}
+                aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`}
                 className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
             />
             <div
@@ -59,7 +53,7 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
                 <div className="relative z-10 flex gap-1.5">
                     <Button className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm"
                             onClick={handlePreview}
-                            aria-label={`Preview ${beatmapset.title}`}
+                            aria-label={`Preview ${format.title(beatmapset)}`}
                             disabled={!previewBeatmap}>
                         <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
                     </Button>
@@ -73,16 +67,16 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
                 <div className="flex h-full min-w-0 flex-col justify-center gap-1.5 @min-[40rem]/list-card:gap-0.5">
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                            <span className="min-w-0 truncate font-bold leading-6" title={beatmapset.title}>
-                                {beatmapset.title}
+                            <span className="min-w-0 truncate font-bold leading-6" title={format.title(beatmapset)}>
+                                {format.title(beatmapset)}
                             </span>
                             <span className="shrink-0">·</span>
-                            <ArtistLabel artist={beatmapset.artist} trackId={beatmapset.track_id}
+                            <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
                                 className="max-w-[40%] text-xs font-semibold"/>
                         </div>
                         <Button type="button"
                             className="pointer-events-auto shrink-0 px-1.5 gap-1 h-6 font-semibold text-xs @min-[64rem]/list-card:hidden"
-                            aria-label={`Preview ${beatmapset.title}`}
+                            aria-label={`Preview ${format.title(beatmapset)}`}
                             onClick={handlePreview} disabled={!previewBeatmap}>
                             <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
                         </Button>
@@ -144,7 +138,7 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Open ${beatmapset.title}`}
+                aria-label={`Open ${format.title(beatmapset)}`}
                 className="relative z-0 flex w-14 shrink-0 items-center justify-center rounded-r-xl bg-tertiary-100 pl-8 -ml-8 transition-all duration-150 ease-in-out group-hover/beatmapset-card:w-20 group-hover/beatmapset-card:bg-tertiary-200 active:bg-tertiary-300 focus-visible:outline-none dark:bg-tertiary-800 dark:group-hover/beatmapset-card:bg-tertiary-700 dark:active:bg-tertiary-600"
             >
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400 justify-self-end"/>

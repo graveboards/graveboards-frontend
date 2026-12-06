@@ -13,6 +13,7 @@ import {ResourceFilters, ResourceFilterChips} from "./resource-controls/resource
 import {ResourceSorting} from "./resource-controls/resource-sorting";
 import {ResourceGroupingControl} from "./resource-controls/resource-grouping";
 import {ServerGroupedResources} from "./resource-controls/server-grouped-resources";
+import {usePreferences} from "@/lib/preferences";
 
 export enum Layout {
     List = "list",
@@ -51,6 +52,15 @@ type Props<K extends EndpointKey> = {
     }
 } & ComponentProps<"div">;
 
+/** The page's own layout, or the user's preferred one where the list offers a switch. Switching on the page wins. */
+const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, editMode: boolean) => {
+    const {listLayout} = usePreferences();
+    const [chosenLayout, setLayout] = React.useState<Layout | null>(null);
+    const preferredLayout = switchable && listLayout !== "page" ? listLayout as Layout : defaultLayout ?? Layout.Grid;
+
+    return [editMode ? Layout.List : chosenLayout ?? preferredLayout, setLayout] as const;
+};
+
 export function InfiniteResourceList<K extends EndpointKey>({
                                                                 title,
                                                                 endpoint,
@@ -76,7 +86,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
         showLayoutSwitch = false;
     }
 
-    const [layout, setLayout] = React.useState<Layout>(editMode ? Layout.List : defaultLayout ?? Layout.Grid);
+    const [layout, setLayout] = useListLayout(defaultLayout, showLayoutSwitch, editMode);
     const query = useResourceListQuery(endpoint, params, defaults);
     const canGroup = showGrouping && query.groupingOptions.length > 0;
     showControls = showControls && (canGroup || showLayoutSwitch || showSearch || showFilters || showSorting);
@@ -206,7 +216,7 @@ export const ControlsDivider = () => {
 
 export const LayoutSwitch = ({layout, setLayout}: {
     layout: Layout,
-    setLayout: React.Dispatch<React.SetStateAction<Layout>>
+    setLayout: (layout: Layout) => void
 }) => {
     const nextLayout = layout === Layout.Grid ? Layout.List : Layout.Grid;
 
