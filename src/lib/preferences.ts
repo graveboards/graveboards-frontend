@@ -16,6 +16,8 @@ export interface Preferences {
     listLayout: "page" | "grid" | "list";
     autoStart: boolean;
     loopPreview: boolean;
+    /** Play the whole song instead of the short preview clip. Signed-in users only. */
+    fullAudio: boolean;
     playbackRate: (typeof PLAYBACK_RATES)[number];
     autoplayCursor: boolean;
     cursorTrail: boolean;
@@ -35,6 +37,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     listLayout: "page",
     autoStart: true,
     loopPreview: false,
+    fullAudio: true,
     playbackRate: 1,
     autoplayCursor: false,
     cursorTrail: true,
@@ -59,6 +62,7 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
     listLayout: oneOf("page", "grid", "list"),
     autoStart: isBoolean,
     loopPreview: isBoolean,
+    fullAudio: isBoolean,
     playbackRate: oneOf(...PLAYBACK_RATES),
     autoplayCursor: isBoolean,
     cursorTrail: isBoolean,

@@ -1,10 +1,11 @@
 "use client";
 
 import {useId} from "react";
-import {MdAdjust, MdAdsClick, MdGesture, MdMoreHoriz, MdPlayArrow, MdRepeat} from "react-icons/md";
+import {MdAdjust, MdAdsClick, MdGesture, MdLibraryMusic, MdMoreHoriz, MdPlayArrow, MdRepeat} from "react-icons/md";
 import ModToggles from "@/components/new/mods/mod-toggles";
 import {ChoicePreference, PreferenceRow, SliderPreference, SwitchPreference} from "@/components/new/preferences/preference-controls";
 import {MAX_BACKGROUND_DIM, PLAYBACK_RATES, updatePreferences, usePreferences} from "@/lib/preferences";
+import {useAuth} from "@/context/auth-context";
 
 const Heading = ({children}: {children: string}) => (
     <h3 className="pt-3 text-xs font-bold uppercase tracking-wide text-tertiary-500 first:pt-0 dark:text-tertiary-400">
@@ -19,6 +20,7 @@ const Heading = ({children}: {children: string}) => (
 const PlayerPreferenceFields = ({showMods = false}: {showMods?: boolean}) => {
     const preferences = usePreferences();
     const modsLabelId = useId();
+    const {isAuthenticated} = useAuth();
 
     return (
         <div className="flex min-w-0 flex-col">
@@ -43,6 +45,17 @@ const PlayerPreferenceFields = ({showMods = false}: {showMods?: boolean}) => {
                 description="Repeat the part of the map that has audio."
                 checked={preferences.loopPreview}
                 onChange={(loopPreview) => updatePreferences({loopPreview})}
+            />
+
+            <SwitchPreference
+                icon={MdLibraryMusic}
+                label="Full song"
+                description={isAuthenticated
+                    ? "Play the whole song instead of the short preview clip."
+                    : "Sign in to play the whole song instead of the short preview clip."}
+                checked={isAuthenticated && preferences.fullAudio}
+                disabled={!isAuthenticated}
+                onChange={(fullAudio) => updatePreferences({fullAudio})}
             />
 
             <Heading>Gameplay</Heading>
