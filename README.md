@@ -69,10 +69,11 @@ cd graveboards-deploy
 
 ```bash
 cd graveboards-frontend
-npm run dev      # Development server (hot-reload)
-npm run build    # Production build (standalone output)
-npm run lint     # Lint code (next lint)
-npm start        # Production server
+npm run dev       # Development server (hot-reload)
+npm run build     # Production build (standalone output)
+npm run lint      # Lint code (next lint)
+npm run typecheck # Type check (tsc)
+npm start         # Production server
 ```
 
 ---
