@@ -31,7 +31,7 @@ export type PagedResourceItemsProps<K extends EndpointKey> = {
     loader: ReactNode;
     itemKey: (item: ResourceItem<K>, index: number) => Key;
     renderItem: (item: ResourceItem<K>) => ReactNode;
-    /** Replaces the usual empty state; `null` shows nothing. */
+    /** Replaces the usual empty state for an ungrouped list. */
     emptyState?: ReactNode;
 };
 
@@ -147,11 +147,7 @@ export function PagedResourceItems<K extends EndpointKey>({
         }
     }, [isValidating, lastAvailablePage, page, pageCount]);
 
-    if (error && items.length === 0) {
-        console.error("Failed to load resources:", error);
-        return <ResourceLoadError onRetry={() => void mutate()}/>;
-    }
-
+    const hasLoadError = Boolean(error && items.length === 0);
     const navigationDisabled = isLoading || isValidating;
     const hasSeveralPages = pageCount === undefined
         ? activePage > 1 || hasNextPage
@@ -159,13 +155,25 @@ export function PagedResourceItems<K extends EndpointKey>({
     const showPagination = hideSinglePage
         ? hasSeveralPages
         : effectiveTotalCount !== undefined || hasSeveralPages;
+
+    if (hasLoadError) {
+        console.error("Failed to load resources:", error);
+        if (!hasSeveralPages) {
+            return <ResourceLoadError onRetry={() => void mutate()}/>;
+        }
+    }
+
     const summary = isLoading || isClampingPage
         ? `Loading page ${PAGE_NUMBER_FORMATTER.format(Math.min(activePage, lastAvailablePage))}`
-        : effectiveTotalCount === 0
-            ? "0 results"
-            : items.length === 0
-                ? "No results on this page"
-                : formatPageSummary(offset + 1, offset + items.length, effectiveTotalCount);
+        : hasLoadError
+            ? pageCount === undefined
+                ? `Page ${PAGE_NUMBER_FORMATTER.format(activePage)}`
+                : `Page ${PAGE_NUMBER_FORMATTER.format(activePage)} of ${PAGE_NUMBER_FORMATTER.format(pageCount)}`
+            : effectiveTotalCount === 0
+                ? "0 results"
+                : items.length === 0
+                    ? "No results on this page"
+                    : formatPageSummary(offset + 1, offset + items.length, effectiveTotalCount);
 
     const goToPage = (nextPage: number) => {
         if (navigationDisabled) {
@@ -180,23 +188,28 @@ export function PagedResourceItems<K extends EndpointKey>({
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
-            <div
-                id={id === undefined ? undefined : `${id}-page-${activePage}`}
-                aria-busy={isLoading || isValidating || isClampingPage}
-                className={className}
-            >
-                {isLoading || isClampingPage
-                    ? loader
-                    : items.map((item, index) => (
-                        <Fragment key={itemKey(item, offset + index)}>
-                            {renderItem(item)}
-                        </Fragment>
-                    ))}
-            </div>
+            {hasLoadError ? (
+                <ResourceLoadError onRetry={() => void mutate()}/>
+            ) : (
+                <div
+                    id={id === undefined ? undefined : `${id}-page-${activePage}`}
+                    aria-busy={isLoading || isValidating || isClampingPage}
+                    className={className}
+                >
+                    {isLoading || isClampingPage
+                        ? loader
+                        : items.map((item, index) => (
+                            <Fragment key={itemKey(item, offset + index)}>
+                                {renderItem(item)}
+                            </Fragment>
+                        ))}
+                </div>
+            )}
 
-            {isEmpty && !isClampingPage && (emptyState === undefined ? <ResourceEmptyState/> : emptyState)}
+            {/* A group that has just lost its last member says nothing until the groups reload. */}
+            {!hasLoadError && !group && isEmpty && !isClampingPage && (emptyState ?? <ResourceEmptyState/>)}
 
-            {error && <ResourceRefreshError onRetry={() => void mutate()}/>}
+            {error && !hasLoadError && <ResourceRefreshError onRetry={() => void mutate()}/>}
 
             {showPagination && (
                 <ResourcePagination

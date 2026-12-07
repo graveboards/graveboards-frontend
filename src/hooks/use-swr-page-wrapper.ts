@@ -91,7 +91,7 @@ export function useAPIPage<K extends EndpointKey>(
     // A group is paged from its own start: the list offset must not leave some of its members out.
     const offset = (group ? 0 : resolved.baseOffset) + safePageIndex * resolved.limit;
     const url = group
-        ? buildResourceGroupUrl(endpoint, params, group.grouping, safePageIndex, group.key)
+        ? buildResourceGroupUrl(endpoint, resolved, group.grouping, safePageIndex, group.key)
         : buildAPIPageUrl(API_URL, endpoint, resolved, safePageIndex);
     // Grouped lists cache per viewer and wait until it is known who that is; see use-resource-groups.
     const isWaitingForViewer = group !== undefined && isAuthLoading;

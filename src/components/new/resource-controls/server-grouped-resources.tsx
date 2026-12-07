@@ -1,26 +1,21 @@
 "use client";
 
-import {Fragment, useEffect, useState, type Key, type ReactNode} from "react";
+import {Fragment, useEffect, useState, type ReactNode} from "react";
 import {ResourceGroup} from "./resource-grouping";
-import {PagedResourceItems} from "./paged-resource-items";
-import {formatPageSummary, ResourcePagination} from "./resource-pagination";
+import {PagedResourceItems, type PagedResourceItemsProps} from "./paged-resource-items";
+import {formatPageSummary, PAGE_NUMBER_FORMATTER, ResourcePagination} from "./resource-pagination";
 import {ResourceEmptyState, ResourceLoadError} from "./resource-states";
-import type {InfiniteParams} from "@/hooks/use-swr-infinite-wrapper";
 import {getAPIPageIdentity} from "@/hooks/use-swr-page-wrapper";
 import {GROUPS_PAGE_SIZE, useResourceGroups, type GroupingRequest} from "@/hooks/use-resource-groups";
-import type {EndpointDefinition, EndpointKey} from "@/types/endpoints";
-import type {ResourceItem} from "./resource-list-props";
+import type {EndpointKey} from "@/types/endpoints";
 import type {GroupingOption} from "./grouping";
 
-type Props<K extends EndpointKey> = {
-    endpoint: EndpointDefinition<K>;
-    params: InfiniteParams<K>;
+type Props<K extends EndpointKey> = Pick<
+    PagedResourceItemsProps<K>,
+    "endpoint" | "params" | "loader" | "itemKey" | "renderItem" | "emptyState"
+> & {
     grouping: GroupingOption;
     className: string;
-    loader: ReactNode;
-    itemKey: (item: ResourceItem<K>, index: number) => Key;
-    renderItem: (item: ResourceItem<K>) => ReactNode;
-    emptyState?: ReactNode;
 };
 
 function getGroupingReference(): string {
@@ -44,24 +39,26 @@ function GroupedResources<K extends EndpointKey>(props: Props<K>) {
     const [page, setPage] = useState(1);
     const {data, error, isLoading, isValidating, mutate} = useResourceGroups(endpoint, params, context, page - 1);
     const pageCount = Math.max(1, Math.ceil((data?.total_groups ?? 0) / GROUPS_PAGE_SIZE));
+    const isClampingPage = data !== undefined && page > pageCount;
     useEffect(() => {
         if (data && page > pageCount) setPage(pageCount);
     }, [data, page, pageCount]);
     const firstGroup = (page - 1) * GROUPS_PAGE_SIZE + 1;
 
-    return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading}>
+    return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading || isClampingPage}>
         {error && <ResourceLoadError onRetry={() => void mutate()}/>}
         {isLoading && <GroupsSkeleton className={className} loader={loader}/>}
         {data && <>
             {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}>
-                {/* A group that has just lost its last member says nothing until the groups reload. */}
                 <PagedResourceItems title={group.label} endpoint={endpoint} params={params}
                     group={{grouping: context, key: group.key}} totalCount={group.count} hideSinglePage
-                    className={className} loader={loader} itemKey={itemKey} renderItem={renderItem} emptyState={null}/>
+                    className={className} loader={loader} itemKey={itemKey} renderItem={renderItem}/>
             </ResourceGroup>)}
             {data.total_items === 0 && (emptyState ?? <ResourceEmptyState/>)}
-            {pageCount > 1 && <ResourcePagination label="Groups" page={page} pageCount={pageCount} disabled={isValidating}
-                summary={formatPageSummary(firstGroup, firstGroup + data.groups.length - 1, data.total_groups, "groups")}
+            {pageCount > 1 && <ResourcePagination label="Groups" page={page} pageCount={pageCount} disabled={isValidating || isClampingPage}
+                summary={isClampingPage || data.groups.length === 0
+                    ? `Loading page ${PAGE_NUMBER_FORMATTER.format(Math.min(page, pageCount))}`
+                    : formatPageSummary(firstGroup, firstGroup + data.groups.length - 1, data.total_groups, "groups")}
                 onChange={setPage}/>}
         </>}
     </div>;

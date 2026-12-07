@@ -2,7 +2,12 @@
 
 import useSWR from "swr";
 import {useAuth} from "@/context/auth-context";
-import {buildAPIPageUrl, resolveInfiniteParams, type InfiniteParams} from "./use-swr-infinite-wrapper";
+import {
+    buildAPIPageUrl,
+    resolveInfiniteParams,
+    type InfiniteParams,
+    type ResolvedInfiniteParams,
+} from "./use-swr-infinite-wrapper";
 import {API_URL} from "@/lib/constants";
 import type {EndpointDefinition, EndpointKey} from "@/types/endpoints";
 
@@ -18,10 +23,9 @@ export type GroupingRequest = {id: string; timeZone: string; reference: string};
 export const GROUPS_PAGE_SIZE = 10;
 
 export function buildResourceGroupUrl<K extends EndpointKey>(
-    endpoint: EndpointDefinition<K>, params: InfiniteParams<K>, grouping: GroupingRequest,
+    endpoint: EndpointDefinition<K>, resolved: ResolvedInfiniteParams<K>, grouping: GroupingRequest,
     page: number, groupKey?: string | null,
 ): string {
-    const resolved = resolveInfiniteParams(endpoint, params);
     // An ordinary list offset must not omit resources from the grouped result set.
     const pagination = groupKey === undefined
         ? {...resolved, baseOffset: 0, limit: GROUPS_PAGE_SIZE, include: undefined}
@@ -44,7 +48,7 @@ export function useResourceGroups<K extends EndpointKey>(
     endpoint: EndpointDefinition<K>, params: InfiniteParams<K>, grouping: GroupingRequest, page: number,
 ) {
     const {user, isLoading} = useAuth();
-    const url = buildResourceGroupUrl(endpoint, params, grouping, page);
+    const url = buildResourceGroupUrl(endpoint, resolveInfiniteParams(endpoint, params), grouping, page);
     return useSWR(isLoading ? null : ["resource-groups", user?.id ?? null, url],
         () => fetchGroups(url), {keepPreviousData: false});
 }
