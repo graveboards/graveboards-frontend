@@ -53,8 +53,12 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
     };
 
     return (
-        <div className="@container/list-card relative isolate flex min-h-16 min-w-0 rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
-            <div className="relative z-10 hidden w-56 shrink-0 flex-col items-end justify-end gap-1.5 rounded-l-xl bg-tertiary-800 bg-center bg-no-repeat bg-size-[215%] p-2 pr-4 dark:bg-tertiary-950 @min-[64rem]/list-card:flex"
+        <div className="@container/list-card group/request-card relative isolate flex min-h-16 min-w-0 rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
+            <Link href={getBeatmapsetPath(request.beatmapset_id)}
+                  target="_blank" rel="noopener noreferrer"
+                  aria-label={beatmapset ? `${format.artist(beatmapset)} — ${title}` : `Open beatmapset ${request.beatmapset_id}`}
+                  className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"/>
+            <div className="pointer-events-none relative z-10 hidden w-56 shrink-0 flex-col items-end justify-end gap-1.5 rounded-l-xl bg-tertiary-800 bg-center bg-no-repeat bg-size-[215%] p-2 pr-4 dark:bg-tertiary-950 @min-[64rem]/list-card:flex"
                  style={{backgroundImage: beatmapset ? `url(${beatmapset.covers["cover"]})` : undefined}}>
                 <div className="flex gap-1.5">
                     <Button className="pointer-events-auto h-5 gap-1 px-1.5 text-xs font-semibold"
@@ -68,7 +72,7 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                     </div>
                 </div>
             </div>
-            <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-tertiary-50 px-3 py-2 tracking-wide transition-colors duration-300 ease-in-out dark:bg-tertiary-900 dark:text-white @min-[40rem]/list-card:gap-4 @min-[40rem]/list-card:px-4 @min-[64rem]/list-card:-ml-2">
+            <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-tertiary-50 px-3 py-2 tracking-wide transition-colors duration-300 ease-in-out group-hover/request-card:bg-tertiary-200 dark:bg-tertiary-900 dark:text-white dark:group-hover/request-card:bg-tertiary-800@min-[40rem]/list-card:gap-4 @min-[40rem]/list-card:px-4 @min-[64rem]/list-card:-ml-2">
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 @min-[40rem]/list-card:gap-0.5">
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
@@ -148,7 +152,7 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
             <Link href={getBeatmapsetPath(request.beatmapset_id)}
                   target="_blank" rel="noopener noreferrer"
                   aria-label={`Open ${title ?? `beatmapset ${request.beatmapset_id}`}`}
-                  className="relative z-0 -ml-8 flex w-14 shrink-0 items-center justify-center rounded-r-xl bg-tertiary-100 pl-8 transition-all duration-150 ease-in-out hover:w-20 hover:bg-tertiary-200 active:bg-tertiary-300 focus-visible:outline-none dark:bg-tertiary-800 dark:hover:bg-tertiary-700 dark:active:bg-tertiary-600">
+                  className="relative z-0 -ml-8 flex w-14 shrink-0 items-center justify-center rounded-r-xl bg-tertiary-100 pl-8 transition-all duration-150 ease-in-out group-hover/request-card:w-20 group-hover/request-card:bg-tertiary-200 active:bg-tertiary-300 focus-visible:outline-none dark:bg-tertiary-800 dark:group-hover/request-card:bg-tertiary-700 dark:active:bg-tertiary-600">
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400" aria-hidden="true"/>
             </Link>
         </div>
