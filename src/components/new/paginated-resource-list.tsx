@@ -1,9 +1,10 @@
 "use client";
 
 import {useResourceListQuery} from "@/hooks/use-resource-list-query";
-import {ResourceFilters, ResourceFilterChips} from "./resource-controls/resource-filters";
-import {ResourceSorting} from "./resource-controls/resource-sorting";
-import {ResourceGroupingControl} from "./resource-controls/resource-grouping";
+import {PagedResourceItems} from "./resource-controls/paged-resource-items";
+import {ResourceListHeader} from "./resource-controls/resource-list-header";
+import type {ResourceListBaseProps} from "./resource-controls/resource-list-props";
+import {ResourceEmptyState, ResourceLoadError, ResourceRefreshError} from "./resource-controls/resource-states";
 import {ServerGroupedResources} from "./resource-controls/server-grouped-resources";
 
 import React, {
@@ -14,18 +15,15 @@ import React, {
     useRef,
     useState,
 } from "react";
-import {MdChevronLeft, MdChevronRight, MdMoreHoriz} from "react-icons/md";
-import {ControlsDivider, Layout, LayoutSwitch, Search} from "@/components/new/infinite-resource-list";
+import {MdChevronLeft, MdChevronRight} from "react-icons/md";
+import {BOARD_VIEW, Layout, LayoutSwitch, resourceListClassName, useListLayout} from "@/components/new/infinite-resource-list";
 import {
     InfiniteParams,
     useAPIInfinite,
 } from "@/hooks/use-swr-infinite-wrapper";
-import {getAPIPageIdentity, useAPIPage} from "@/hooks/use-swr-page-wrapper";
+import {getAPIPageIdentity} from "@/hooks/use-swr-page-wrapper";
 import {cn} from "@/lib/utils";
-import {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/types/endpoints";
-import {Button} from "@/components/ui/button";
-
-type ItemOf<K extends EndpointKey> = EndpointSpecification[K]["page"][number];
+import {EndpointDefinition, EndpointKey} from "@/types/endpoints";
 
 export type ResourceListNavigation =
     | {
@@ -46,33 +44,12 @@ export type ResourceListNavigation =
         scrollAmount?: "viewport" | number;
     };
 
-type Props<K extends EndpointKey> = {
-    title: string;
+type Props<K extends EndpointKey> = ResourceListBaseProps<K> & {
     id: string;
 
-    endpoint: EndpointDefinition<K>;
     params?: InfiniteParams<K>;
-    defaults?: InfiniteParams<K>;
+    /** Carousel mode also uses `itemKey` to de-duplicate resources when offset pages shift. */
     navigation?: ResourceListNavigation;
-    defaultLayout?: Layout;
-
-    showControls?: boolean;
-    showLayoutSwitch?: boolean;
-    showSearch?: boolean;
-    showFilters?: boolean;
-    showSorting?: boolean;
-    showGrouping?: boolean;
-    editMode?: boolean;
-    /** Page-level buttons shown after the list controls. */
-    actions?: React.ReactNode;
-
-    loader: (view: Layout) => React.ReactNode;
-    /**
-     * Return a stable resource identity. Carousel mode also uses it to de-duplicate
-     * resources when offset pages shift.
-     */
-    itemKey: (item: ItemOf<K>, index: number) => React.Key;
-    renderItem: (item: ItemOf<K>, view: Layout, editMode?: boolean) => React.ReactNode;
     emptyState?: React.ReactNode;
 
     classNames?: {
@@ -95,339 +72,7 @@ type SharedBodyProps<K extends EndpointKey> = {
     editMode: boolean;
 };
 
-type PageToken = number | "start-ellipsis" | "end-ellipsis";
-
-const PAGE_NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
 const SCROLL_EDGE_TOLERANCE_PX = 2;
-
-const range = (start: number, end: number): number[] => (
-    Array.from({length: Math.max(0, end - start + 1)}, (_, index) => start + index)
-);
-
-const getPageTokens = (currentPage: number, pageCount: number, siblingCount: number): PageToken[] => {
-    const safeSiblingCount = Number.isFinite(siblingCount)
-        ? Math.max(0, Math.floor(siblingCount))
-        : 1;
-    const visibleSlotCount = safeSiblingCount * 2 + 5;
-
-    if (pageCount <= visibleSlotCount) {
-        return range(1, pageCount);
-    }
-
-    const leftSibling = Math.max(currentPage - safeSiblingCount, 1);
-    const rightSibling = Math.min(currentPage + safeSiblingCount, pageCount);
-    const showLeftEllipsis = leftSibling > 2;
-    const showRightEllipsis = rightSibling < pageCount - 1;
-
-    if (!showLeftEllipsis && showRightEllipsis) {
-        const leftPageCount = 3 + safeSiblingCount * 2;
-        return [...range(1, leftPageCount), "end-ellipsis", pageCount];
-    }
-
-    if (showLeftEllipsis && !showRightEllipsis) {
-        const rightPageCount = 3 + safeSiblingCount * 2;
-        return [1, "start-ellipsis", ...range(pageCount - rightPageCount + 1, pageCount)];
-    }
-
-    return [
-        1,
-        "start-ellipsis",
-        ...range(leftSibling, rightSibling),
-        "end-ellipsis",
-        pageCount,
-    ];
-};
-
-const EmptyState = () => (
-    <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-center text-2xl font-semibold text-tertiary-400">
-            No results found
-        </p>
-        <p className="text-center text-md text-muted-foreground text-tertiary-600">
-            Try adjusting your search criteria or filters.
-        </p>
-    </div>
-);
-
-const ErrorState = () => (
-    <div role="alert" className="py-12 text-center text-2xl font-semibold text-red-500">
-        Failed to load resources. Try adjusting your filters or retry shortly.
-    </div>
-);
-
-const pageListClassName = (layout: Layout, className?: string) => cn(
-    "gap-4 overflow-visible",
-    layout === Layout.Grid
-        ? "resource-grid"
-        : "flex flex-col",
-    className,
-);
-
-function NumberedResourceList<K extends EndpointKey>({
-    id,
-    title,
-    endpoint,
-    params,
-    defaults,
-    navigation,
-    layout,
-    loader,
-    itemKey,
-    renderItem,
-    emptyState,
-    classNames,
-    editMode,
-}: SharedBodyProps<K> & {
-    navigation: Extract<ResourceListNavigation, {mode?: "pagination"}>;
-    layout: Layout;
-}) {
-    const requestedDefaultPage = navigation.defaultPage ?? 1;
-    const initialPage = Number.isFinite(requestedDefaultPage)
-        ? Math.max(1, Math.floor(requestedDefaultPage))
-        : 1;
-    const [page, setPage] = useState(initialPage);
-    const [inferredTotalCount, setInferredTotalCount] = useState<number>();
-    const queryIdentity = getAPIPageIdentity(endpoint, params, defaults);
-    const previousQueryIdentity = useRef(queryIdentity);
-    const queryChanged = previousQueryIdentity.current !== queryIdentity;
-    const activePage = queryChanged ? 1 : page;
-
-    useEffect(() => {
-        if (previousQueryIdentity.current === queryIdentity) {
-            return;
-        }
-
-        previousQueryIdentity.current = queryIdentity;
-        setPage(1);
-        setInferredTotalCount(undefined);
-    }, [queryIdentity]);
-
-    const {
-        items,
-        totalCount,
-        limit,
-        offset,
-        error,
-        mutate,
-        isLoading,
-        isValidating,
-        isEmpty,
-        hasNextPage,
-    } = useAPIPage(
-        endpoint,
-        params,
-        activePage - 1,
-        defaults,
-        navigation.totalCount,
-        {keepPreviousData: false},
-    );
-
-    const discoveredTotalCount = !error
-        && !isLoading
-        && !isValidating
-        && totalCount === undefined
-        && items.length < limit
-        ? offset + items.length
-        : undefined;
-    const effectiveTotalCount = totalCount
-        ?? (queryChanged ? undefined : inferredTotalCount)
-        ?? discoveredTotalCount;
-    const baseOffset = offset - (activePage - 1) * limit;
-    const pageCount = effectiveTotalCount === undefined
-        ? undefined
-        : Math.ceil(Math.max(0, effectiveTotalCount - baseOffset) / limit);
-    const lastAvailablePage = Math.max(1, pageCount ?? activePage);
-    const isClampingPage = !isValidating
-        && pageCount !== undefined
-        && activePage > lastAvailablePage;
-
-    useEffect(() => {
-        if (error || isLoading || isValidating || totalCount !== undefined) {
-            return;
-        }
-
-        if (discoveredTotalCount !== undefined) {
-            if (discoveredTotalCount !== inferredTotalCount) {
-                setInferredTotalCount(discoveredTotalCount);
-            }
-            return;
-        }
-
-        const pageNowReachesPastInferredEnd = inferredTotalCount !== undefined
-            && items.length >= limit
-            && offset + items.length > inferredTotalCount;
-
-        if (pageNowReachesPastInferredEnd) {
-            setInferredTotalCount(undefined);
-        }
-    }, [
-        discoveredTotalCount,
-        error,
-        inferredTotalCount,
-        isLoading,
-        isValidating,
-        items.length,
-        limit,
-        offset,
-        totalCount,
-    ]);
-
-    useEffect(() => {
-        if (!isValidating && pageCount !== undefined && page > lastAvailablePage) {
-            setPage(lastAvailablePage);
-        }
-    }, [isValidating, lastAvailablePage, page, pageCount]);
-
-    if (error && items.length === 0) {
-        console.error("PaginatedResourceList error:", error);
-        return <ErrorState/>;
-    }
-
-    const hasRefreshError = Boolean(error && items.length > 0);
-    const canGoPrevious = activePage > 1;
-    const canGoNext = pageCount === undefined
-        ? hasNextPage
-        : activePage < pageCount;
-    const navigationDisabled = isLoading || isValidating;
-    const showPagination = effectiveTotalCount !== undefined || canGoPrevious || canGoNext;
-    const pageTokens = pageCount === undefined
-        ? []
-        : getPageTokens(activePage, pageCount, navigation.siblingCount ?? 1);
-    const firstVisibleResult = items.length > 0 ? offset + 1 : 0;
-    const lastVisibleResult = offset + items.length;
-    const resultSummary = isLoading || isClampingPage
-        ? `Loading page ${PAGE_NUMBER_FORMATTER.format(Math.min(activePage, lastAvailablePage))}`
-        : effectiveTotalCount === 0
-            ? "0 results"
-            : items.length === 0
-                ? "No results on this page"
-                : effectiveTotalCount === undefined
-                    ? `Showing ${PAGE_NUMBER_FORMATTER.format(firstVisibleResult)}-${PAGE_NUMBER_FORMATTER.format(lastVisibleResult)}`
-                    : `Showing ${PAGE_NUMBER_FORMATTER.format(firstVisibleResult)}-${PAGE_NUMBER_FORMATTER.format(lastVisibleResult)} of ${PAGE_NUMBER_FORMATTER.format(effectiveTotalCount)}`;
-
-    const goToPage = (nextPage: number) => {
-        if (navigationDisabled) {
-            return;
-        }
-
-        const normalizedPage = Math.max(1, nextPage);
-        setPage(pageCount === undefined
-            ? normalizedPage
-            : Math.min(normalizedPage, lastAvailablePage));
-    };
-
-    return (
-        <div className="flex flex-col gap-4">
-            <div
-                id={`${id}-page-${activePage}`}
-                aria-busy={isLoading || isValidating || isClampingPage}
-                className={pageListClassName(layout, classNames?.list)}
-            >
-                {isLoading || isClampingPage
-                    ? loader(layout)
-                    : items.map((item, index) => (
-                        <React.Fragment key={itemKey(item, offset + index)}>
-                            {renderItem(item, layout, editMode)}
-                        </React.Fragment>
-                    ))}
-            </div>
-
-            {isEmpty && !isClampingPage && (emptyState ?? <EmptyState/>)}
-
-            {hasRefreshError && (
-                <div
-                    role="alert"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tertiary-100 px-3 py-2 text-sm text-tertiary-700 dark:bg-tertiary-900 dark:text-tertiary-200"
-                >
-                    <span>These resources could not be refreshed.</span>
-                    <Button
-                        type="button"
-                        size="sm"
-                        rounded="lg"
-                        variant="clear"
-                        onClick={() => void mutate()}
-                    >
-                        Retry
-                    </Button>
-                </div>
-            )}
-
-            {showPagination && (
-                <nav
-                    aria-label={`${title} pagination`}
-                    className="flex flex-col items-center justify-between gap-3 @min-[30rem]/page:flex-row"
-                >
-                    <p className="text-sm text-tertiary-600" aria-live="polite">
-                        {resultSummary}
-                    </p>
-
-                    <div className="flex max-w-full items-center gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        <Button
-                            type="button"
-                            size="sm"
-                            rounded="lg"
-                            variant="clear"
-                            onClick={() => goToPage(activePage - 1)}
-                            disabled={!canGoPrevious || navigationDisabled}
-                            aria-label="Go to previous page"
-                            className="px-2 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <MdChevronLeft className="size-5"/>
-                            <span className="hidden @min-[30rem]/page:inline">Previous</span>
-                        </Button>
-
-                        {pageTokens.map((token) => (
-                            typeof token === "number" ? (
-                                <Button
-                                    key={token}
-                                    type="button"
-                                    size="sm"
-                                    rounded="lg"
-                                    variant={token === activePage ? "fill" : "clear"}
-                                    onClick={() => goToPage(token)}
-                                    disabled={navigationDisabled}
-                                    aria-label={`Go to page ${token}`}
-                                    aria-current={token === activePage ? "page" : undefined}
-                                    className="min-w-8 px-2 disabled:cursor-not-allowed disabled:opacity-40"
-                                >
-                                    {PAGE_NUMBER_FORMATTER.format(token)}
-                                </Button>
-                            ) : (
-                                <span
-                                    key={token}
-                                    aria-hidden="true"
-                                    className="flex size-8 items-center justify-center text-tertiary-600"
-                                >
-                                    <MdMoreHoriz className="size-5"/>
-                                </span>
-                            )
-                        ))}
-
-                        {pageCount === undefined && (
-                            <span className="px-2 text-sm font-medium text-tertiary-600 dark:text-tertiary-300">
-                                Page {PAGE_NUMBER_FORMATTER.format(activePage)}
-                            </span>
-                        )}
-
-                        <Button
-                            type="button"
-                            size="sm"
-                            rounded="lg"
-                            variant="clear"
-                            onClick={() => goToPage(activePage + 1)}
-                            disabled={!canGoNext || navigationDisabled}
-                            aria-label="Go to next page"
-                            className="px-2 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <span className="hidden @min-[30rem]/page:inline">Next</span>
-                            <MdChevronRight className="size-5"/>
-                        </Button>
-                    </div>
-                </nav>
-            )}
-        </div>
-    );
-}
 
 const ShelfArrow = ({
     direction,
@@ -655,7 +300,7 @@ function CarouselResourceList<K extends EndpointKey>({
 
     if (error && uniqueItems.length === 0) {
         console.error("PaginatedResourceList carousel error:", error);
-        return <ErrorState/>;
+        return <ResourceLoadError onRetry={() => void mutate()}/>;
     }
 
     const hasLoadMoreError = Boolean(error && uniqueItems.length > 0);
@@ -753,25 +398,9 @@ function CarouselResourceList<K extends EndpointKey>({
                 </div>
             </div>
 
-            {hasLoadMoreError && (
-                <div
-                    role="alert"
-                    className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tertiary-100 px-3 py-2 text-sm text-tertiary-700 dark:bg-tertiary-900 dark:text-tertiary-200"
-                >
-                    <span>These resources could not be refreshed.</span>
-                    <Button
-                        type="button"
-                        size="sm"
-                        rounded="lg"
-                        variant="clear"
-                        onClick={() => void mutate()}
-                    >
-                        Retry
-                    </Button>
-                </div>
-            )}
+            {hasLoadMoreError && <ResourceRefreshError className="mt-3" onRetry={() => void mutate()}/>}
 
-            {isEmpty && (emptyState ?? <EmptyState/>)}
+            {isEmpty && (emptyState ?? <ResourceEmptyState/>)}
         </div>
     );
 }
@@ -802,33 +431,24 @@ export function PaginatedResourceList<K extends EndpointKey>({
 }: Props<K>) {
     const navigationMode = navigation.mode ?? "pagination";
     const query = useResourceListQuery(endpoint, params, defaults, id);
-    const [layout, setLayout] = useState<Layout>(
-        editMode ? Layout.List : defaultLayout ?? Layout.Grid,
-    );
-
-    useEffect(() => {
-        if (editMode) {
-            setLayout(Layout.List);
-        }
-    }, [editMode]);
-
-    const {requestParams} = query;
-    const requestIdentity = getAPIPageIdentity(endpoint, requestParams, defaults);
+    // A carousel is always a row of grid cards.
     const effectiveShowLayoutSwitch = navigationMode === "pagination"
         && showLayoutSwitch
         && !editMode;
-    const hasQueryControls = showSearch || showFilters || showSorting;
+    const [view, setLayout] = useListLayout(defaultLayout, effectiveShowLayoutSwitch, editMode);
+    // A paginated list offers no board, so its view is always a card layout.
+    const layout = view === BOARD_VIEW ? Layout.List : view;
+
+    const {requestParams} = query;
+    const requestIdentity = getAPIPageIdentity(endpoint, requestParams, defaults);
     const canGroup = navigationMode === "pagination" && showGrouping && query.groupingOptions.length > 0;
     const grouping = canGroup ? query.selectedGrouping : undefined;
-    const renderControls = showControls && (canGroup || effectiveShowLayoutSwitch || hasQueryControls);
     const titleId = `${id}-title`;
     const numberedNavigation = navigation as Extract<
         ResourceListNavigation,
         {mode?: "pagination"}
     >;
-    const effectiveNumberedNavigation = query.hasUserFilters
-        ? {...numberedNavigation, totalCount: undefined}
-        : numberedNavigation;
+    const listClassName = resourceListClassName(layout, classNames?.list);
 
     return (
         <section
@@ -837,55 +457,20 @@ export function PaginatedResourceList<K extends EndpointKey>({
             className={cn("flex flex-col gap-4", className)}
             {...sectionProps}
         >
-            <header className="flex flex-col justify-between gap-2 lg:@min-[45rem]/page:flex-row">
-                <h2
-                    id={titleId}
-                    className="truncate text-2xl font-semibold transition-all duration-300 ease-in-out"
-                >
-                    {title}
-                </h2>
-
-                {(renderControls || actions) && (
-                    <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end @min-[30rem]/page:gap-4">
-                        {renderControls && canGroup && <ResourceGroupingControl options={query.groupingOptions} value={query.grouping} onChange={query.setGrouping}/>}
-                        {renderControls && canGroup && (effectiveShowLayoutSwitch || hasQueryControls) && <ControlsDivider/>}
-                        {renderControls && effectiveShowLayoutSwitch && (
-                            <LayoutSwitch layout={layout} setLayout={setLayout}/>
-                        )}
-                        {renderControls && effectiveShowLayoutSwitch && hasQueryControls && <ControlsDivider/>}
-                        {renderControls && hasQueryControls && (
-                            <div className="relative flex gap-2">
-                                {showSearch && <Search key={query.scopeKey} search={query.search} setSearch={query.setSearch}/>}
-                                {showFilters && (
-                                    <ResourceFilters
-                                        key={`filters-${query.scopeKey}`}
-                                        endpointKey={endpoint.key}
-                                        scope={query.scopeFilters}
-                                        conditions={query.conditions}
-                                        draft={query.filterDraft}
-                                        onDraftChange={query.setFilterDraft}
-                                        onApply={query.setConditions}
-                                    />
-                                )}
-                                {showSorting && (
-                                    <ResourceSorting
-                                        key={`sorting-${query.scopeKey}`}
-                                        endpointKey={endpoint.key}
-                                        layers={query.sorting}
-                                        onApply={query.setSorting}
-                                    />
-                                )}
-                            </div>
-                        )}
-                        {actions}
-                    </div>
-                )}
-            </header>
-
-            {showControls && showFilters && (
-                <ResourceFilterChips endpointKey={endpoint.key} conditions={query.filterDraft}
-                    appliedConditions={query.conditions} onRemove={query.removeFilterCondition}/>
-            )}
+            <ResourceListHeader
+                title={title}
+                titleId={titleId}
+                heading="h2"
+                endpointKey={endpoint.key}
+                query={query}
+                showControls={showControls}
+                canGroup={canGroup}
+                showSearch={showSearch}
+                showFilters={showFilters}
+                showSorting={showSorting}
+                layoutSwitch={effectiveShowLayoutSwitch && <LayoutSwitch layout={layout} setLayout={setLayout}/>}
+                actions={actions}
+            />
 
             {navigationMode === "carousel" ? (
                 <CarouselResourceList
@@ -905,23 +490,24 @@ export function PaginatedResourceList<K extends EndpointKey>({
                 />
             ) : grouping ? (
                 <ServerGroupedResources endpoint={endpoint} params={requestParams} grouping={grouping}
-                    className={pageListClassName(layout, classNames?.list)} loader={loader(layout)} itemKey={itemKey}
+                    className={listClassName} loader={loader(layout)} itemKey={itemKey}
                     renderItem={item => renderItem(item, layout, editMode)} emptyState={emptyState}/>
             ) : (
-                <NumberedResourceList
+                <PagedResourceItems
                     id={id}
                     title={title}
                     endpoint={endpoint}
                     params={requestParams}
                     defaults={defaults}
-                    navigation={effectiveNumberedNavigation}
-                    layout={layout}
-                    loader={loader}
+                    defaultPage={numberedNavigation.defaultPage}
+                    siblingCount={numberedNavigation.siblingCount}
+                    // A count given for the whole list no longer holds once the user narrows it.
+                    totalCount={query.hasUserFilters ? undefined : numberedNavigation.totalCount}
+                    className={listClassName}
+                    loader={loader(layout)}
                     itemKey={itemKey}
-                    renderItem={renderItem}
+                    renderItem={item => renderItem(item, layout, editMode)}
                     emptyState={emptyState}
-                    classNames={classNames}
-                    editMode={editMode}
                 />
             )}
         </section>
