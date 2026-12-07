@@ -8,7 +8,7 @@ import TopbarFrame from "@/components/new/layout/topbar/topbar-frame";
 const Topbar = () => {
     return (
         <TopbarFrame
-            className="sticky top-0 z-20 flex min-w-0 flex-1 flex-col gap-3 bg-white p-5 backdrop-blur-sm sm:px-5 sm:py-9 sm:[&:has(~[data-page-tabs])]:pb-5 dark:bg-transparent dark:backdrop-brightness-[0.1]">
+            className="sticky top-0 z-20 -mr-[var(--player-dock-right,0px)] flex min-w-0 flex-1 flex-col gap-3 bg-white p-5 backdrop-blur-sm sm:px-5 sm:py-9 sm:[&:has(~[data-page-tabs])]:pb-5 dark:bg-transparent dark:backdrop-brightness-[0.1]">
             <div className="flex min-w-0 items-center gap-4">
                 <TopbarToggle/>
                 <div className="flex min-w-0 flex-1 gap-4 justify-end items-center transition-all duration-300">

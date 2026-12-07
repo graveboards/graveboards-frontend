@@ -167,12 +167,12 @@ const SettingsContent = () => {
                 <MetadataExample/>
             </Section>
 
-            <Section title="Preview player" description="On wider screens, drag the player's top or left edge to resize it.">
+            <Section title="Preview player" description="On wider screens, drag the player's top or left edge to resize it. The page always keeps room for a phone-sized area, which sets the player's largest size; drag past it to dock the player, up for a column on the right, left for a strip along the bottom, or both for fullscreen.">
                 <SliderPreference label="Volume" value={volume} max={1} step={0.01} onChange={setVolume}/>
                 <PlayerPreferenceFields showMods/>
-                {preferences.playerSize && (
-                    <Button variant="tertiary-fill" rounded="lg" className="mt-3" onClick={() => updatePreferences({playerSize: null})}>
-                        Reset player size
+                {(preferences.playerSize || preferences.playerDock) && (
+                    <Button variant="tertiary-fill" rounded="lg" className="mt-3" onClick={() => updatePreferences({playerSize: null, playerDock: null})}>
+                        Reset player layout
                     </Button>
                 )}
             </Section>

@@ -39,7 +39,7 @@ const RootLayout = ({
     <html
         lang="en"
         data-scroll-behavior="smooth"
-        className="scroll-smooth scroll-pt-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] motion-reduce:scroll-auto"
+        className="scroll-smooth scroll-pt-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] scroll-pb-[var(--player-dock-bottom,0px)] motion-reduce:scroll-auto"
         suppressHydrationWarning
     >
     <head>
@@ -58,7 +58,8 @@ const RootLayout = ({
                         <SidebarProvider>
                             <div className="flex">
                                 <Sidebar/>
-                                <div className="min-w-0 flex-1">
+                                {/* The docked preview player reserves its space here; the sticky topbar and page tabs cancel it out. */}
+                                <div data-player-dock-space className="min-w-0 flex-1 pr-[var(--player-dock-right,0px)] pb-[var(--player-dock-bottom,0px)]">
                                     <SearchProvider>
                                         <Topbar/>
                                         {children}

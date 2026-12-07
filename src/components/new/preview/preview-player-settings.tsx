@@ -10,7 +10,7 @@ const footerStyles = "rounded font-semibold text-primary-650 hover:underline foc
 
 /** `onOpenSettings` lets an expanded player get out of the settings page's way. */
 const PreviewPlayerSettings = ({onOpenSettings}: {onOpenSettings: () => void}) => {
-    const {playbackRate, playerSize} = usePreferences();
+    const {playbackRate, playerSize, playerDock} = usePreferences();
     // Settings persist between visits, so a changed speed stays visible.
     const active = playbackRate !== 1 ? `${playbackRate}×` : "";
 
@@ -41,9 +41,9 @@ const PreviewPlayerSettings = ({onOpenSettings}: {onOpenSettings: () => void}) =
                     <PopoverClose asChild>
                         <Link href="/settings" onClick={onOpenSettings} className={footerStyles}>All settings</Link>
                     </PopoverClose>
-                    {playerSize && (
-                        <button type="button" className={footerStyles} onClick={() => updatePreferences({playerSize: null})}>
-                            Reset player size
+                    {(playerSize || playerDock) && (
+                        <button type="button" className={footerStyles} onClick={() => updatePreferences({playerSize: null, playerDock: null})}>
+                            Reset player layout
                         </button>
                     )}
                 </div>
