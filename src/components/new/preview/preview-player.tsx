@@ -59,6 +59,7 @@ const PreviewPlayer = () => {
     const [clipDuration, setClipDuration] = useState(0);
     const [clipError, setClipError] = useState<string | null>(null);
     const [loadedFullAudio, setLoadedFullAudio] = useState<{url: string; duration: number} | null>(null);
+    const [waitTimedOutKey, setWaitTimedOutKey] = useState<string | null>(null);
     const [isExpanded, setIsExpanded] = useState(false);
     const [draggedSize, setDraggedSize] = useState<PlayerSize | null>(null);
     const {
@@ -135,11 +136,13 @@ const PreviewPlayer = () => {
         || gameplayStatus === "error"
         || (gameplayStatus === "ready" && beatmapLength <= 0)
     );
+    const waitTimedOut = Boolean(selectedBeatmapsetKey) && waitTimedOutKey === selectedBeatmapsetKey;
     const waitingForFullAudio = (
         fullAudioMode === "wait"
         && fullAudioRequested
         && !shouldUseAudioTimeline
         && timelineModeRef.current === "pending"
+        && !waitTimedOut
         && (fullAudioLoading || fullAudioElementPending)
     );
     // Without gameplay the timeline is the clip itself, and nothing says where the clip sits in the whole song.
@@ -338,6 +341,7 @@ const PreviewPlayer = () => {
         setClipReady(false);
         setClipDuration(0);
         setClipError(null);
+        setWaitTimedOutKey(null);
         handoverTimestampRef.current = null;
         audioPlayPendingRef.current = false;
         timelineModeRef.current = "pending";
@@ -383,16 +387,16 @@ const PreviewPlayer = () => {
     }, [clipDuration, clipError, clipReady, selectedBeatmapsetKey]);
 
     useEffect(() => {
-        if (!waitingForFullAudio || !fullAudioElementPending) {
+        if (!waitingForFullAudio || !selectedBeatmapsetKey) {
             return;
         }
 
         const timeout = window.setTimeout(() => {
-            fallbackToClip();
+            setWaitTimedOutKey(selectedBeatmapsetKey);
         }, 15_000);
 
         return () => window.clearTimeout(timeout);
-    }, [fallbackToClip, fullAudioElementPending, waitingForFullAudio]);
+    }, [selectedBeatmapsetKey, waitingForFullAudio]);
 
     useEffect(() => {
         if (!selectedBeatmapKey) {
@@ -784,13 +788,9 @@ const PreviewPlayer = () => {
                 {selection.coverUrl && (
                     <div
                         aria-hidden="true"
-                        className={cn(
-                            "absolute bg-cover bg-center",
-                            blurRadiusPx > 0
-                                ? "-inset-8 scale-110"
-                                : "inset-0",
-                        )}
+                        className="absolute bg-cover bg-center"
                         style={{
+                            inset: blurRadiusPx > 0 ? `-${blurRadiusPx * 2}px` : 0,
                             backgroundImage: `url(${selection.coverUrl})`,
                             filter: blurRadiusPx > 0 ? `blur(${blurRadiusPx}px)` : undefined,
                         }}

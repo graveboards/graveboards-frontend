@@ -90,7 +90,10 @@ export const useFullAudio = (beatmapsetId: number | undefined, beatmapId: number
                 setFullAudio({beatmapsetId, url: null, preparing: false});
             }
         });
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            setFullAudio(null);
+        };
     }, [beatmapsetId, enabled]);
 
     const active = Boolean(enabled && beatmapsetId && beatmapId);
