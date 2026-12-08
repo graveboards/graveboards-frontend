@@ -44,7 +44,8 @@ const BoardColumns: FC = () => {
     return (
         <div ref={fog.ref} style={fog.style} data-board-scroller
              className="relative -mx-2 -mt-2 overflow-x-auto px-2 pt-2 pb-3">
-            <div className="flex items-stretch gap-3">
+            {/* As wide as its columns, so the scroller's padding after the last one counts as scrollable space. */}
+            <div className="flex w-max min-w-full items-stretch gap-3">
                 {boardStatuses.map((status) => {
                     const collapsed = isCollapsed(status, board.count([status]));
 
