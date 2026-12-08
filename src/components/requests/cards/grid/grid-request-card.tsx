@@ -102,10 +102,11 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
                                 onClick={handlePreview}
                                 disabled={!previewBeatmap}
                                 aria-label={`Preview ${title}`}
-                                className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border"
+                                className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border max-md:relative max-md:overflow-visible max-md:px-2.5 max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-1.5"
                             >
                                 <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
-                                PREVIEW
+                                {/* Phones get the icon alone, a wider target; the label stays for screen readers. */}
+                                <span className="max-md:sr-only">PREVIEW</span>
                             </Button>
                             <div
                                 className="bg-black/80 text-white rounded-lg p-1.5 leading-none text-sm overflow-hidden box-border">

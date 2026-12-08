@@ -52,6 +52,24 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
         }
     };
 
+    const renderRequester = (className = "") => (
+        <div className={`flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-tertiary-600 dark:text-tertiary-400 ${className}`}
+             title={`${requesterLabel} ${request.user_profile?.username ?? "unknown user"}`}>
+            {requesterLabel} <Link href={getUserProfilePath(request.user_id)}
+                                  target="_blank" rel="noopener noreferrer"
+                                  aria-label={`${requesterLabel} ${request.user_profile?.username ?? "unknown user"}`}
+                                  className="pointer-events-auto flex min-w-0 items-center gap-1 font-semibold text-primary-650 hover:underline dark:text-primary-300">
+                <InlineUserAvatar avatarUrl={request.user_profile?.avatar_url}/>
+                <span className="truncate">{request.user_profile?.username ?? "Unknown user"}</span>
+            </Link>
+            {request.queue && !isCurrentQueue && <>
+                {" on "}<Link href={`/queues/${request.queue_id}`}
+                             className="pointer-events-auto min-w-0 truncate font-semibold text-primary-650 hover:underline dark:text-primary-300"
+                             target="_blank" rel="noopener noreferrer">{request.queue.name}</Link>
+            </>}
+        </div>
+    );
+
     return (
         <div className="@container/list-card relative isolate flex min-h-16 min-w-0 rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <div className="relative z-10 hidden w-56 shrink-0 flex-col items-end justify-end gap-1.5 rounded-l-xl bg-tertiary-800 bg-center bg-no-repeat bg-size-[215%] p-2 pr-4 dark:bg-tertiary-950 @min-[64rem]/list-card:flex"
@@ -68,28 +86,37 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                     </div>
                 </div>
             </div>
-            <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-tertiary-50 px-3 py-2 tracking-wide transition-colors duration-300 ease-in-out dark:bg-tertiary-900 dark:text-white @min-[40rem]/list-card:gap-4 @min-[40rem]/list-card:px-4 @min-[64rem]/list-card:-ml-2">
+            <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-tertiary-50 pr-4 pl-3 pt-1.5 pb-2.5 tracking-wide @min-[40rem]/list-card:py-2 transition-colors duration-300 ease-in-out dark:bg-tertiary-900 dark:text-white @min-[40rem]/list-card:gap-4 @min-[40rem]/list-card:px-4 @min-[64rem]/list-card:-ml-2">
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 @min-[40rem]/list-card:gap-0.5">
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                            <span className="min-w-0 truncate font-bold leading-6" title={title}>
+                            <span className="min-w-0 truncate font-bold leading-5 @min-[40rem]/list-card:leading-6" title={title}>
                                 {title ?? `Beatmapset ${request.beatmapset_id}`}
                             </span>
                             {beatmapset?.artist && <>
-                                <span className="shrink-0">·</span>
+                                <span className="shrink-0 @max-[40rem]/list-card:hidden">·</span>
                                 <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
-                                    className="max-w-[40%] text-xs font-semibold"/>
+                                    className="max-w-[40%] text-xs font-semibold @max-[40rem]/list-card:hidden"/>
                             </>}
                         </div>
-                        <Button className="pointer-events-auto h-5 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
+                        <Button className="pointer-events-auto h-4 shrink-0 gap-1 px-2.5 text-xs font-semibold @max-[40rem]/list-card:relative @max-[40rem]/list-card:overflow-visible @max-[40rem]/list-card:after:absolute @max-[40rem]/list-card:after:-inset-x-3 @max-[40rem]/list-card:after:-inset-y-2 @min-[40rem]/list-card:h-5 @min-[40rem]/list-card:px-1.5 @min-[64rem]/list-card:hidden"
                                 onClick={handlePreview} disabled={!previewBeatmap}
                                 aria-label={`Preview ${title ?? "beatmapset"}`}>
-                            <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
+                            <MdPlayArrow className="size-3 shrink-0 @min-[40rem]/list-card:size-3.5" aria-hidden="true"/>
                             <span className="hidden @min-[40rem]/list-card:inline">PREVIEW</span>
                         </Button>
                         <div className="hidden min-w-0 max-w-[40%] shrink-0 @min-[64rem]/list-card:block">
                             <ListRequestCardDetails beatmapset={beatmapset} beatmapsetId={request.beatmapset_id}/>
                         </div>
+                    </div>
+                    {/* On a narrow card the artist and the requester get a row of their own, so the card has three rows. */}
+                    <div className="flex min-w-0 items-center gap-1.5 @min-[40rem]/list-card:hidden">
+                        {beatmapset?.artist && <>
+                            <ArtistLabel artist={format.artist(beatmapset)} trackId={beatmapset.track_id}
+                                className="max-w-[45%] text-xs font-semibold"/>
+                            <span className="shrink-0 text-xs text-tertiary-600 dark:text-tertiary-400">·</span>
+                        </>}
+                        {renderRequester()}
                     </div>
                     <div className="flex min-w-0 items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -108,22 +135,8 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                                     </div>
                                 )}
                             </>}
-                            {beatmapset && !isRequesterHost && <span className="shrink-0 text-xs text-tertiary-600 dark:text-tertiary-400">·</span>}
-                            <div className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-tertiary-600 dark:text-tertiary-400"
-                                 title={`${requesterLabel} ${request.user_profile?.username ?? "unknown user"}`}>
-                                {requesterLabel} <Link href={getUserProfilePath(request.user_id)}
-                                                      target="_blank" rel="noopener noreferrer"
-                                                      aria-label={`${requesterLabel} ${request.user_profile?.username ?? "unknown user"}`}
-                                                      className="pointer-events-auto flex min-w-0 items-center gap-1 font-semibold text-primary-650 hover:underline dark:text-primary-300">
-                                    <InlineUserAvatar avatarUrl={request.user_profile?.avatar_url}/>
-                                    <span className="truncate">{request.user_profile?.username ?? "Unknown user"}</span>
-                                </Link>
-                                {request.queue && !isCurrentQueue && <>
-                                    {" on "}<Link href={`/queues/${request.queue_id}`}
-                                                 className="pointer-events-auto min-w-0 truncate font-semibold text-primary-650 hover:underline dark:text-primary-300"
-                                                 target="_blank" rel="noopener noreferrer">{request.queue.name}</Link>
-                                </>}
-                            </div>
+                            {beatmapset && !isRequesterHost && <span className="shrink-0 text-xs text-tertiary-600 dark:text-tertiary-400 @max-[40rem]/list-card:hidden">·</span>}
+                            {renderRequester("@max-[40rem]/list-card:hidden")}
                         </div>
                         <div className="min-w-0 max-w-[45%] shrink-0 @min-[64rem]/list-card:hidden">
                             <ListRequestCardDetails beatmapset={beatmapset} beatmapsetId={request.beatmapset_id}/>
@@ -134,14 +147,17 @@ const ListRequestEditCard: FC<ListRequestEditCardProps> = ({request}) => {
                     </div>
                 </div>
 
-                <div className="flex shrink-0 items-center justify-end gap-2 @min-[40rem]/list-card:gap-3">
+                <div className={`flex shrink-0 items-center justify-end gap-2 @min-[40rem]/list-card:gap-3${request.comment ? "" : " @max-[40rem]/list-card:hidden"}`}>
                     <div className="flex size-9 shrink-0 items-center justify-center">
                         {request.comment && (
                             <RequestComment comment={request.comment}/>
                         )}
                     </div>
 
-                    <StaffRequestActions status={status} isPending={isPending} onChange={changeStatus}/>
+                    {/* Narrow cards leave the quick buttons out; the status badge changes the status there. */}
+                    <div className="hidden @min-[40rem]/list-card:block">
+                        <StaffRequestActions status={status} isPending={isPending} onChange={changeStatus}/>
+                    </div>
                 </div>
             </div>
 
