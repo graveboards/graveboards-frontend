@@ -33,6 +33,8 @@ const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
 const AUDIO_SYNC_TOLERANCE_MS = 120;
 const MAX_BACKGROUND_BLUR_PX = 24;
+/** Minimum blur added per unit of upscaling once the player exceeds the cover artwork's natural size. */
+const FORCED_BLUR_PER_SCALE_PX = 8;
 
 type TimelineMode = "pending" | "audio" | "beatmap";
 
@@ -52,6 +54,7 @@ const PreviewPlayer = () => {
     const timelineBeatmapKeyRef = useRef<string | null>(null);
 
     const [canvasSize, setCanvasSize] = useState({height: CANVAS_HEIGHT, width: CANVAS_WIDTH});
+    const [coverSize, setCoverSize] = useState<{url: string; width: number; height: number} | null>(null);
     const [clipReady, setClipReady] = useState(false);
     const [clipDuration, setClipDuration] = useState(0);
     const [clipError, setClipError] = useState<string | null>(null);
@@ -252,6 +255,33 @@ const PreviewPlayer = () => {
         observer.observe(viewport);
         return () => observer.disconnect();
     }, [initializePreviewer, isExpanded, previewerRef, redrawCurrentFrame, selectedBeatmapsetKey]);
+
+    useEffect(() => {
+        const coverUrl = selection?.coverUrl;
+
+        if (!coverUrl) {
+            return;
+        }
+
+        let cancelled = false;
+        const image = new Image();
+        const recordSize = () => {
+            if (!cancelled && image.naturalWidth > 0 && image.naturalHeight > 0) {
+                setCoverSize({url: coverUrl, width: image.naturalWidth, height: image.naturalHeight});
+            }
+        };
+
+        image.onload = recordSize;
+        image.src = coverUrl;
+        if (image.complete) {
+            recordSize();
+        }
+
+        return () => {
+            cancelled = true;
+            image.onload = null;
+        };
+    }, [selection?.coverUrl]);
 
     useEffect(() => {
         if (previewRevision > 0) {
@@ -580,7 +610,14 @@ const PreviewPlayer = () => {
     const displayTitle = format.title(names);
     const displayArtist = format.artist(names);
     const size = isExpanded ? null : draggedSize ?? playerSize;
-    const blurRadiusPx = backgroundBlur * MAX_BACKGROUND_BLUR_PX;
+    const naturalCoverSize = selection.coverUrl && coverSize?.url === selection.coverUrl ? coverSize : null;
+    const coverScale = naturalCoverSize
+        ? Math.max(canvasSize.width / naturalCoverSize.width, canvasSize.height / naturalCoverSize.height)
+        : 1;
+    const forcedBlurPx = coverScale > 1
+        ? Math.min(MAX_BACKGROUND_BLUR_PX, (coverScale - 1) * FORCED_BLUR_PER_SCALE_PX)
+        : 0;
+    const blurRadiusPx = Math.max(backgroundBlur * MAX_BACKGROUND_BLUR_PX, forcedBlurPx);
     const selectedDifficulty = difficulties.find((difficulty) => (
         difficulty.beatmapId === selection.beatmapId
         && difficulty.snapshotNumber === selection.snapshotNumber
