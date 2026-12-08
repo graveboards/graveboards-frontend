@@ -4,7 +4,16 @@ import {useId} from "react";
 import {MdAdjust, MdAdsClick, MdGesture, MdLibraryMusic, MdMoreHoriz, MdPlayArrow, MdRepeat} from "react-icons/md";
 import ModToggles from "@/components/new/mods/mod-toggles";
 import {ChoicePreference, PreferenceRow, SliderPreference, SwitchPreference} from "@/components/new/preferences/preference-controls";
-import {MAX_BACKGROUND_BLUR, MAX_BACKGROUND_DIM, PLAYBACK_RATES, updatePreferences, usePreferences} from "@/lib/preferences";
+import {
+    MAX_BACKGROUND_BLUR,
+    MAX_BACKGROUND_DIM,
+    MAX_PLAYBACK_RATE,
+    MIN_PLAYBACK_RATE,
+    PLAYBACK_RATE_STEP,
+    normalizePlaybackRate,
+    updatePreferences,
+    usePreferences,
+} from "@/lib/preferences";
 import {useAuth} from "@/context/auth-context";
 
 const Heading = ({children}: {children: string}) => (
@@ -25,12 +34,14 @@ const PlayerPreferenceFields = ({showMods = false}: {showMods?: boolean}) => {
     return (
         <div className="flex min-w-0 flex-col">
             <Heading>Playback</Heading>
-            <ChoicePreference
-                stacked
+            <SliderPreference
                 label="Speed"
                 value={preferences.playbackRate}
-                options={PLAYBACK_RATES.map((rate) => ({value: rate, label: `${rate}×`}))}
-                onChange={(playbackRate) => updatePreferences({playbackRate})}
+                min={MIN_PLAYBACK_RATE}
+                max={MAX_PLAYBACK_RATE}
+                step={PLAYBACK_RATE_STEP}
+                formatValue={(rate) => `${rate.toFixed(2)}×`}
+                onChange={(playbackRate) => updatePreferences({playbackRate: normalizePlaybackRate(playbackRate)})}
             />
             <SwitchPreference
                 icon={MdPlayArrow}

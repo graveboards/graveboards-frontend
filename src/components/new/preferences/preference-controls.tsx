@@ -107,17 +107,27 @@ export const ChoicePreference = <T extends string | number>({
 interface SliderPreferenceProps {
     label: string;
     value: number;
+    min?: number;
     max: number;
     step: number;
+    formatValue?: (value: number) => string;
     onChange: (value: number) => void;
 }
 
-/** A 0-based slider shown as a percentage. */
-export const SliderPreference = ({label, value, max, step, onChange}: SliderPreferenceProps) => (
+/** A slider with a formatted value readout (defaults to a 0-based percentage). */
+export const SliderPreference = ({
+    label,
+    value,
+    min = 0,
+    max,
+    step,
+    formatValue = (current) => `${Math.round(current * 100)}%`,
+    onChange,
+}: SliderPreferenceProps) => (
     <PreferenceRow label={label}>
         <div className="flex w-48 max-w-full items-center gap-2">
             <Slider.Root
-                min={0}
+                min={min}
                 max={max}
                 step={step}
                 value={[value]}
@@ -132,7 +142,7 @@ export const SliderPreference = ({label, value, max, step, onChange}: SliderPref
                     className="block size-4 rounded-full bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2"
                 />
             </Slider.Root>
-            <output className="w-10 shrink-0 text-right text-sm tabular-nums">{Math.round(value * 100)}%</output>
+            <output className="w-12 shrink-0 text-right text-sm tabular-nums">{formatValue(value)}</output>
         </div>
     </PreferenceRow>
 );

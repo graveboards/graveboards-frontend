@@ -2,9 +2,16 @@
 
 import {useSyncExternalStore} from "react";
 
-export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
+export const MIN_PLAYBACK_RATE = 0.5;
+export const MAX_PLAYBACK_RATE = 2;
+export const PLAYBACK_RATE_STEP = 0.05;
+export const HT_PLAYBACK_RATE = 0.75;
+export const DT_PLAYBACK_RATE = 1.5;
 export const MAX_BACKGROUND_DIM = 0.9;
 export const MAX_BACKGROUND_BLUR = 1;
+
+export const normalizePlaybackRate = (rate: number) => Math.round(rate * 100) / 100;
+export const formatPlaybackRate = (rate: number) => `${normalizePlaybackRate(rate)}×`;
 
 export interface PlayerSize {
     width: number;
@@ -21,7 +28,7 @@ export interface Preferences {
     fullAudio: boolean;
     /** Whether to play the clip and sync once full audio is ready, or wait until full audio loads. */
     fullAudioMode: "sync" | "wait";
-    playbackRate: (typeof PLAYBACK_RATES)[number];
+    playbackRate: number;
     autoplayCursor: boolean;
     cursorTrail: boolean;
     followPoints: boolean;
@@ -68,7 +75,12 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
     loopPreview: isBoolean,
     fullAudio: isBoolean,
     fullAudioMode: oneOf("sync", "wait"),
-    playbackRate: oneOf(...PLAYBACK_RATES),
+    playbackRate: (value) => (
+        typeof value === "number"
+        && Number.isFinite(value)
+        && value >= MIN_PLAYBACK_RATE
+        && value <= MAX_PLAYBACK_RATE
+    ),
     autoplayCursor: isBoolean,
     cursorTrail: isBoolean,
     followPoints: isBoolean,
