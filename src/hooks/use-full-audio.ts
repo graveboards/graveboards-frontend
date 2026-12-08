@@ -87,13 +87,18 @@ export const useFullAudio = (beatmapsetId: number | undefined, beatmapId: number
         // Any failure leaves the preview clip in place. A newer request owns the state after an abort.
         prepare().catch(() => {
             if (!signal.aborted) {
-                setFullAudio(null);
+                setFullAudio({beatmapsetId, url: null, preparing: false});
             }
         });
         return () => controller.abort();
     }, [beatmapsetId, enabled]);
 
-    const current = enabled && fullAudio?.beatmapsetId === beatmapsetId ? fullAudio : null;
+    const active = Boolean(enabled && beatmapsetId && beatmapId);
+    const current = active && fullAudio?.beatmapsetId === beatmapsetId ? fullAudio : null;
 
-    return {url: current?.url ?? null, preparing: current?.preparing ?? false};
+    return {
+        url: current?.url ?? null,
+        preparing: current?.preparing ?? false,
+        loading: active && (current === null || current.preparing),
+    };
 };

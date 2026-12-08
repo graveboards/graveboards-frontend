@@ -16,8 +16,10 @@ export interface Preferences {
     listLayout: "page" | "grid" | "list";
     autoStart: boolean;
     loopPreview: boolean;
-    /** Play the whole song instead of the short preview clip. Signed-in users only. */
+    /** Fetch the full song audio instead of only the short preview clip. Signed-in users only. */
     fullAudio: boolean;
+    /** Whether to play the clip and sync once full audio is ready, or wait until full audio loads. */
+    fullAudioMode: "sync" | "wait";
     playbackRate: (typeof PLAYBACK_RATES)[number];
     autoplayCursor: boolean;
     cursorTrail: boolean;
@@ -38,6 +40,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     autoStart: true,
     loopPreview: false,
     fullAudio: true,
+    fullAudioMode: "sync",
     playbackRate: 1,
     autoplayCursor: false,
     cursorTrail: true,
@@ -63,6 +66,7 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
     autoStart: isBoolean,
     loopPreview: isBoolean,
     fullAudio: isBoolean,
+    fullAudioMode: oneOf("sync", "wait"),
     playbackRate: oneOf(...PLAYBACK_RATES),
     autoplayCursor: isBoolean,
     cursorTrail: isBoolean,

@@ -49,13 +49,25 @@ const PlayerPreferenceFields = ({showMods = false}: {showMods?: boolean}) => {
 
             <SwitchPreference
                 icon={MdLibraryMusic}
-                label="Full song"
+                label="Fetch full audio"
                 description={isAuthenticated
-                    ? "Play the whole song instead of the short preview clip."
-                    : "Sign in to play the whole song instead of the short preview clip."}
+                    ? "Load the full song audio instead of only the short preview clip."
+                    : "Sign in to load the full song audio instead of only the short preview clip."}
                 checked={isAuthenticated && preferences.fullAudio}
                 disabled={!isAuthenticated}
                 onChange={(fullAudio) => updatePreferences({fullAudio})}
+            />
+            <ChoicePreference
+                stacked
+                label="Full audio loading"
+                description="Start on the preview clip and sync once ready, or wait until the full audio loads."
+                value={preferences.fullAudioMode}
+                disabled={!isAuthenticated || !preferences.fullAudio}
+                options={[
+                    {value: "sync", label: "Sync from clip"},
+                    {value: "wait", label: "Wait to load"},
+                ]}
+                onChange={(fullAudioMode) => updatePreferences({fullAudioMode})}
             />
 
             <Heading>Gameplay</Heading>

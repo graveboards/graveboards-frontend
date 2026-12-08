@@ -61,6 +61,7 @@ const PreviewPlayer = () => {
         autoStart,
         loopPreview,
         fullAudio: fullAudioEnabled,
+        fullAudioMode,
         playbackRate,
         backgroundDim,
         backgroundBlur,
@@ -111,18 +112,31 @@ const PreviewPlayer = () => {
     const selectedBeatmapsetKey = selection
         ? `${selection.beatmapsetId}:${selection.beatmapsetSnapshotNumber}`
         : null;
-    const {url: fullAudioUrl, preparing: fullAudioPreparing} = useFullAudio(
+    const fullAudioRequested = isAuthenticated && fullAudioEnabled && selection?.mode === "osu";
+    const {
+        url: fullAudioUrl,
+        preparing: fullAudioPreparing,
+        loading: fullAudioLoading,
+    } = useFullAudio(
         selection?.beatmapsetId,
         selection?.beatmapId,
-        isAuthenticated && fullAudioEnabled && selection?.mode === "osu",
+        fullAudioRequested,
     );
     const fullAudioDuration = fullAudioUrl && loadedFullAudio?.url === fullAudioUrl ? loadedFullAudio.duration : 0;
+    const fullAudioElementPending = Boolean(fullAudioUrl) && loadedFullAudio?.url !== fullAudioUrl;
     const hasBeatmapTimeline = gameplayStatus === "ready" && beatmapLength > 0;
     const shouldUseAudioTimeline = (
         gameplayStatus === "restricted"
         || gameplayStatus === "unsupported"
         || gameplayStatus === "error"
         || (gameplayStatus === "ready" && beatmapLength <= 0)
+    );
+    const waitingForFullAudio = (
+        fullAudioMode === "wait"
+        && fullAudioRequested
+        && !shouldUseAudioTimeline
+        && timelineModeRef.current === "pending"
+        && (fullAudioLoading || fullAudioElementPending)
     );
     // Without gameplay the timeline is the clip itself, and nothing says where the clip sits in the whole song.
     const usesFullAudio = !shouldUseAudioTimeline && fullAudioDuration > 0 && (
@@ -338,11 +352,23 @@ const PreviewPlayer = () => {
     }, [clipDuration, clipError, clipReady, selectedBeatmapsetKey]);
 
     useEffect(() => {
+        if (!waitingForFullAudio || !fullAudioElementPending) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            fallbackToClip();
+        }, 15_000);
+
+        return () => window.clearTimeout(timeout);
+    }, [fallbackToClip, fullAudioElementPending, waitingForFullAudio]);
+
+    useEffect(() => {
         if (!selectedBeatmapKey) {
             return;
         }
 
-        const audioHasSettled = (audioReady && audioDuration > 0) || Boolean(audioError);
+        const audioHasSettled = !waitingForFullAudio && ((audioReady && audioDuration > 0) || Boolean(audioError));
         const beatmapTimelineChanged = timelineBeatmapKeyRef.current !== selectedBeatmapKey;
 
         if (
@@ -413,6 +439,7 @@ const PreviewPlayer = () => {
         setTotalLength,
         shouldUseAudioTimeline,
         start,
+        waitingForFullAudio,
     ]);
 
     useEffect(() => {
@@ -884,7 +911,7 @@ const PreviewPlayer = () => {
                     </div>
                 )}
 
-                {gameplayStatus === "ready" && fullAudioPreparing && (
+                {gameplayStatus === "ready" && (fullAudioPreparing || waitingForFullAudio) && (
                     <div
                         role="status"
                         className={cn(
@@ -893,12 +920,12 @@ const PreviewPlayer = () => {
                         )}
                     >
                         <MdLibraryMusic className="size-4 shrink-0"/>
-                        <span>Preparing the full song…</span>
+                        <span>{fullAudioPreparing ? "Preparing full audio…" : "Loading full audio…"}</span>
                     </div>
                 )}
             </div>
 
-            {audioError && (
+            {audioError && !waitingForFullAudio && (
                 <div
                     role="alert"
                     className="flex items-center justify-between gap-3 bg-red-100 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
@@ -920,7 +947,7 @@ const PreviewPlayer = () => {
                     onPlay={playTimeline}
                     onPause={pauseTimeline}
                 />
-                <PreviewPlayerVolume disabled={Boolean(audioError)}/>
+                <PreviewPlayerVolume disabled={Boolean(audioError && !waitingForFullAudio)}/>
                 <PreviewPlayerSettings onOpenSettings={() => setIsExpanded(false)}/>
             </div>
         </aside>
