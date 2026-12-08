@@ -1,22 +1,21 @@
 "use client";
 
-import React from "react";
+import React, {useState} from "react";
 import {MdAdd} from "react-icons/md";
 import {GoLock} from "react-icons/go";
 import {Button} from "@/components/ui/button";
-import {useDialog} from "@/hooks/use-dialog";
 import RequestDialog from "@/components/new/layout/topbar/request-dialog";
 import {useAuth} from "@/context/auth-context";
 
 const RequestButton = () => {
     const {isAuthenticated} = useAuth();
-    const {ref, onOpen, onClose} = useDialog();
+    const [open, setOpen] = useState(false);
 
     return (
         <>
             {isAuthenticated ? (
                 <Button
-                    onClick={onOpen}
+                    onClick={() => setOpen(true)}
                     size="lg"
                     rounded="3xl"
                     className="shrink-0 xl:min-w-80 lg:min-w-64 min-w-12">
@@ -34,7 +33,7 @@ const RequestButton = () => {
                 </Button>
             )}
 
-            <RequestDialog ref={ref} onClose={onClose}/>
+            <RequestDialog open={open} onOpenChange={setOpen}/>
         </>
     );
 };

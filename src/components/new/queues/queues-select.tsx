@@ -15,10 +15,19 @@ import {useAuth} from "@/context/auth-context";
 
 interface SelectQueuesProps {
     maxSelections?: number;
+    value?: Queue[];
+    autoSelectRouteQueue?: boolean;
+    onRouteQueueInitialized?: (queueId: string) => void;
     onSelect: (queues: Queue[]) => void;
 }
 
-const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
+const QueuesSelect: FC<SelectQueuesProps> = ({
+    maxSelections = 3,
+    value,
+    autoSelectRouteQueue = true,
+    onRouteQueueInitialized,
+    onSelect,
+}) => {
     const {isAuthenticated, isLoading: authLoading} = useAuth();
     const canFetchQueues = isAuthenticated && !authLoading;
     const pathname = usePathname();
@@ -26,7 +35,13 @@ const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
     const initializedQueueId = useRef<string | undefined>(undefined);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
-    const [selected, setSelected] = useState<Queue[]>([]);
+    const [uncontrolledSelected, setUncontrolledSelected] = useState<Queue[]>([]);
+    const selected = value ?? uncontrolledSelected;
+
+    const updateSelected = (next: Queue[]) => {
+        if (value === undefined) setUncontrolledSelected(next);
+        onSelect(next);
+    };
 
     const {items: queues, isReachingEnd, isLoading, isValidating, error, mutate, setSize} = useAPIInfinite(
         QueuesEndpoint,
@@ -42,19 +57,20 @@ const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
 
     useEffect(() => {
         if (!queue) return;
-        if (initializedQueueId.current !== queueId) {
+        if (autoSelectRouteQueue && initializedQueueId.current !== queueId) {
             initializedQueueId.current = queueId;
             const initialSelection = queue.is_open ? [queue] : [];
-            setSelected(initialSelection);
+            if (value === undefined) setUncontrolledSelected(initialSelection);
             onSelect(initialSelection);
+            onRouteQueueInitialized?.(queueId);
             return;
         }
         if (!queue.is_open && selected.some(item => item.id === queue.id)) {
             const next = selected.filter(item => item.id !== queue.id);
-            setSelected(next);
+            if (value === undefined) setUncontrolledSelected(next);
             onSelect(next);
         }
-    }, [queue, queueId, selected, onSelect]);
+    }, [queue, queueId, selected, value, autoSelectRouteQueue, onRouteQueueInitialized, onSelect]);
 
     // Keep a preselected queue available even when it is outside the loaded pages.
     const availableQueues = new Map(queues.map(item => [String(item.id), item]));
@@ -65,12 +81,11 @@ const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
     const selectedValues = selected.map(item => String(item.id));
     const handleSelect = (values: string[]) => {
         if (values.length > maxSelections) return;
-        const next = values.flatMap(value => {
-            const item = availableQueues.get(value);
+        const next = values.flatMap(v => {
+            const item = availableQueues.get(v);
             return item ? [item] : [];
         });
-        setSelected(next);
-        onSelect(next);
+        updateSelected(next);
     };
     const handleRemove = (item: Queue) => {
         handleSelect(selectedValues.filter(value => value !== String(item.id)));
