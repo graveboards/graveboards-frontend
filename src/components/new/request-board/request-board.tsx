@@ -1,6 +1,6 @@
 "use client";
 
-import {useRef, type FC, type ReactNode} from "react";
+import {useEffect, useRef, type FC, type ReactNode, type RefObject} from "react";
 import {MdChevronLeft, MdChevronRight} from "react-icons/md";
 import {getRequestStatusPresentation} from "@/components/requests/request-status";
 import RequestStatusBadge from "@/components/requests/request-status-badge";
@@ -36,14 +36,42 @@ export const RequestBoard: FC<RequestBoardProps> = ({params}) => (
     </RequestBoardProvider>
 );
 
+/**
+ * Tells the columns how far down the page the board starts, so they can stop short of the bottom of the window
+ * and keep the board's own scrollbar in view. It is a CSS variable, so the board does not render again for it.
+ */
+const useBoardTop = (ref: RefObject<HTMLElement | null>) => {
+    useEffect(() => {
+        const element = ref.current;
+        if (!element) return;
+
+        const update = () => element.style.setProperty("--board-top", `${Math.round(element.getBoundingClientRect().top + window.scrollY)}px`);
+        update();
+        window.addEventListener("resize", update);
+        // What sits above the board decides where it starts, such as the queue header and its description.
+        const observer = new ResizeObserver(update);
+        for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+            for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) observer.observe(sibling);
+        }
+        observer.observe(document.body);
+
+        return () => {
+            window.removeEventListener("resize", update);
+            observer.disconnect();
+        };
+    }, [ref]);
+};
+
 const BoardColumns: FC = () => {
     const fog = useScrollFog("x");
+    useBoardTop(fog.ref);
     const board = useRequestBoard();
     const {isCollapsed, setCollapsed} = useCollapsedColumns();
 
     return (
         <div ref={fog.ref} style={fog.style} data-board-scroller
-             className="relative -mx-2 -mt-2 overflow-x-auto px-2 pt-2 pb-3">
+             // Snapping would pull the board back while the edges scroll it for a held card.
+             className={cn("relative -mx-2 -mt-2 overflow-x-auto px-2 pt-2 pb-3 max-md:scroll-pl-2", !board.dragging && "max-md:snap-x max-md:snap-proximity")}>
             {/* As wide as its columns, so the scroller's padding after the last one counts as scrollable space. */}
             <div className="flex w-max min-w-full items-stretch gap-3">
                 {boardStatuses.map((status) => {
@@ -62,7 +90,7 @@ interface StatusColumnProps {
     onToggle: () => void;
 }
 
-const columnClassName = "flex shrink-0 flex-col rounded-2xl bg-tertiary-100 dark:bg-tertiary-950";
+const columnClassName = "flex shrink-0 snap-start flex-col rounded-2xl bg-tertiary-100 dark:bg-tertiary-950";
 
 const StatusColumn: FC<StatusColumnProps> = ({status, isCollapsed, onToggle}) => {
     const board = useRequestBoard();
@@ -101,12 +129,13 @@ interface ExpandedColumnProps {
     onToggle: () => void;
 }
 
+// Below the md breakpoint the columns grow with the page, so a swipe never gets caught in a column of its own.
 // A component of its own, so the fade's listeners follow the scroll area each time the column is opened.
 const ExpandedColumn: FC<ExpandedColumnProps> = ({status, label, badge, count, drop, onToggle}) => {
     const fog = useScrollFog();
 
     return (
-        <section {...drop.props} aria-label={label} className={cn(columnClassName, "w-88 gap-2 p-2", dropClassName(drop))}>
+        <section {...drop.props} aria-label={label} className={cn(columnClassName, "w-[min(22rem,calc(100vw-3rem))] gap-2 p-2", dropClassName(drop))}>
             <header className="flex items-center gap-2 px-1 pt-1 pb-2">
                 {badge}
                 <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{label}</h2>
@@ -117,7 +146,7 @@ const ExpandedColumn: FC<ExpandedColumnProps> = ({status, label, badge, count, d
                 </button>
             </header>
             <div ref={fog.ref} style={fog.style} data-column-scroller
-                 className="relative max-h-[calc(100dvh-14rem)] min-h-24 overflow-y-auto overscroll-contain pr-0.5">
+                 className="relative min-h-24 md:max-h-[max(24rem,calc(100dvh-var(--board-top,18rem)-8rem))] md:overflow-y-auto md:overscroll-contain md:pr-0.5">
                 <ColumnCards statuses={[status]}/>
             </div>
         </section>

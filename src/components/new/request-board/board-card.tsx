@@ -1,18 +1,18 @@
 "use client";
 
 import type {FC, PointerEvent} from "react";
-import GridRequestCard from "@/components/requests/cards/grid/grid-request-card";
 import {cn} from "@/lib/utils";
 import type {Request} from "@/types/request";
+import {BoardCardFace} from "./board-card-face";
 import {useRequestBoard} from "./board-context";
 
 /** Controls inside the card keep their own click; everything else on it can pick the card up. */
 const INTERACTIVE = "button, select, input, textarea, [role=combobox], [role=listbox], [role=menu]";
 
 /**
- * The grid request card, which can be picked up and dropped onto another status. The card itself is the one
- * used everywhere else, with shorter cover art; its status changes go through the board, see
- * RequestStatusControlContext. While it is held, a dashed outline marks the spot it came from.
+ * A request card that can be picked up and dropped onto another status. The card is the one used everywhere else,
+ * see BoardCardFace, and its status changes go through the board, see RequestStatusControlContext.
+ * While it is held, a dashed outline marks the spot it came from.
  */
 export const BoardCard: FC<{request: Request}> = ({request}) => {
     const board = useRequestBoard();
@@ -41,7 +41,7 @@ export const BoardCard: FC<{request: Request}> = ({request}) => {
                  isBusy && "opacity-70 transition-opacity duration-150",
              )}>
             <div className={cn("min-w-0", isHeld && "invisible")}>
-                <GridRequestCard request={request} editMode showQueue={false} compact/>
+                <BoardCardFace request={request}/>
             </div>
             {isHeld && (
                 <div aria-hidden="true"

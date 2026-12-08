@@ -2,8 +2,8 @@
 
 import type {FC, Ref} from "react";
 import {createPortal} from "react-dom";
-import GridRequestCard from "@/components/requests/cards/grid/grid-request-card";
 import type {Request} from "@/types/request";
+import {BoardCardFace} from "./board-card-face";
 
 export interface HeldCardProps {
     request: Request;
@@ -23,7 +23,7 @@ export const HeldCard: FC<HeldCardProps> = ({request, rect, grab, ref}) => creat
              transformOrigin: `${grab.x}px ${grab.y}px`,
          }}
          className="pointer-events-none fixed z-50 cursor-grabbing rounded-xl shadow-2xl shadow-black/60 will-change-transform">
-        <GridRequestCard request={request} editMode showQueue={false} compact/>
+        <BoardCardFace request={request}/>
     </div>,
     document.body,
 );

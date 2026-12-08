@@ -9,6 +9,7 @@ import {cn} from "@/lib/utils";
 import {RequestsEndpoint} from "@/types/endpoints";
 import type {RequestStatus} from "@/types/request";
 import {BoardCard} from "./board-card";
+import {useIsNarrow} from "./board-card-face";
 import {useRequestBoard} from "./board-context";
 
 /** One column's requests: a page at a time, with this session's unconfirmed moves on top. */
@@ -77,6 +78,15 @@ interface ColumnCardsProps {
 /** Space kept between a card brought into view and the edge of the column, so it clears the fade. */
 const SCROLL_MARGIN = 40;
 
+/** Whether the column scrolls on its own; on small screens it grows with the page instead. */
+const isScrolling = (scroller: HTMLElement) => getComputedStyle(scroller).overflowY !== "visible";
+
+/** What the next page's marker is watched against: the column's own scroll area, or the window where there is none. */
+const scrollerOf = (marker: HTMLElement) => {
+    const scroller = marker.closest<HTMLElement>("[data-column-scroller]");
+    return scroller && isScrolling(scroller) ? scroller : null;
+};
+
 /** The cards of one column. */
 export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothing here"}) => {
     const column = useBoardColumn(statuses);
@@ -86,6 +96,7 @@ export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothi
     loadMore.current = column.loadMore;
     const announced = useRef<ReadonlySet<number>>(new Set());
     const movedKey = column.movedIds.join(",");
+    const isNarrow = useIsNarrow();
 
     // Looks again after each page, so a column that is still not full keeps loading.
     useEffect(() => {
@@ -94,11 +105,12 @@ export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothi
 
         const observer = new IntersectionObserver(([entry]) => {
             if (entry.isIntersecting) loadMore.current();
-        }, {root: marker.closest("[data-column-scroller]"), rootMargin: "0px 0px 240px 0px"});
+        }, {root: scrollerOf(marker), rootMargin: "0px 0px 240px 0px"});
         observer.observe(marker);
 
         return () => observer.disconnect();
-    }, [column.hasMore, column.isLoadingMore, column.requests.length]);
+        // Whether the column scrolls on its own changes with the screen width, and with it what the marker is watched against.
+    }, [column.hasMore, column.isLoadingMore, column.requests.length, isNarrow]);
 
     // A card dropped here may sort outside the part of the column that is showing; bring it into view.
     useEffect(() => {
@@ -110,6 +122,9 @@ export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothi
         const card = container.current?.querySelector<HTMLElement>(`[data-request-id="${arrived}"]`);
         const scroller = card?.closest<HTMLElement>("[data-column-scroller]");
         if (!card || !scroller) return;
+
+        // Where the column grows with the page instead of scrolling, the page does the scrolling.
+        if (!isScrolling(scroller)) return card.scrollIntoView({block: "nearest", behavior: "smooth"});
 
         const cardBox = card.getBoundingClientRect();
         const scrollerBox = scroller.getBoundingClientRect();
@@ -153,7 +168,7 @@ const ColumnSkeleton: FC = () => (
     <>
         {[0, 1, 2].map((index) => (
             <div key={index} aria-hidden="true"
-                 className="h-52 animate-pulse rounded-xl bg-tertiary-100 dark:bg-tertiary-900"/>
+                 className="h-52 animate-pulse rounded-xl bg-tertiary-100 max-md:h-16 dark:bg-tertiary-900"/>
         ))}
     </>
 );
