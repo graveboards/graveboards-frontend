@@ -243,6 +243,46 @@ const PreviewPlayer = () => {
         return () => animation.cancel();
     }, [layout]);
 
+    const isFullscreen = Boolean(selection) && isExpanded;
+
+    useEffect(() => {
+        if (!isFullscreen) {
+            return;
+        }
+
+        const root = document.documentElement;
+        const scrollbarWidth = window.innerWidth - root.clientWidth;
+        const previousOverflow = root.style.overflow;
+        const previousPaddingRight = root.style.paddingRight;
+
+        // Lock page scrolling behind the fullscreen player without shifting the topbar when the scrollbar hides.
+        root.style.overflow = "hidden";
+        if (scrollbarWidth > 0) {
+            root.style.paddingRight = `${scrollbarWidth}px`;
+        }
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape" || event.defaultPrevented) {
+                return;
+            }
+            // Let open popovers, selects, or dialogs consume Escape before collapsing fullscreen.
+            if (document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"]')) {
+                return;
+            }
+
+            event.preventDefault();
+            rememberLayout();
+            setIsExpanded(false);
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+            root.style.overflow = previousOverflow;
+            root.style.paddingRight = previousPaddingRight;
+        };
+    }, [isFullscreen]);
+
     useEffect(() => {
         if (previewRevision > 0) {
             redrawCurrentFrame();
@@ -513,9 +553,13 @@ const PreviewPlayer = () => {
         }
 
         if (result.type === "dock") {
+            setIsExpanded(false);
             updatePreferences({playerDock: result.dock});
         } else if (result.type === "undock") {
+            setIsExpanded(false);
             updatePreferences({playerSize: result.size, playerDock: null});
+        } else if (result.type === "restore") {
+            setIsExpanded(false);
         } else {
             setIsExpanded(true);
         }
@@ -601,30 +645,31 @@ const PreviewPlayer = () => {
             data-current-time={Math.round(timestamp)}
             data-audio-window-end={Math.round(audioWindowEnd)}
             className={cn(
-                "@container fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-xl dark:bg-tertiary-900",
+                "@container fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-[0_4px_20px_rgba(0,0,0,0.2)] dark:bg-tertiary-900 dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)]",
+                "[--player-page-h:calc(100dvh-var(--topbar-height,7rem)-var(--page-tabs-height,0px))]",
                 // Docked and fullscreen players fill the same area: right of the sidebar, below the topbar.
                 {
                     expanded: "bottom-0 left-0 right-0 top-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] w-auto max-w-none sm:top-[calc(var(--topbar-height,7rem)+var(--page-tabs-height,0px))] md:left-64",
                     // A full-width strip along the bottom of the page.
                     bottom: "bottom-0 right-0 w-full sm:left-0 sm:w-auto md:left-64",
-                    // A full-height column down the right of the page.
-                    right: "bottom-0 right-0 w-full sm:top-[calc(var(--topbar-height,7rem)+var(--page-tabs-height,0px))] sm:w-[var(--player-width)] sm:max-w-[max(22.5rem,calc(100%-22.5rem))] md:max-w-[max(22.5rem,calc(100%-38.5rem))]",
-                    free: "bottom-0 right-0 w-full sm:m-4 sm:w-[var(--player-width,40rem)] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-20rem)]",
+                    // A full-height column down the right of the page (keeps max(360px, 30%) of the page container).
+                    right: "bottom-0 right-0 w-full sm:top-[calc(var(--topbar-height,7rem)+var(--page-tabs-height,0px))] sm:w-[var(--player-width)] sm:max-w-[max(22.5rem,min(70%,calc(100%-22.5rem)))] md:max-w-[max(22.5rem,min(calc((100%-16rem)*0.7),calc(100%-38.5rem)))]",
+                    // Default 4:3 width scales with the viewport while staying inside the page container.
+                    free: "bottom-0 right-0 w-full sm:m-4 sm:w-[var(--player-width,clamp(22.5rem,min(36vw,calc((var(--player-page-h)-6.25rem)*4/3)),40rem))] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-18rem)]",
                 }[layout],
-                // A chosen size can't leave the page less than 360 wide beside the player or 320 tall above it.
-                size && "sm:max-w-[max(22.5rem,calc(100%-23.5rem))] md:max-w-[max(22.5rem,calc(100%-39.5rem))]",
+                // A custom free size can span up to the page container edges; only docked layouts reserve page space.
+                size && "sm:max-w-[max(22.5rem,calc(100%-2rem))] md:max-w-[max(22.5rem,calc(100%-18rem))]",
             )}
             style={sizeStyle as React.CSSProperties | undefined}
         >
-            {!isExpanded && (
-                <PreviewPlayerResizeHandles
-                    asideRef={asideRef}
-                    viewportRef={canvasViewportRef}
-                    dock={playerDock}
-                    onPreview={previewResize}
-                    onCommit={commitResize}
-                />
-            )}
+            <PreviewPlayerResizeHandles
+                asideRef={asideRef}
+                viewportRef={canvasViewportRef}
+                dock={playerDock}
+                expanded={isExpanded}
+                onPreview={previewResize}
+                onCommit={commitResize}
+            />
 
             <audio
                 ref={audioRef}
@@ -668,9 +713,9 @@ const PreviewPlayer = () => {
                 className={cn(
                     "relative overflow-hidden bg-tertiary-800 dark:bg-tertiary-900",
                     layout === "expanded" ? "min-h-0 flex-1" : "aspect-4/3 shrink-0",
-                    // The free cap keeps the player under the topbar; the docked ones also leave some page visible.
-                    size && "sm:aspect-auto sm:h-[var(--player-height)] sm:max-h-[max(15rem,calc(100dvh-var(--topbar-height,7rem)-var(--page-tabs-height,0px)-320px-5.25rem))]",
-                    layout === "bottom" && "sm:aspect-auto sm:h-[var(--player-height)] sm:max-h-[max(15rem,calc(100dvh-var(--topbar-height,7rem)-var(--page-tabs-height,0px)-320px-4.25rem))]",
+                    // Free sizes stay below the topbar; bottom-docked layouts also reserve page space above them.
+                    size && "sm:aspect-auto sm:h-[var(--player-height)] sm:max-h-[max(15rem,calc(var(--player-page-h)-6.25rem))]",
+                    layout === "bottom" && "sm:aspect-auto sm:h-[var(--player-height)] sm:max-h-[max(15rem,min(calc(var(--player-page-h)*0.65-4.25rem),calc(var(--player-page-h)-320px-4.25rem)))]",
                     layout === "right" && "sm:aspect-auto sm:min-h-0 sm:flex-1 sm:shrink",
                 )}
             >
@@ -884,11 +929,26 @@ const PreviewPlayer = () => {
                     onPause={pauseTimeline}
                 />
                 <PreviewPlayerVolume disabled={Boolean(audioError)}/>
-                <PreviewPlayerSettings onOpenSettings={() => setIsExpanded(false)}/>
+                <PreviewPlayerSettings
+                    isExpanded={isExpanded}
+                    onOpenSettings={() => setIsExpanded(false)}
+                    onResetLayout={() => {
+                        // A reset of a floating player's size leaves the layout as it is, so there is nothing to animate from.
+                        if (layout !== "free") {
+                            rememberLayout();
+                        }
+                        setIsExpanded(false);
+                        updatePreferences({playerSize: null, playerDock: null});
+                    }}
+                />
             </div>
         </aside>
 
-        <PreviewPlayerDockHighlight area={resizePreview?.highlight ?? null} target={resizePreview?.target ?? null}/>
+        <PreviewPlayerDockHighlight
+            area={resizePreview?.highlight ?? null}
+            target={resizePreview?.target ?? null}
+            pull={resizePreview?.pull ?? null}
+        />
         </>
     );
 };

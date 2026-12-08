@@ -355,7 +355,7 @@ function NumberedResourceList<K extends EndpointKey>({
             {showPagination && (
                 <nav
                     aria-label={`${title} pagination`}
-                    className="flex flex-col items-center justify-between gap-3 sm:flex-row"
+                    className="flex flex-col items-center justify-between gap-3 @min-[30rem]/page:flex-row"
                 >
                     <p className="text-sm text-tertiary-600" aria-live="polite">
                         {resultSummary}
@@ -373,7 +373,7 @@ function NumberedResourceList<K extends EndpointKey>({
                             className="px-2 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <MdChevronLeft className="size-5"/>
-                            <span className="hidden sm:inline">Previous</span>
+                            <span className="hidden @min-[30rem]/page:inline">Previous</span>
                         </Button>
 
                         {pageTokens.map((token) => (
@@ -419,7 +419,7 @@ function NumberedResourceList<K extends EndpointKey>({
                             aria-label="Go to next page"
                             className="px-2 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            <span className="hidden sm:inline">Next</span>
+                            <span className="hidden @min-[30rem]/page:inline">Next</span>
                             <MdChevronRight className="size-5"/>
                         </Button>
                     </div>
@@ -837,7 +837,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
             className={cn("flex flex-col gap-4", className)}
             {...sectionProps}
         >
-            <header className="flex flex-col justify-between gap-2 lg:flex-row">
+            <header className="flex flex-col justify-between gap-2 @min-[47rem]/page:flex-row">
                 <h2
                     id={titleId}
                     className="truncate text-2xl font-semibold transition-all duration-300 ease-in-out"
@@ -846,7 +846,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
                 </h2>
 
                 {(renderControls || actions) && (
-                    <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end sm:gap-4">
+                    <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end @min-[30rem]/page:gap-4">
                         {renderControls && canGroup && <ResourceGroupingControl options={query.groupingOptions} value={query.grouping} onChange={query.setGrouping}/>}
                         {renderControls && canGroup && (effectiveShowLayoutSwitch || hasQueryControls) && <ControlsDivider/>}
                         {renderControls && effectiveShowLayoutSwitch && (

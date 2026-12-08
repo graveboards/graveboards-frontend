@@ -48,7 +48,13 @@ const RootLayout = ({
     <body className={`bg-white dark:bg-black text-black dark:text-white antialiased ${nunito.className}`}>
     <ThemeProvider>
         <TooltipProvider>
-            <Toaster position="bottom-center"/>
+            <Toaster
+                position="bottom-center"
+                containerStyle={{
+                    bottom: "calc(var(--player-dock-bottom, 0px) + 1rem)",
+                    right: "calc(var(--player-dock-right, 0px) + 1rem)",
+                }}
+            />
             <Suspense fallback={null}>
                 <AuthToast/>
             </Suspense>
@@ -58,11 +64,15 @@ const RootLayout = ({
                         <SidebarProvider>
                             <div className="flex">
                                 <Sidebar/>
-                                {/* The docked preview player reserves its space here; the sticky topbar and page tabs cancel it out. */}
-                                <div data-player-dock-space className="min-w-0 flex-1 pr-[var(--player-dock-right,0px)] pb-[var(--player-dock-bottom,0px)]">
+                                <div className="min-w-0 flex-1">
                                     <SearchProvider>
                                         <Topbar/>
-                                        {children}
+                                        {/* The docked preview player reserves its space here; sticky page tabs cancel the right padding.
+                                            Page-level breakpoints query this container, so a right dock narrows them too: 30rem stands in
+                                            for `sm` and 47rem for `lg`, the page's width at those viewports once the sidebar is beside it. */}
+                                        <div data-player-dock-space className="@container/page pr-[var(--player-dock-right,0px)] pb-[var(--player-dock-bottom,0px)]">
+                                            {children}
+                                        </div>
                                     </SearchProvider>
                                 </div>
                             </div>
