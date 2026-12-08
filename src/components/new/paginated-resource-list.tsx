@@ -837,7 +837,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
             className={cn("flex flex-col gap-4", className)}
             {...sectionProps}
         >
-            <header className="flex flex-col justify-between gap-2 @min-[47rem]/page:flex-row">
+            <header className="flex flex-col justify-between gap-2 lg:@min-[45rem]/page:flex-row">
                 <h2
                     id={titleId}
                     className="truncate text-2xl font-semibold transition-all duration-300 ease-in-out"

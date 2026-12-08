@@ -127,7 +127,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
             className={cn("flex flex-col gap-4", className)}
             {...props}
         >
-            <header className="flex flex-col justify-between gap-2 @min-[47rem]/page:flex-row">
+            <header className="flex flex-col justify-between gap-2 lg:@min-[45rem]/page:flex-row">
                 <h1 className="text-2xl font-semibold truncate transition-all duration-300 ease-in-out">
                     {title}
                 </h1>

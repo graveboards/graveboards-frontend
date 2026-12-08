@@ -15,6 +15,8 @@ const PAGE_RESERVE_X = 360;
 const PAGE_RESERVE_Y = 320;
 const PAGE_RESERVE_RATIO_X = 0.3;
 const PAGE_RESERVE_RATIO_Y = 0.35;
+/** The player's controls on one row, as the CSS caps count them (4.25rem). */
+const CONTROLS_HEIGHT = 68;
 /** Inward pull distance along a docked player's spanned edge before it detaches into a floating preview. */
 const UNDOCK_THRESHOLD = 36;
 const KEY_STEP = 20;
@@ -73,6 +75,8 @@ interface ResizeHandlesProps {
     asideRef: RefObject<HTMLElement | null>;
     viewportRef: RefObject<HTMLDivElement | null>;
     dock: PlayerDock | null;
+    /** The docks the window has room for; a fullscreen player only offers the edges that lead to one. */
+    dockRoom: Record<PlayerDock["edge"], boolean>;
     expanded: boolean;
     onPreview: (preview: ResizePreview | null) => void;
     /** A `null` size restores the default layout, a `null` dock undocks. */
@@ -103,13 +107,35 @@ const getPageBounds = (): Rect => {
 
 const fit = (value: number, min: number, max: number) => Math.round(Math.max(min, Math.min(value, max)));
 
+/** The page's share beside a right dock and above a bottom one. */
+const pageReserve = (page: Pick<Rect, "width" | "height">) => ({
+    x: Math.max(PAGE_RESERVE_X, page.width * PAGE_RESERVE_RATIO_X),
+    y: Math.max(PAGE_RESERVE_Y, page.height * PAGE_RESERVE_RATIO_Y),
+});
+
+/**
+ * Whether the window has room for a dock: the player's smallest size and the page's reserve both have to fit.
+ * Smaller windows, and anything below `sm`, only float or go fullscreen. The answer must not change with the layout
+ * it decides, so the controls count at their one-row height and the width includes the scrollbar, which a dock can
+ * bring in or take away.
+ */
+export const canDock = (edge: PlayerDock["edge"]): boolean => {
+    const page = getPageBounds();
+    const width = window.innerWidth - page.left;
+    const reserve = pageReserve({width, height: page.height});
+
+    return window.innerWidth >= 640 && (edge === "bottom"
+        ? page.height - CONTROLS_HEIGHT - reserve.y >= MIN_HEIGHT
+        : width - reserve.x >= MIN_WIDTH);
+};
+
 /**
  * Handles on the player's free edges. A floating player is anchored bottom right, so they grow it up and left, and
  * growing it past the page's edge docks it. A docked player gets a handle on its inner edge for its thickness, which
  * goes fullscreen when pushed past its largest size, and one on the edge it spans, which undocks it. A fullscreen
  * player keeps all three: pulling an edge inward docks it, pulling the corner makes it float.
  */
-const PreviewPlayerResizeHandles = ({asideRef, viewportRef, dock, expanded, onPreview, onCommit}: ResizeHandlesProps) => {
+const PreviewPlayerResizeHandles = ({asideRef, viewportRef, dock, dockRoom, expanded, onPreview, onCommit}: ResizeHandlesProps) => {
     const dragRef = useRef<Drag | null>(null);
     const onPreviewRef = useRef(onPreview);
 
@@ -153,24 +179,24 @@ const PreviewPlayerResizeHandles = ({asideRef, viewportRef, dock, expanded, onPr
 
         return {
             width: Math.max(MIN_WIDTH, page.width - MARGIN * 2),
-            height: Math.max(MIN_HEIGHT, page.height - MARGIN * 2 - chrome()),
+            height: Math.max(0, page.height - MARGIN * 2 - chrome()),
         };
     };
 
     const clampFree = ({width, height}: PlayerSize): PlayerSize => {
         const max = freeLimits();
 
-        return {width: fit(width, MIN_WIDTH, max.width), height: fit(height, MIN_HEIGHT, max.height)};
+        // The bars above the page are never covered: on a short window that outranks the canvas's smallest height.
+        return {width: fit(width, MIN_WIDTH, max.width), height: fit(height, Math.min(MIN_HEIGHT, max.height), max.height)};
     };
 
     const dockLimit = (edge: PlayerDock["edge"]): number => {
         const page = getPageBounds();
-        const reserveX = Math.max(PAGE_RESERVE_X, page.width * PAGE_RESERVE_RATIO_X);
-        const reserveY = Math.max(PAGE_RESERVE_Y, page.height * PAGE_RESERVE_RATIO_Y);
+        const reserve = pageReserve(page);
 
         return edge === "bottom"
-            ? Math.max(MIN_HEIGHT, page.height - chrome() - reserveY)
-            : Math.max(MIN_WIDTH, page.width - reserveX);
+            ? Math.max(MIN_HEIGHT, page.height - chrome() - reserve.y)
+            : Math.max(MIN_WIDTH, page.width - reserve.x);
     };
 
     const clampDock = (edge: PlayerDock["edge"], size: number): number => (
@@ -228,7 +254,10 @@ const PreviewPlayerResizeHandles = ({asideRef, viewportRef, dock, expanded, onPr
         // Only growing docks: the default layout can start out larger than this limit, and shrinking it must not dock.
         const tooWide = dx > 0 && drag.start.width + dx > max.width;
         const tooTall = dy > 0 && drag.start.height + dy > max.height;
-        const target = tooWide && tooTall ? "full" : tooTall ? "right" : tooWide ? "bottom" : null;
+        // A window without room for a dock just stops the player at the page's edge; fullscreen always fits.
+        const target = tooWide && tooTall
+            ? "full"
+            : tooTall && canDock("right") ? "right" : tooWide && canDock("bottom") ? "bottom" : null;
         const size = clampFree({width: drag.start.width + dx, height: drag.start.height + dy});
 
         if (target === "full") {
@@ -488,18 +517,22 @@ const PreviewPlayerResizeHandles = ({asideRef, viewportRef, dock, expanded, onPr
     if (expanded) {
         return (
             <>
-                <div
-                    aria-hidden="true"
-                    title="Drag inward to dock right, double-click to exit fullscreen"
-                    {...dragProps("width")}
-                    className={cn(handleStyles, "inset-y-0 left-0 w-1.5 cursor-ew-resize", verticalHighlight)}
-                />
-                <div
-                    aria-hidden="true"
-                    title="Drag inward to dock bottom, double-click to exit fullscreen"
-                    {...dragProps("height")}
-                    className={cn(handleStyles, "inset-x-0 top-0 h-1.5 cursor-ns-resize", horizontalHighlight)}
-                />
+                {dockRoom.right && (
+                    <div
+                        aria-hidden="true"
+                        title="Drag inward to dock right, double-click to exit fullscreen"
+                        {...dragProps("width")}
+                        className={cn(handleStyles, "inset-y-0 left-0 w-1.5 cursor-ew-resize", verticalHighlight)}
+                    />
+                )}
+                {dockRoom.bottom && (
+                    <div
+                        aria-hidden="true"
+                        title="Drag inward to dock bottom, double-click to exit fullscreen"
+                        {...dragProps("height")}
+                        className={cn(handleStyles, "inset-x-0 top-0 h-1.5 cursor-ns-resize", horizontalHighlight)}
+                    />
+                )}
                 <button
                     type="button"
                     aria-label="Exit fullscreen by dragging inward or pressing Delete."

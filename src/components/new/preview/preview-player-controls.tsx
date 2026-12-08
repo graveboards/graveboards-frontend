@@ -69,7 +69,7 @@ const PreviewPlayerControls = ({
                 </div>
             </div>
 
-            <div className="order-last w-full flex-none @min-[30rem]:order-none @min-[30rem]:min-w-0 @min-[30rem]:w-48 @min-[30rem]:flex-1">
+            <div className="min-w-0 flex-1">
                 <Slider.Root
                     min={0}
                     max={1}
