@@ -20,9 +20,12 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
     const canManage = canManageQueue(queue, user, isAdmin);
 
     return (
-        <div className="relative flex rounded-xl">
+        <div className="group/queue-card relative isolate flex rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
+            <Link href={`/queues/${queue.id}`}
+                  aria-label={`Open queue ${queue.name}`}
+                  className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"/>
             <div
-                className="relative z-10 px-8 py-6 flex-col gap-8 lg:flex-row w-full flex justify-between items-center rounded-xl bg-tertiary-50 dark:text-white dark:bg-tertiary-900 self-stretch">
+                className="pointer-events-none relative z-10 px-8 py-6 flex-col gap-8 lg:flex-row w-full flex justify-between items-center rounded-xl bg-tertiary-50 transition-colors duration-300 ease-in-out group-hover/queue-card:bg-tertiary-200 dark:text-white dark:bg-tertiary-900 dark:group-hover/queue-card:bg-tertiary-800 self-stretch">
                 <div className="flex w-full min-w-0 flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:gap-6">
                     <div className="hidden lg:block size-24 rounded-xl shrink-0 bg-cover bg-tertiary-800"
                          style={{backgroundImage: `url(${queue.user_profile?.avatar_url})`}}></div>
@@ -32,7 +35,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                             <div className="text-sm text-tertiary-600 dark:text-tertiary-400 line-clamp-1 text-ellipsis">Owned by <Link
                                 href={getUserProfilePath(queue.user_id)}
                                 target="_blank" rel="noopener noreferrer"
-                                className="font-semibold">{queue.user_profile?.username || queue.user_id}</Link>
+                                className="pointer-events-auto font-semibold">{queue.user_profile?.username || queue.user_id}</Link>
                                 {
                                     queue.manager_profiles?.length > 0 && (
                                         <>
@@ -42,7 +45,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                                                     <span key={index}>
                                                     <Link href={getUserProfilePath(manager.user_id)}
                                                        target="_blank" rel="noopener noreferrer"
-                                                       className="font-semibold">{manager.username}</Link>
+                                                       className="pointer-events-auto font-semibold">{manager.username}</Link>
                                                         {index < queue.manager_profiles?.length - 1 && ", "}
                                                 </span>
                                                 ))
@@ -60,7 +63,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                         <QueueStatus isOpen={queue.is_open}/>
 
                         {canManage && (
-                            <Link href={`/queues/${queue.id}/manage`}>
+                            <Link href={`/queues/${queue.id}/manage`} className="pointer-events-auto">
                                 <Button rounded="full" size="lg">
                                     <MdEdit className="size-6"/>
                                     <p className="lg:block hidden">Manage Queue</p>
@@ -71,7 +74,8 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                 </div>
             </div>
             <Link href={`/queues/${queue.id}`}
-                  className={`flex items-center justify-center bg-tertiary-100 hover:bg-tertiary-200 active:bg-tertiary-300 dark:bg-tertiary-800 dark:hover:bg-tertiary-700 dark:active:bg-tertiary-600 pl-8 -ml-8 hover:w-20 w-14 rounded-r-2xl transition-all duration-150 ease-in-out`}>
+                  aria-label={`Open ${queue.name}`}
+                  className={`relative z-0 flex items-center justify-center bg-tertiary-100 hover:bg-tertiary-200 active:bg-tertiary-300 group-hover/queue-card:bg-tertiary-200 group-hover/queue-card:w-20 dark:bg-tertiary-800 dark:hover:bg-tertiary-700 dark:active:bg-tertiary-600 dark:group-hover/queue-card:bg-tertiary-700 pl-8 -ml-8 w-14 rounded-r-2xl transition-all duration-150 ease-in-out focus-visible:outline-none`}>
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400 justify-self-end"/>
             </Link>
         </div>
