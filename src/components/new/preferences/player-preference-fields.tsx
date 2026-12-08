@@ -4,7 +4,7 @@ import {useId} from "react";
 import {MdAdjust, MdAdsClick, MdGesture, MdLibraryMusic, MdMoreHoriz, MdPlayArrow, MdRepeat} from "react-icons/md";
 import ModToggles from "@/components/new/mods/mod-toggles";
 import {ChoicePreference, PreferenceRow, SliderPreference, SwitchPreference} from "@/components/new/preferences/preference-controls";
-import {MAX_BACKGROUND_DIM, PLAYBACK_RATES, updatePreferences, usePreferences} from "@/lib/preferences";
+import {MAX_BACKGROUND_BLUR, MAX_BACKGROUND_DIM, PLAYBACK_RATES, updatePreferences, usePreferences} from "@/lib/preferences";
 import {useAuth} from "@/context/auth-context";
 
 const Heading = ({children}: {children: string}) => (
@@ -110,15 +110,11 @@ const PlayerPreferenceFields = ({showMods = false}: {showMods?: boolean}) => {
                 step={0.05}
                 onChange={(backgroundDim) => updatePreferences({backgroundDim})}
             />
-            <ChoicePreference
-                stacked
+            <SliderPreference
                 label="Blur"
                 value={preferences.backgroundBlur}
-                options={[
-                    {value: "off", label: "Off"},
-                    {value: "expanded", label: "When expanded"},
-                    {value: "always", label: "Always"},
-                ]}
+                max={MAX_BACKGROUND_BLUR}
+                step={0.05}
                 onChange={(backgroundBlur) => updatePreferences({backgroundBlur})}
             />
         </div>

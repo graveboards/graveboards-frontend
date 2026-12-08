@@ -32,6 +32,7 @@ import {useFullAudio} from "@/hooks/use-full-audio";
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
 const AUDIO_SYNC_TOLERANCE_MS = 120;
+const MAX_BACKGROUND_BLUR_PX = 24;
 
 type TimelineMode = "pending" | "audio" | "beatmap";
 
@@ -579,7 +580,7 @@ const PreviewPlayer = () => {
     const displayTitle = format.title(names);
     const displayArtist = format.artist(names);
     const size = isExpanded ? null : draggedSize ?? playerSize;
-    const blurCover = backgroundBlur === "always" || (backgroundBlur === "expanded" && isExpanded);
+    const blurRadiusPx = backgroundBlur * MAX_BACKGROUND_BLUR_PX;
     const selectedDifficulty = difficulties.find((difficulty) => (
         difficulty.beatmapId === selection.beatmapId
         && difficulty.snapshotNumber === selection.snapshotNumber
@@ -748,11 +749,14 @@ const PreviewPlayer = () => {
                         aria-hidden="true"
                         className={cn(
                             "absolute bg-cover bg-center",
-                            blurCover
-                                ? "-inset-8 scale-110 blur-lg"
+                            blurRadiusPx > 0
+                                ? "-inset-8 scale-110"
                                 : "inset-0",
                         )}
-                        style={{backgroundImage: `url(${selection.coverUrl})`}}
+                        style={{
+                            backgroundImage: `url(${selection.coverUrl})`,
+                            filter: blurRadiusPx > 0 ? `blur(${blurRadiusPx}px)` : undefined,
+                        }}
                     />
                 )}
 

@@ -4,6 +4,7 @@ import {useSyncExternalStore} from "react";
 
 export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
 export const MAX_BACKGROUND_DIM = 0.9;
+export const MAX_BACKGROUND_BLUR = 1;
 
 export interface PlayerSize {
     width: number;
@@ -28,7 +29,7 @@ export interface Preferences {
     hidden: boolean;
     difficultyMod: "none" | "easy" | "hardRock";
     backgroundDim: number;
-    backgroundBlur: "off" | "expanded" | "always";
+    backgroundBlur: number;
     /** Docked player size chosen by the user; `null` keeps the default 4:3 layout. */
     playerSize: PlayerSize | null;
 }
@@ -49,7 +50,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     hidden: false,
     difficultyMod: "none",
     backgroundDim: 0,
-    backgroundBlur: "expanded",
+    backgroundBlur: 0,
     playerSize: null,
 };
 
@@ -75,7 +76,7 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
     hidden: isBoolean,
     difficultyMod: oneOf("none", "easy", "hardRock"),
     backgroundDim: (value) => typeof value === "number" && value >= 0 && value <= MAX_BACKGROUND_DIM,
-    backgroundBlur: oneOf("off", "expanded", "always"),
+    backgroundBlur: (value) => typeof value === "number" && value >= 0 && value <= MAX_BACKGROUND_BLUR,
     playerSize: (value) => value === null || (
         typeof value === "object"
         && isPositive((value as PlayerSize).width)
