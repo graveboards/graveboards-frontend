@@ -22,6 +22,7 @@ import {
     MarkdownEditorToolbar,
     type MarkdownEditorAction,
 } from "@/components/new/queues/settings/markdown-editor-toolbar";
+import {QueueRulesSettings} from "@/components/new/rules/editors/queue-rules-settings";
 
 const AUTOSAVE_DELAY_MS = 1000;
 const preserveText = (value: string) => value;
@@ -36,7 +37,7 @@ export const QueueSettingsContent = ({queue}: QueueSettingsContentProps) => (
         <header className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold">Queue settings</h1>
             <p className="text-sm text-tertiary-600 dark:text-tertiary-400">
-                Most changes are saved automatically. Description changes must be saved manually.
+                Most changes are saved automatically. Description and rule changes must be saved manually.
             </p>
         </header>
 
@@ -55,6 +56,8 @@ export const QueueSettingsContent = ({queue}: QueueSettingsContentProps) => (
             <QueueVisibilitySetting queue={queue}/>
             <QueueAvailabilitySetting queue={queue}/>
         </SettingsSection>
+
+        <QueueRulesSettings queueId={queue.id}/>
     </div>
 );
 

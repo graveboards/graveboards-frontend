@@ -1,28 +1,31 @@
 import type {BeatmapsetSnapshot} from "@/types/beatmapset";
 
-export type RuleType =
-    | "rate_limit"
-    | "cooldown"
-    | "blacklist"
-    | "beatmap_star_rating"
-    | "beatmap_ar_range"
-    | "beatmap_od_range"
-    | "beatmap_hp_range"
-    | "beatmap_cs_range"
-    | "beatmap_drain_range"
-    | "beatmap_bpm"
-    | "beatmap_duration"
-    | "beatmap_length"
-    | "beatmap_mode"
-    | "beatmap_genre"
-    | "beatmap_language"
-    | "beatmap_difficulty_count"
-    | "beatmap_storyboard"
-    | "beatmap_video"
-    | "beatmap_tags"
-    | "never_ranked"
-    | "unique_artist_title"
-    | "composite";
+export const RULE_TYPES = [
+    "rate_limit",
+    "cooldown",
+    "blacklist",
+    "beatmap_star_rating",
+    "beatmap_ar_range",
+    "beatmap_od_range",
+    "beatmap_hp_range",
+    "beatmap_cs_range",
+    "beatmap_drain_range",
+    "beatmap_bpm",
+    "beatmap_duration",
+    "beatmap_length",
+    "beatmap_mode",
+    "beatmap_genre",
+    "beatmap_language",
+    "beatmap_difficulty_count",
+    "beatmap_storyboard",
+    "beatmap_video",
+    "beatmap_tags",
+    "never_ranked",
+    "unique_artist_title",
+    "composite",
+] as const;
+
+export type RuleType = typeof RULE_TYPES[number];
 
 export type RuleConfig = Record<string, unknown>;
 
