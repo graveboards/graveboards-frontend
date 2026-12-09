@@ -7,7 +7,7 @@ import {MdCheck, MdClose, MdErrorOutline, MdMoreHoriz, MdOutlineChecklist} from 
 import type {Queue} from "@/types/queue";
 import type {QueueRule, RequestCheckQueueResult, RequestCheckRuleResult} from "@/types/rule";
 import {cn} from "@/lib/utils";
-import {cleanBlockDetail, describeRule} from "@/lib/queue-rules";
+import {cleanBlockDetail, describeRule, LEADERBOARD_QUEUE_ID} from "@/lib/queue-rules";
 import {getUserProfilePath} from "@/utils/beatmap-utils";
 import {CompactQueueDescription} from "@/components/new/queues/description/queue-description-markdown";
 
@@ -46,16 +46,24 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
     const isBlocked = Boolean(!isChecking && checkResult && !checkResult.eligible);
     const isPassing = Boolean(!isChecking && checkResult && checkResult.eligible);
     const queueReason = isBlocked && checkResult?.reason ? cleanBlockDetail(checkResult.reason) : null;
+    // The leaderboard queue is not a modding queue, so it stays red as a warning whatever the verdict.
+    const isLeaderboardQueue = queue.id === LEADERBOARD_QUEUE_ID;
+    const hasRules = rules.length > 0 || orphanVerdicts.length > 0;
 
     return (
         <article
             className={cn(
-                "flex flex-col overflow-hidden rounded-xl border bg-tertiary-50 transition-colors dark:bg-tertiary-950",
-                isBlocked
-                    ? "border-red-500/45 bg-red-500/[0.03] dark:border-red-500/40"
-                    : isPassing
-                        ? "border-green-500/35"
-                        : "border-tertiary-300 dark:border-tertiary-700",
+                "flex flex-col overflow-hidden rounded-xl border transition-colors",
+                isLeaderboardQueue
+                    ? "border-red-500/60 bg-red-500/10 dark:border-red-500/50 dark:bg-red-500/10"
+                    : cn(
+                        "bg-tertiary-50 dark:bg-tertiary-950",
+                        isBlocked
+                            ? "border-red-500/45 bg-red-500/[0.03] dark:border-red-500/40"
+                            : isPassing
+                                ? "border-green-500/35"
+                                : "border-tertiary-300 dark:border-tertiary-700",
+                    ),
             )}
         >
             <div className="flex items-start gap-3 p-3">
@@ -96,7 +104,13 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                         </Link>
                     </div>
                     {queue.description?.trim() && (
-                        <CompactQueueDescription description={queue.description} className="mt-1 line-clamp-1 text-xs"/>
+                        <CompactQueueDescription
+                            description={queue.description}
+                            className={cn(
+                                "mt-1 text-xs",
+                                isLeaderboardQueue ? "line-clamp-none text-red-800 dark:text-red-200" : "line-clamp-1",
+                            )}
+                        />
                     )}
                 </div>
 
@@ -151,16 +165,11 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                 </div>
             )}
 
-            <div className="border-t border-tertiary-200 px-3 py-2.5 dark:border-tertiary-800">
-                {rules.length === 0 && orphanVerdicts.length === 0 ? (
-                    <p className="text-xs text-tertiary-600 dark:text-tertiary-400">
-                        {rulesLoading
-                            ? "Loading queue rules..."
-                            : rulesError
-                                ? "Couldn't load queue rule descriptions."
-                                : "No requirements set for this queue."}
-                    </p>
-                ) : (
+            {hasRules && (
+                <div className={cn(
+                    "border-t px-3 py-2.5",
+                    isLeaderboardQueue ? "border-red-500/25" : "border-tertiary-200 dark:border-tertiary-800",
+                )}>
                     <div className="flex flex-col gap-1.5">
                         {rulesError && orphanVerdicts.length > 0 && (
                             <p className="text-[11px] text-tertiary-500">
@@ -260,8 +269,8 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                             })}
                         </ul>
                     </div>
-                )}
-            </div>
+                </div>
+            )}
         </article>
     );
 };

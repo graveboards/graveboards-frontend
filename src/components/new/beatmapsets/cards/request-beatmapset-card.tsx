@@ -1,6 +1,6 @@
 "use client";
 
-import {type FC, useEffect, useRef, useState} from "react";
+import {type FC, useState} from "react";
 import Link from "next/link";
 import {FaCircleNotch} from "react-icons/fa6";
 import {
@@ -14,14 +14,11 @@ import {
     MdRefresh,
 } from "react-icons/md";
 import type {BeatmapsetPreview} from "@/types/rule";
-import type {BeatmapsetSnapshot} from "@/types/beatmapset";
-import {API_URL} from "@/lib/constants";
 import {cn} from "@/lib/utils";
 import {formatTime} from "@/utils/time-utils";
 import {getBeatmapsetStatusDate} from "@/utils/beatmapset-utils";
 import {getBeatmapsetPath, getUserProfilePath} from "@/utils/beatmap-utils";
-import {createBeatmapPreviewSelection, getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
-import {useBeatmapPreview} from "@/context/preview-context";
+import {getDefaultBeatmapPreview} from "@/lib/beatmap-preview-selection";
 import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import {Button} from "@/components/ui/button";
 import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
@@ -31,13 +28,11 @@ import {GridBeatmapsetCardDetails} from "@/components/new/beatmapsets/cards/grid
 export type BeatmapPreviewStatus = "idle" | "invalid" | "loading" | "ready" | "not_found" | "error";
 
 interface RequestBeatmapsetCardProps {
-    open?: boolean;
     status: BeatmapPreviewStatus;
     beatmapsetId: number;
     beatmapset?: BeatmapsetPreview;
     beatmapsetBlocked?: boolean;
     errorMessage?: string | null;
-    onPreview?: () => void;
     onRetry: () => void;
 }
 
@@ -45,104 +40,17 @@ const numberFormat = new Intl.NumberFormat("en", {
     notation: "compact",
 });
 
-const ARCHIVED_PREVIEW_QUERY = new URLSearchParams({
-    "include[snapshot_number]": "true",
-    "include[beatmap_snapshots][beatmap_id]": "true",
-    "include[beatmap_snapshots][beatmapset_id]": "true",
-    "include[beatmap_snapshots][snapshot_number]": "true",
-    "include[beatmap_snapshots][mode]": "true",
-    "include[beatmap_snapshots][version]": "true",
-    "include[beatmap_snapshots][difficulty_rating]": "true",
-    "include[beatmap_snapshots][total_length]": "true",
-}).toString();
-
 /** Request-dialog beatmapset preview card styled after GridBeatmapsetCard. */
 const RequestBeatmapsetCard: FC<RequestBeatmapsetCardProps> = ({
-    open = true,
     status,
     beatmapsetId,
     beatmapset,
     beatmapsetBlocked = false,
     errorMessage,
-    onPreview,
     onRetry,
 }) => {
     const [isHovered, setHover] = useState(false);
-    const [resolvingPreview, setResolvingPreview] = useState(false);
-    const previewAbortRef = useRef<AbortController | null>(null);
-    const {selectBeatmap} = useBeatmapPreview();
     const format = useMetadataFormat();
-    const activeBeatmapsetId = beatmapset?.beatmapset_id;
-
-    useEffect(() => {
-        if (!open) {
-            previewAbortRef.current?.abort();
-            previewAbortRef.current = null;
-            setResolvingPreview(false);
-        }
-
-        return () => {
-            previewAbortRef.current?.abort();
-            previewAbortRef.current = null;
-            setResolvingPreview(false);
-        };
-    }, [activeBeatmapsetId, open]);
-
-    const handlePreview = async () => {
-        if (!open || !beatmapset || resolvingPreview) return;
-        const fallbackBeatmap = getDefaultBeatmapPreview(beatmapset);
-        if (!fallbackBeatmap) return;
-
-        let targetBeatmapset: BeatmapsetSnapshot = beatmapset;
-        let targetBeatmap = fallbackBeatmap;
-
-        if (beatmapset.is_archived && (beatmapset.snapshot_number ?? 0) <= 0) {
-            previewAbortRef.current?.abort();
-            const controller = new AbortController();
-            previewAbortRef.current = controller;
-            setResolvingPreview(true);
-            try {
-                const response = await fetch(
-                    `${API_URL}/beatmapsets/${beatmapset.beatmapset_id}/snapshots/latest?${ARCHIVED_PREVIEW_QUERY}`,
-                    {signal: controller.signal},
-                );
-                if (controller.signal.aborted) return;
-                if (response.ok) {
-                    const archived = await response.json() as Partial<BeatmapsetSnapshot>;
-                    if (controller.signal.aborted) return;
-                    if (
-                        typeof archived.snapshot_number === "number"
-                        && archived.snapshot_number > 0
-                        && Array.isArray(archived.beatmap_snapshots)
-                        && archived.beatmap_snapshots.length > 0
-                    ) {
-                        const merged: BeatmapsetSnapshot = {
-                            ...beatmapset,
-                            snapshot_number: archived.snapshot_number,
-                            beatmap_snapshots: archived.beatmap_snapshots,
-                        };
-                        const resolvedDefault = getDefaultBeatmapPreview(merged);
-                        if (resolvedDefault) {
-                            targetBeatmapset = merged;
-                            targetBeatmap = resolvedDefault;
-                        }
-                    }
-                }
-            } catch {
-                if (controller.signal.aborted) return;
-                // Fall back to the ephemeral audio-only preview when the snapshot fetch fails.
-            } finally {
-                if (previewAbortRef.current === controller) {
-                    previewAbortRef.current = null;
-                    setResolvingPreview(false);
-                }
-            }
-            if (controller.signal.aborted) return;
-        }
-
-        selectBeatmap(createBeatmapPreviewSelection(targetBeatmap, targetBeatmapset));
-        onPreview?.();
-    };
 
     if (status === "ready" && beatmapset) {
         const hover = isHovered && beatmapset.beatmap_snapshots.length > 1;
@@ -182,18 +90,6 @@ const RequestBeatmapsetCard: FC<RequestBeatmapsetCardProps> = ({
                                 <BeatmapStatusBadge status={beatmapset.status} size="md"/>
                             ) : <span/>}
                             <div className="flex items-center gap-1.5">
-                                <Button
-                                    type="button"
-                                    onClick={() => void handlePreview()}
-                                    disabled={!previewBeatmap || resolvingPreview}
-                                    aria-label={`Preview ${format.title(beatmapset)}`}
-                                    className="pointer-events-auto box-border h-6.5 gap-1 px-1.5 text-sm font-semibold"
-                                >
-                                    {resolvingPreview
-                                        ? <FaCircleNotch className="size-3.5 shrink-0 animate-spin" aria-hidden="true"/>
-                                        : <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>}
-                                    PREVIEW
-                                </Button>
                                 <div className="box-border overflow-hidden rounded-lg bg-black/80 p-1.5 text-sm leading-none text-white">
                                     {formatTime(previewBeatmap?.total_length ?? 0)}
                                 </div>
@@ -370,10 +266,8 @@ const RequestBeatmapsetCard: FC<RequestBeatmapsetCardProps> = ({
                                 <MdOpenInNew className="size-3.5" aria-hidden="true"/>
                             </Link>
                         ) : (
-                            <div className="flex items-center gap-1.5" aria-hidden="true">
-                                <span className={cn("h-6.5 w-20 rounded-lg bg-tertiary-300/70 dark:bg-tertiary-700/80", isLoading && "animate-pulse")}/>
-                                <span className={cn("h-6.5 w-11 rounded-lg bg-tertiary-300/70 dark:bg-tertiary-700/80", isLoading && "animate-pulse")}/>
-                            </div>
+                            // Stands in for the length pill, the only thing the loaded card shows here.
+                            <span className={cn("h-6.5 w-11 rounded-lg bg-tertiary-300/70 dark:bg-tertiary-700/80", isLoading && "animate-pulse")} aria-hidden="true"/>
                         )}
                     </div>
                 </div>

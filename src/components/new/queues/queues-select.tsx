@@ -96,7 +96,8 @@ const QueuesSelect: FC<SelectQueuesProps> = ({
         <div ref={setContainer} className="flex min-w-0 flex-col gap-2">
             <PaginatedSelect multiple value={selectedValues} onValueChange={handleSelect}
                 hasMore={!isReachingEnd} isLoading={isLoading} isLoadingMore={isValidating}
-                isEmpty={!availableQueues.size} hasError={Boolean(error)}
+                isEmpty={!availableQueues.size} emptyMessage="No queues are open for requests right now."
+                hasError={Boolean(error)}
                 onLoadMore={() => void setSize(size => size + 1)} onRetry={() => void mutate()}
                 contentProps={{container, collisionPadding: 12, className: "max-h-[min(19.25rem,var(--radix-dropdown-menu-content-available-height))]"}}
                 trigger={<SelectTrigger ref={triggerRef} aria-label="Select queues" className="w-full text-base"

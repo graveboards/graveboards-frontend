@@ -13,13 +13,15 @@ type PaginatedSelectProps = (SingleSelectProps | MultipleSelectProps) & {
     isLoading: boolean;
     isLoadingMore: boolean;
     isEmpty: boolean;
+    /** Shown in the open list when there is nothing to pick. */
+    emptyMessage?: ReactNode;
     hasError: boolean;
     onLoadMore: () => void;
     onRetry: () => void;
 };
 
 export function PaginatedSelect({
-    trigger, children, contentProps, hasMore, isLoading, isLoadingMore, isEmpty, hasError,
+    trigger, children, contentProps, hasMore, isLoading, isLoadingMore, isEmpty, emptyMessage = "No options available.", hasError,
     onLoadMore, onRetry, ...selectProps
 }: PaginatedSelectProps) {
     return (
@@ -28,7 +30,7 @@ export function PaginatedSelect({
             <SelectContent {...contentProps}>
                 {children}
                 {isLoading && <SelectLabel>Loading…</SelectLabel>}
-                {!isLoading && !hasError && isEmpty && <SelectLabel>No options available.</SelectLabel>}
+                {!isLoading && !hasError && isEmpty && <SelectLabel>{emptyMessage}</SelectLabel>}
                 {hasError ? (
                     <>
                         <SelectSeparator/>
