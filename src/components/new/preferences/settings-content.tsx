@@ -32,7 +32,7 @@ const Section = ({title, description, children}: {title: string; description?: s
     const id = useId();
 
     return (
-        <section aria-labelledby={id} className="rounded-xl bg-tertiary-50 p-4 sm:p-5 dark:bg-tertiary-900">
+        <section aria-labelledby={id} className="rounded-xl bg-tertiary-50 p-4 @min-[30rem]/page:p-5 dark:bg-tertiary-900">
             <h2 id={id} className="text-lg font-bold">{title}</h2>
             {description && <p className="text-sm text-tertiary-600 dark:text-tertiary-400">{description}</p>}
             <div className="mt-2">{children}</div>
@@ -65,7 +65,7 @@ const AccountSection = () => {
                             <MdOpenInNew className="size-4" aria-hidden="true"/>
                         </Link>
                     </div>
-                    <Button variant="tertiary-fill" rounded="lg" className="w-full sm:w-auto" onClick={logout}>
+                    <Button variant="tertiary-fill" rounded="lg" className="w-full @min-[30rem]/page:w-auto" onClick={logout}>
                         <MdLogout className="size-4"/>
                         Log Out
                     </Button>
@@ -167,13 +167,22 @@ const SettingsContent = () => {
                 <MetadataExample/>
             </Section>
 
-            <Section title="Preview player" description="On wider screens, drag the player's top or left edge to resize it.">
+            <Section title="Preview player" description="On wider screens, drag the top or left edge to resize the player freely. Drag past the page container edge to dock it (top for a right column, left for a bottom strip, or both for fullscreen).">
                 <SliderPreference label="Volume" value={volume} max={1} step={0.01} onChange={setVolume}/>
                 <PlayerPreferenceFields showMods/>
-                {preferences.playerSize && (
-                    <Button variant="tertiary-fill" rounded="lg" className="mt-3" onClick={() => updatePreferences({playerSize: null})}>
-                        Reset player size
-                    </Button>
+                {(preferences.playerSize || preferences.playerDock) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <Button variant="tertiary-fill" rounded="lg" onClick={() => updatePreferences({playerSize: null, playerDock: null})}>
+                            Reset player layout
+                        </Button>
+                        <span className="text-xs text-tertiary-600 dark:text-tertiary-400">
+                            {preferences.playerDock
+                                ? `Docked ${preferences.playerDock.edge} · ${preferences.playerDock.size}px`
+                                : preferences.playerSize
+                                    ? `Custom size · ${preferences.playerSize.width}×${preferences.playerSize.height}`
+                                    : null}
+                        </span>
+                    </div>
                 )}
             </Section>
 
