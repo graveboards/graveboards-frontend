@@ -153,7 +153,7 @@ export const PageTabs: FC<PageTabsProps> = ({
             ref={navRef}
             data-page-tabs
             className={cn(
-                "sticky top-[var(--topbar-height,5.5rem)] z-20 flex flex-1 items-center justify-center border-b sm:top-[var(--topbar-height,7rem)]",
+                "sticky top-[var(--topbar-height,5.5rem)] z-20 -mr-[var(--player-dock-right,0px)] flex flex-1 items-center justify-center border-b sm:top-[var(--topbar-height,7rem)]",
                 "border-tertiary-200 bg-white backdrop-blur-sm",
                 "dark:border-tertiary-800 dark:bg-transparent dark:backdrop-brightness-[0.1]",
                 className,

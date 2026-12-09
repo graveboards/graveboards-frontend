@@ -2,12 +2,26 @@
 
 import {useSyncExternalStore} from "react";
 
-export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
+export const MIN_PLAYBACK_RATE = 0.5;
+export const MAX_PLAYBACK_RATE = 2;
+export const PLAYBACK_RATE_STEP = 0.05;
+export const HT_PLAYBACK_RATE = 0.75;
+export const DT_PLAYBACK_RATE = 1.5;
 export const MAX_BACKGROUND_DIM = 0.9;
+export const MAX_BACKGROUND_BLUR = 1;
+
+export const normalizePlaybackRate = (rate: number) => Math.round(rate * 100) / 100;
+export const formatPlaybackRate = (rate: number) => `${normalizePlaybackRate(rate)}×`;
 
 export interface PlayerSize {
     width: number;
     height: number;
+}
+
+/** `size` is the docked player's thickness: its canvas height along the bottom edge, its width down the right one. */
+export interface PlayerDock {
+    edge: "bottom" | "right";
+    size: number;
 }
 
 export interface Preferences {
@@ -16,7 +30,11 @@ export interface Preferences {
     listLayout: "page" | "grid" | "list";
     autoStart: boolean;
     loopPreview: boolean;
-    playbackRate: (typeof PLAYBACK_RATES)[number];
+    /** Fetch the full song audio instead of only the short preview clip. Signed-in users only. */
+    fullAudio: boolean;
+    /** Whether to play the clip and sync once full audio is ready, or wait until full audio loads. */
+    fullAudioMode: "sync" | "wait";
+    playbackRate: number;
     autoplayCursor: boolean;
     cursorTrail: boolean;
     followPoints: boolean;
@@ -24,9 +42,11 @@ export interface Preferences {
     hidden: boolean;
     difficultyMod: "none" | "easy" | "hardRock";
     backgroundDim: number;
-    backgroundBlur: "off" | "expanded" | "always";
+    backgroundBlur: number;
     /** Docked player size chosen by the user; `null` keeps the default 4:3 layout. */
     playerSize: PlayerSize | null;
+    /** Edge the player is docked to; the free size above is kept while it is docked. */
+    playerDock: PlayerDock | null;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -35,6 +55,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
     listLayout: "page",
     autoStart: true,
     loopPreview: false,
+    fullAudio: true,
+    fullAudioMode: "sync",
     playbackRate: 1,
     autoplayCursor: false,
     cursorTrail: true,
@@ -43,8 +65,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
     hidden: false,
     difficultyMod: "none",
     backgroundDim: 0,
-    backgroundBlur: "expanded",
+    backgroundBlur: 0,
     playerSize: null,
+    playerDock: null,
 };
 
 const STORAGE_KEY = "graveboards-preferences";
@@ -59,7 +82,14 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
     listLayout: oneOf("page", "grid", "list"),
     autoStart: isBoolean,
     loopPreview: isBoolean,
-    playbackRate: oneOf(...PLAYBACK_RATES),
+    fullAudio: isBoolean,
+    fullAudioMode: oneOf("sync", "wait"),
+    playbackRate: (value) => (
+        typeof value === "number"
+        && Number.isFinite(value)
+        && value >= MIN_PLAYBACK_RATE
+        && value <= MAX_PLAYBACK_RATE
+    ),
     autoplayCursor: isBoolean,
     cursorTrail: isBoolean,
     followPoints: isBoolean,
@@ -67,11 +97,16 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
     hidden: isBoolean,
     difficultyMod: oneOf("none", "easy", "hardRock"),
     backgroundDim: (value) => typeof value === "number" && value >= 0 && value <= MAX_BACKGROUND_DIM,
-    backgroundBlur: oneOf("off", "expanded", "always"),
+    backgroundBlur: (value) => typeof value === "number" && value >= 0 && value <= MAX_BACKGROUND_BLUR,
     playerSize: (value) => value === null || (
         typeof value === "object"
         && isPositive((value as PlayerSize).width)
         && isPositive((value as PlayerSize).height)
+    ),
+    playerDock: (value) => value === null || (
+        typeof value === "object"
+        && oneOf("bottom", "right")((value as PlayerDock).edge)
+        && isPositive((value as PlayerDock).size)
     ),
 };
 

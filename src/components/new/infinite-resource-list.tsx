@@ -165,13 +165,13 @@ export function InfiniteResourceList<K extends EndpointKey>({
             className={cn("flex flex-col gap-4", className)}
             {...props}
         >
-            <header className="flex flex-col lg:flex-row justify-between gap-2">
+            <header className="flex flex-col justify-between gap-2 lg:@min-[45rem]/page:flex-row">
                 <h1 className="text-2xl font-semibold truncate transition-all duration-300 ease-in-out">
                     {title}
                 </h1>
 
                 {(showControls || actions) && (
-                    <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end sm:gap-4">
+                    <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end @min-[30rem]/page:gap-4">
                         {showControls && canGroup && <ResourceGroupingControl options={query.groupingOptions} value={query.grouping} onChange={query.setGrouping}/>}
                         {showControls && canGroup && (showLayoutSwitch || showSearch || showFilters || showSorting) && <ControlsDivider/>}
                         {showControls && showLayoutSwitch && <LayoutSwitch layout={view} setLayout={setLayout} layouts={layouts}/>}
@@ -250,7 +250,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
 
 export const ControlsDivider = () => {
     return (
-        <div className="hidden h-6 w-px bg-tertiary-200 dark:bg-tertiary-700 sm:block"/>
+        <div className="hidden h-6 w-px bg-tertiary-200 dark:bg-tertiary-700 @min-[30rem]/page:block"/>
     );
 }
 
@@ -269,7 +269,7 @@ export const LayoutSwitch = <V extends ListView = Layout>({layout, setLayout, la
 
     return (
         <>
-            <div className="block sm:hidden">
+            <div className="block @min-[30rem]/page:hidden">
                 <LayoutSwitchButton
                     onClick={() => setLayout(nextLayout)}
                     isActive={true}
@@ -288,7 +288,7 @@ export const LayoutSwitch = <V extends ListView = Layout>({layout, setLayout, la
                     })}
                 </LayoutSwitchButton>
             </div>
-            <div className="hidden sm:flex gap-2">
+            <div className="hidden gap-2 @min-[30rem]/page:flex">
                 {layouts.map((option) => {
                     const {label, Icon} = layoutOptions[option];
 
@@ -397,7 +397,7 @@ export const Search = ({search, setSearch}: {
                 aria-label="Search resources"
                 className={cn(
                     "bg-transparent outline-hidden ring-none transition-all duration-300 ease-in-out",
-                    open ? "opacity-100 max-[400px]:w-24 max-w-32 sm:max-w-40" : "opacity-0 max-w-0"
+                    open ? "opacity-100 @max-[25rem]/page:w-24 max-w-32 @min-[30rem]/page:max-w-40" : "opacity-0 max-w-0"
                 )}
                 type="text"
                 value={value}

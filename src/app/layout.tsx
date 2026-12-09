@@ -39,7 +39,7 @@ const RootLayout = ({
     <html
         lang="en"
         data-scroll-behavior="smooth"
-        className="scroll-smooth scroll-pt-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] motion-reduce:scroll-auto"
+        className="scroll-smooth scroll-pt-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] scroll-pb-[var(--player-dock-bottom,0px)] motion-reduce:scroll-auto"
         suppressHydrationWarning
     >
     <head>
@@ -48,7 +48,13 @@ const RootLayout = ({
     <body className={`bg-white dark:bg-black text-black dark:text-white antialiased ${nunito.className}`}>
     <ThemeProvider>
         <TooltipProvider>
-            <Toaster position="bottom-center"/>
+            <Toaster
+                position="bottom-center"
+                containerStyle={{
+                    bottom: "calc(var(--player-dock-bottom, 0px) + 1rem)",
+                    right: "calc(var(--player-dock-right, 0px) + 1rem)",
+                }}
+            />
             <Suspense fallback={null}>
                 <AuthToast/>
             </Suspense>
@@ -61,7 +67,16 @@ const RootLayout = ({
                                 <div className="min-w-0 flex-1">
                                     <SearchProvider>
                                         <Topbar/>
-                                        {children}
+                                        {/* The docked preview player reserves its space here; sticky page tabs cancel the right padding.
+                                            Page-level breakpoints query the container inside, so a right dock narrows them too: 30rem
+                                            stands in for `sm`, the page's width at that viewport once the sidebar is beside it, and 45rem
+                                            joins `lg`, just under the page's width where `lg` starts. The container is its own element because Firefox only re-evaluates the queries when
+                                            the container's outer size changes, not its padding. */}
+                                        <div data-player-dock-space className="pr-[var(--player-dock-right,0px)] pb-[var(--player-dock-bottom,0px)]">
+                                            <div className="@container/page">
+                                                {children}
+                                            </div>
+                                        </div>
                                     </SearchProvider>
                                 </div>
                             </div>
