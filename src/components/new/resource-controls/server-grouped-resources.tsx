@@ -48,7 +48,7 @@ function GroupedResources<K extends EndpointKey>(props: Props<K>) {
 
     return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading}>
         {error && <GroupError onRetry={() => void mutate()}/>}
-        {isLoading && <p role="status" className="text-sm text-tertiary-500">Loading groups…</p>}
+        {isLoading && <GroupsSkeleton className={props.className} loader={props.loader}/>}
         {data && <>
             {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}>
                 <GroupItems {...props} context={context} group={group}/>
@@ -80,6 +80,27 @@ function GroupItems<K extends EndpointKey>({endpoint, params, context, group, cl
         </div>
         {pageCount > 1 && <GroupPagination label={group.label} page={page} pageCount={pageCount}
             disabled={isLoading || isValidating} onChange={setPage}/>}
+    </div>;
+}
+
+const SKELETON_GROUPS = 2;
+const SKELETON_ITEMS_PER_GROUP = 3;
+
+function GroupsSkeleton({className, loader}: {className: string; loader: ReactNode}) {
+    // Mirrors ResourceGroup's header so the real groups replace it without shifting the page.
+    return <div role="status" aria-label="Loading groups" className="flex min-w-0 flex-col gap-4">
+        {Array.from({length: SKELETON_GROUPS}, (_, group) => <section key={group} className="flex min-w-0 flex-col gap-4">
+            <div className="flex items-center justify-between gap-2 p-2.5 animate-pulse" aria-hidden="true">
+                <span className="flex h-8 min-w-0 items-center gap-2">
+                    <span className="h-7 w-40 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+                    <span className="h-4 w-8 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+                </span>
+                <span className="size-5 shrink-0 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
+            </div>
+            <div className={className} aria-hidden="true">
+                {Array.from({length: SKELETON_ITEMS_PER_GROUP}, (_, item) => <Fragment key={item}>{loader}</Fragment>)}
+            </div>
+        </section>)}
     </div>;
 }
 
