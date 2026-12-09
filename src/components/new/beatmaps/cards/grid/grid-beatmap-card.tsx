@@ -35,7 +35,7 @@ const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
     const formattedDate = format.date(statusDate.value);
 
     return (
-        <div
+        <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)} (${beatmap.version})`}
             className="relative flex min-w-0 p-px rounded-xl"
             style={{backgroundColor: ColorUtils.forStarRating(beatmap.difficulty_rating)}}
         >
@@ -65,9 +65,10 @@ const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
                                     onClick={() => selectBeatmap(
                                         createBeatmapPreviewSelection(beatmap, beatmapset)
                                     )}
+                                    aria-label={`Preview ${beatmap.version}`}
                                     className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border"
                                 >
-                                    <MdPlayArrow className="size-4 shrink-0"/>
+                                    <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
                                     PREVIEW
                                 </Button>
                                 <div
@@ -129,7 +130,7 @@ const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
                     </div>
                 </div>
             </div>
-        </div>
+        </article>
     );
 };
 

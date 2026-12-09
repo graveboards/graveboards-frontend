@@ -1,6 +1,6 @@
 "use client";
 
-import React, {forwardRef, useCallback, useState} from "react";
+import React, {forwardRef, useCallback, useId, useState} from "react";
 import {createPortal} from "react-dom";
 import Dialog from "@/components/shared/dialog";
 import QueuesSelect from "@/components/new/queues/queues-select";
@@ -62,6 +62,7 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
         const [comment, setComment] = useState<string>("");
         const [rulesAccepted, setRulesAccepted] = useState(false);
         const [isSubmitting, setIsSubmitting] = useState(false);
+        const fieldId = useId();
         const revalidateRequests = useRevalidateRequests();
         const {user, isAuthenticated} = useAuth();
 
@@ -134,10 +135,12 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                 <Dialog title={"Request a Map"} ref={ref} onClose={onClose}>
                     <form className="flex flex-col gap-3 mt-2" onSubmit={handleSubmit}>
                         <div className="flex flex-col gap-1">
-                            <span className="font-semibold dark:text-white">
-                                Beatmapset Link<span className="text-red-500">*</span>
-                            </span>
+                            <label htmlFor={`${fieldId}-link`} className="font-semibold dark:text-white">
+                                Beatmapset Link<span className="text-red-500" aria-hidden="true">*</span>
+                            </label>
                             <input
+                                id={`${fieldId}-link`}
+                                required
                                 className=
                                     "w-full sm:w-auto placeholder-tertiary-500 dark:placeholder-tertiary-400 whitespace-nowrap p-2 rounded-lg dark:bg-tertiary-900 outline-hidden border flex items-center justify-between gap-1 transition-colors duration-300 ease-in-out focus:border-primary-500 focus:bg-tertiary-100 dark:focus:bg-tertiary-800 border-tertiary-300 dark:border-tertiary-700"
                                 type="url"
@@ -159,10 +162,11 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                         </div>
 
                         <div className="flex flex-col gap-1">
-                        <span className="font-semibold dark:text-white">
+                        <label htmlFor={`${fieldId}-comment`} className="font-semibold dark:text-white">
                             Comment
-                        </span>
+                        </label>
                             <textarea
+                                id={`${fieldId}-comment`}
                                 className=
                                     "w-full sm:w-auto placeholder-tertiary-500 dark:placeholder-tertiary-400 whitespace-nowrap p-2 rounded-lg dark:bg-tertiary-900 outline-hidden border flex items-center justify-between gap-1 transition-colors duration-300 ease-in-out focus:border-primary-500 focus:bg-tertiary-100 dark:focus:bg-tertiary-800 border-tertiary-300 dark:border-tertiary-700"
                                 placeholder="Comment"
@@ -193,9 +197,9 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                                     <>
                                         Submitting
 
-                                        <div className="items-center justify-center flex ml-1.5">
-                                            <FaCircleNotch className="size-4 animate-spin"/>
-                                        </div>
+                                        <span className="items-center justify-center flex ml-1.5">
+                                            <FaCircleNotch className="size-4 animate-spin" aria-hidden="true"/>
+                                        </span>
                                     </>
 
                                 ) : (

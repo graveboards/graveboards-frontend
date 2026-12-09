@@ -5,8 +5,8 @@ import {type ComponentProps, useEffect, useRef} from "react";
 const STICKY_CLEARANCE_GAP = 8;
 const EXCLUDED_FOCUS_CONTAINERS = "[data-topbar-frame], [data-page-tabs], aside, dialog, [role='dialog'], [data-radix-popper-content-wrapper]";
 
-export default function TopbarFrame(props: ComponentProps<"div">) {
-    const ref = useRef<HTMLDivElement>(null);
+export default function TopbarFrame(props: ComponentProps<"header">) {
+    const ref = useRef<HTMLElement>(null);
 
     useEffect(() => {
         const element = ref.current;
@@ -56,5 +56,5 @@ export default function TopbarFrame(props: ComponentProps<"div">) {
         };
     }, []);
 
-    return <div ref={ref} data-topbar-frame {...props}/>;
+    return <header ref={ref} data-topbar-frame {...props}/>;
 }

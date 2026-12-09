@@ -4,7 +4,7 @@ import type {Metadata} from "next";
 import PageContent from "@/components/new/layout/page-content";
 
 export const metadata: Metadata = {
-    title: 'My Requests | Graveboards',
+    title: 'My Requests',
 };
 
 const RequestsPage = () => (

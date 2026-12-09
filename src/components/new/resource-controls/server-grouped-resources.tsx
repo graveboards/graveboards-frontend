@@ -1,6 +1,6 @@
 "use client";
 
-import {Fragment, useEffect, useState, type Key, type ReactNode} from "react";
+import {useEffect, useState, type Key, type ReactNode} from "react";
 import {MdChevronLeft, MdChevronRight} from "react-icons/md";
 import {Button} from "@/components/ui/button";
 import {ResourceGroup} from "./resource-grouping";
@@ -74,9 +74,11 @@ function GroupItems<K extends EndpointKey>({endpoint, params, context, group, cl
     return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading}>
         {error && <GroupError onRetry={() => void mutate()}/>}
         <div className={className}>
-            {isLoading ? loader : data?.items.map((item, index) => <Fragment key={itemKey(item, page * limit + index)}>
-                {renderItem(item)}
-            </Fragment>)}
+            {isLoading ? loader : <div role="list" className="contents">
+                {data?.items.map((item, index) => <div key={itemKey(item, page * limit + index)} role="listitem" className="contents">
+                    {renderItem(item)}
+                </div>)}
+            </div>}
         </div>
         {pageCount > 1 && <GroupPagination label={group.label} page={page} pageCount={pageCount}
             disabled={isLoading || isValidating} onChange={setPage}/>}

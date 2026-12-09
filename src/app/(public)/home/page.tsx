@@ -4,7 +4,10 @@ import {BeatmapsetSnapshotSortingEnum, Order} from "@/types/sorting";
 import PageContent from "@/components/new/layout/page-content";
 
 export const metadata: Metadata = {
-    title: 'Home | Graveboards',
+    title: 'Home',
+    alternates: {
+        canonical: '/home',
+    },
 };
 
 const Home = () => {

@@ -31,7 +31,7 @@ const ManageQueueHeader: FC<ManageQueueHeaderProps> = ({queue}) => {
 
                 <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5">
                     <div>
-                        <div className="font-semibold">{queue.name}</div>
+                        <h1 className="font-semibold">{queue.name}</h1>
                         <div className="text-sm text-tertiary-600 dark:text-tertiary-400">
                             Owned by{" "}
                             <Link

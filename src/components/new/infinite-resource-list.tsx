@@ -31,6 +31,8 @@ type ItemOf<K extends EndpointKey> = EndpointSpecification[K]["page"][number];
 
 type Props<K extends EndpointKey> = {
     title: string;
+    /** The title is the page heading unless the page has its own, such as a queue name. */
+    headingLevel?: 1 | 2;
 
     defaultLayout?: Layout;
 
@@ -92,6 +94,7 @@ const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, e
 
 export function InfiniteResourceList<K extends EndpointKey>({
                                                                 title,
+                                                                headingLevel = 1,
                                                                 endpoint,
                                                                 defaultLayout,
                                                                 params = {},
@@ -129,6 +132,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
     const canGroup = showGrouping && !isBoard && query.groupingOptions.length > 0;
     showControls = showControls && (canGroup || showLayoutSwitch || showSearch || showFilters || showSorting);
     const grouping = canGroup ? query.selectedGrouping : undefined;
+    const Heading = headingLevel === 1 ? "h1" : "h2";
     const listClassName = cn("overflow-visible", layout === Layout.Grid ? "resource-grid" : "flex flex-col gap-2", classNames?.list);
 
     const {items, error, size, setSize, isReachingEnd, isEmpty, isValidating} = useAPIInfinite(
@@ -166,9 +170,9 @@ export function InfiniteResourceList<K extends EndpointKey>({
             {...props}
         >
             <header className="flex flex-col justify-between gap-2 lg:@min-[45rem]/page:flex-row">
-                <h1 className="text-2xl font-semibold truncate transition-all duration-300 ease-in-out">
+                <Heading className="text-2xl font-semibold truncate transition-all duration-300 ease-in-out">
                     {title}
-                </h1>
+                </Heading>
 
                 {(showControls || actions) && (
                     <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end @min-[30rem]/page:gap-4">
@@ -230,11 +234,14 @@ export function InfiniteResourceList<K extends EndpointKey>({
                     className={listClassName}
                     scrollThreshold={0.9}
                 >
-                    {items.map((item, idx) => (
-                        <React.Fragment key={itemKey(item, idx)}>
-                            {renderItem(item, layout, editMode)}
-                        </React.Fragment>
-                    ))}
+                    {/* The list roles sit on layout-free wrappers, so the cards stay the grid or flex items. */}
+                    <div role="list" className="contents">
+                        {items.map((item, idx) => (
+                            <div key={itemKey(item, idx)} role="listitem" className="contents">
+                                {renderItem(item, layout, editMode)}
+                            </div>
+                        ))}
+                    </div>
                 </InfiniteScroll>
             )}
             {!isBoard && !grouping && isEmpty && (

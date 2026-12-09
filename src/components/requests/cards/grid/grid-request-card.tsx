@@ -67,7 +67,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
     };
 
     return (
-        <div className={cn("group/request-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500", compact ? "h-52" : "h-64", showQueueFooter && "h-70")}>
+        <article aria-label={beatmapset ? `${format.artist(beatmapset)} — ${title}` : title} className={cn("group/request-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500", compact ? "h-52" : "h-64", showQueueFooter && "h-70")}>
             <Link
                 href={getBeatmapsetPath(request.beatmapset_id)}
                 target="_blank"
@@ -205,7 +205,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
                     <span className="truncate">{request.queue?.name}</span>
                 </Link>
             )}
-        </div>
+        </article>
     );
 };
 

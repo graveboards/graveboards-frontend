@@ -48,7 +48,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
     const handlePreview = () => selectBeatmap(createBeatmapPreviewSelection(beatmap, beatmapset));
 
     return (
-        <div className="relative flex min-w-0 rounded-xl p-px" style={{backgroundColor: difficultyColor}}>
+        <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)} (${beatmap.version})`} className="relative flex min-w-0 rounded-xl p-px" style={{backgroundColor: difficultyColor}}>
             <div className="@container/list-card group/beatmap-card relative isolate flex min-h-16 min-w-0 grow overflow-hidden rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
                 <Link href={beatmapPath}
                       target="_blank" rel="noopener noreferrer"
@@ -143,7 +143,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
                     <MdChevronRight className="size-6 shrink-0" aria-hidden="true"/>
                 </Link>
             </div>
-        </div>
+        </article>
     );
 };
 

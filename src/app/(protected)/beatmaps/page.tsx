@@ -4,7 +4,7 @@ import BeatmapListings from "@/components/new/beatmap-listings";
 import PageContent from "@/components/new/layout/page-content";
 
 export const metadata: Metadata = {
-    title: 'Beatmaps | Graveboards',
+    title: 'Beatmaps',
 };
 
 const Home = () => {

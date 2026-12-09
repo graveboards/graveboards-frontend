@@ -325,11 +325,15 @@ function NumberedResourceList<K extends EndpointKey>({
             >
                 {isLoading || isClampingPage
                     ? loader(layout)
-                    : items.map((item, index) => (
-                        <React.Fragment key={itemKey(item, offset + index)}>
-                            {renderItem(item, layout, editMode)}
-                        </React.Fragment>
-                    ))}
+                    : (
+                        <div role="list" className="contents">
+                            {items.map((item, index) => (
+                                <div key={itemKey(item, offset + index)} role="listitem" className="contents">
+                                    {renderItem(item, layout, editMode)}
+                                </div>
+                            ))}
+                        </div>
+                    )}
             </div>
 
             {isEmpty && !isClampingPage && (emptyState ?? <EmptyState/>)}
