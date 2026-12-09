@@ -124,7 +124,8 @@ export const QueueRulesSettings: FC<{queueId: number}> = ({queueId}) => {
     // Adding a type is blocked when its starting settings would copy a rule already in the list.
     const alreadyAdded = (type: RuleType) => taken.has(duplicateKey(type, defaultRuleConfig(type)));
     const add = (type: RuleType) => {
-        if (alreadyAdded(type)) return;
+        // The catalog can still be open when a refresh fails.
+        if (!loaded || error || alreadyAdded(type)) return;
 
         const rule = draftRule(queueId, type);
 
