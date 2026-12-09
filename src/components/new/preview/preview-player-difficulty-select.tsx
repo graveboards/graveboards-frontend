@@ -36,7 +36,8 @@ const DifficultyLabel = ({
             </div>
         <span className={cn(
             "truncate font-semibold text-tertiary-900 dark:text-white",
-            constrainVersion && "max-w-24",
+            // In the player's header: a narrow player keeps just the rating, a wide one has room for longer names.
+            constrainVersion && "hidden max-w-24 @min-[30rem]:inline @min-[56rem]:max-w-56",
         )}>
             {difficulty.version}
         </span>
@@ -65,7 +66,8 @@ const PreviewPlayerDifficultySelect = ({
         >
             <SelectPrimitive.Trigger
                 aria-label={`Select difficulty. Current difficulty: ${selected.version}, ${selected.difficultyRating.toFixed(2)} stars`}
-                className="group flex h-10 max-w-52 shrink-0 items-center justify-center gap-2.5 rounded-lg bg-white dark:bg-tertiary-850 p-2 text-tertiary-900 dark:text-white shadow-md outline-none transition-shadow hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-default"
+                title={selected.version}
+                className="group flex h-10 max-w-52 shrink-0 @min-[56rem]:max-w-84 items-center justify-center gap-2.5 rounded-lg bg-white dark:bg-tertiary-850 p-2 text-tertiary-900 dark:text-white shadow-md outline-none transition-shadow hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-default"
             >
                 <SelectPrimitive.Value>
                     <DifficultyLabel difficulty={selected} constrainVersion/>

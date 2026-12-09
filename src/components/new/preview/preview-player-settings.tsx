@@ -4,13 +4,19 @@ import Link from "next/link";
 import {MdSettings} from "react-icons/md";
 import PlayerPreferenceFields from "@/components/new/preferences/player-preference-fields";
 import {Popover, PopoverClose, PopoverContent, PopoverTrigger} from "@/components/ui/popover";
-import {formatPlaybackRate, updatePreferences, usePreferences} from "@/lib/preferences";
+import {formatPlaybackRate, usePreferences} from "@/lib/preferences";
 
 const footerStyles = "rounded font-semibold text-primary-650 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300";
 
-/** `onOpenSettings` lets an expanded player get out of the settings page's way. */
-const PreviewPlayerSettings = ({onOpenSettings}: {onOpenSettings: () => void}) => {
-    const {playbackRate, playerSize} = usePreferences();
+interface PreviewPlayerSettingsProps {
+    isExpanded: boolean;
+    /** Lets an expanded player get out of the settings page's way. */
+    onOpenSettings: () => void;
+    onResetLayout: () => void;
+}
+
+const PreviewPlayerSettings = ({isExpanded, onOpenSettings, onResetLayout}: PreviewPlayerSettingsProps) => {
+    const {playbackRate, playerSize, playerDock} = usePreferences();
     // Settings persist between visits, so a changed speed stays visible.
     const active = playbackRate !== 1 ? formatPlaybackRate(playbackRate) : "";
 
@@ -41,9 +47,9 @@ const PreviewPlayerSettings = ({onOpenSettings}: {onOpenSettings: () => void}) =
                     <PopoverClose asChild>
                         <Link href="/settings" onClick={onOpenSettings} className={footerStyles}>All settings</Link>
                     </PopoverClose>
-                    {playerSize && (
-                        <button type="button" className={footerStyles} onClick={() => updatePreferences({playerSize: null})}>
-                            Reset player size
+                    {(playerSize || playerDock || isExpanded) && (
+                        <button type="button" className={footerStyles} onClick={onResetLayout}>
+                            Reset player layout
                         </button>
                     )}
                 </div>

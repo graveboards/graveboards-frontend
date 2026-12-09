@@ -3,7 +3,7 @@
 import ArtistLabel from "@/components/new/beatmapsets/details/artist-label";
 import Link from "next/link";
 import {getUserProfilePath} from "@/utils/beatmap-utils";
-import React, {useCallback, useEffect, useRef, useState} from "react";
+import React, {useCallback, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {useBeatmapPreview} from "@/context/preview-context";
 import {
     MdClose,
@@ -14,6 +14,7 @@ import {
     MdLibraryMusic,
     MdLockOutline,
     MdMusicNote,
+    MdPictureInPictureAlt,
     MdRefresh,
 } from "react-icons/md";
 import {useTime} from "@/context/time-context";
@@ -21,9 +22,14 @@ import PreviewPlayerVolume from "@/components/new/preview/preview-player-volume"
 import PreviewPlayerControls from "@/components/new/preview/preview-player-controls";
 import PreviewPlayerDifficultySelect from "@/components/new/preview/preview-player-difficulty-select";
 import {cn} from "@/lib/utils";
-import PreviewPlayerResizeHandles from "@/components/new/preview/preview-player-resize-handles";
+import PreviewPlayerResizeHandles, {
+    canDock,
+    type ResizePreview,
+    type ResizeResult,
+} from "@/components/new/preview/preview-player-resize-handles";
+import PreviewPlayerDockHighlight from "@/components/new/preview/preview-player-dock-highlight";
 import PreviewPlayerSettings from "@/components/new/preview/preview-player-settings";
-import {updatePreferences, usePreferences, type PlayerSize} from "@/lib/preferences";
+import {updatePreferences, usePreferences} from "@/lib/preferences";
 import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import ModToggles from "@/components/new/mods/mod-toggles";
 import {useAuth} from "@/context/auth-context";
@@ -32,11 +38,38 @@ import {useFullAudio} from "@/hooks/use-full-audio";
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
 const AUDIO_SYNC_TOLERANCE_MS = 120;
+// Shared by the player's layout change and the page making room for it; globals.css repeats the timing.
+const LAYOUT_MOTION = {duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)"};
 const MAX_BACKGROUND_BLUR_PX = 24;
 /** Minimum blur added per unit of upscaling once the player exceeds the cover artwork's natural size. */
 const FORCED_BLUR_PER_SCALE_PX = 8;
 
 type TimelineMode = "pending" | "audio" | "beatmap";
+
+/** Which docks the window has room for. It follows the window and the bars above the page, whose heights live on the root's style. */
+const useDockRoom = () => {
+    const [room, setRoom] = useState({bottom: false, right: false});
+
+    useEffect(() => {
+        const update = () => {
+            const next = {bottom: canDock("bottom"), right: canDock("right")};
+
+            setRoom((current) => current.bottom === next.bottom && current.right === next.right ? current : next);
+        };
+        const observer = new MutationObserver(update);
+
+        update();
+        window.addEventListener("resize", update);
+        observer.observe(document.documentElement, {attributes: true, attributeFilter: ["style"]});
+
+        return () => {
+            window.removeEventListener("resize", update);
+            observer.disconnect();
+        };
+    }, []);
+
+    return room;
+};
 
 const PreviewPlayer = () => {
     const asideRef = useRef<HTMLElement | null>(null);
@@ -61,7 +94,7 @@ const PreviewPlayer = () => {
     const [loadedFullAudio, setLoadedFullAudio] = useState<{url: string; duration: number} | null>(null);
     const [waitTimedOutKey, setWaitTimedOutKey] = useState<string | null>(null);
     const [isExpanded, setIsExpanded] = useState(false);
-    const [draggedSize, setDraggedSize] = useState<PlayerSize | null>(null);
+    const [resizePreview, setResizePreview] = useState<ResizePreview | null>(null);
     const {
         autoStart,
         loopPreview,
@@ -71,6 +104,7 @@ const PreviewPlayer = () => {
         backgroundDim,
         backgroundBlur,
         playerSize,
+        playerDock,
     } = usePreferences();
     const format = useMetadataFormat();
     const {isAuthenticated} = useAuth();
@@ -258,6 +292,132 @@ const PreviewPlayer = () => {
         observer.observe(viewport);
         return () => observer.disconnect();
     }, [initializePreviewer, isExpanded, previewerRef, redrawCurrentFrame, selectedBeatmapsetKey]);
+
+    // Fullscreen wins over a dock, which in turn wins over the free size; the lower layers are only remembered.
+    // A saved dock only applies while the window has room for it (never below `sm`); until then the player floats.
+    const dockRoom = useDockRoom();
+    const dock = playerDock && dockRoom[playerDock.edge] ? playerDock : null;
+    const layout = isExpanded ? "expanded" : dock?.edge ?? "free";
+    // The edge an open player is docked to; a closed player reserves nothing.
+    const dockEdge = selection && (layout === "bottom" || layout === "right") ? layout : null;
+    const reservedEdgeRef = useRef(dockEdge);
+
+    // A docked player takes room from the page instead of covering it: the layout pads itself by these variables.
+    useEffect(() => {
+        const aside = asideRef.current;
+        const root = document.documentElement;
+        const clearReservedSpace = () => {
+            root.style.removeProperty("--player-dock-right");
+            root.style.removeProperty("--player-dock-bottom");
+        };
+        // The page eases into the space only when the dock itself changes; a resize has to follow the pointer.
+        let settled: number | undefined;
+
+        if (reservedEdgeRef.current !== dockEdge) {
+            reservedEdgeRef.current = dockEdge;
+            root.dataset.playerDockSettling = "";
+            settled = window.setTimeout(() => delete root.dataset.playerDockSettling, LAYOUT_MOTION.duration + 50);
+        }
+
+        const stopSettling = () => {
+            window.clearTimeout(settled);
+            delete root.dataset.playerDockSettling;
+        };
+
+        if (!aside || !dockEdge) {
+            clearReservedSpace();
+            return stopSettling;
+        }
+
+        const update = () => {
+            // The laid-out size: the bounding box would be scaled down by the layout animation's first frame.
+            const styles = getComputedStyle(aside);
+
+            clearReservedSpace();
+            root.style.setProperty(`--player-dock-${dockEdge}`, dockEdge === "right" ? styles.width : styles.height);
+        };
+        const observer = new ResizeObserver(update);
+
+        observer.observe(aside);
+        update();
+
+        return () => {
+            stopSettling();
+            observer.disconnect();
+            clearReservedSpace();
+        };
+    }, [dockEdge]);
+
+    // Where the player was before a layout change, so it can animate from there. Handlers set it just before the change.
+    const layoutFromRef = useRef<DOMRect | null>(null);
+    const rememberLayout = () => {
+        layoutFromRef.current = asideRef.current?.getBoundingClientRect() ?? null;
+    };
+
+    useLayoutEffect(() => {
+        const aside = asideRef.current;
+        const from = layoutFromRef.current;
+        layoutFromRef.current = null;
+
+        if (!aside || !from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+
+        const to = aside.getBoundingClientRect();
+        const inset = (gap: number, size: number) => `${Math.min(Math.max(gap, 0), size)}px`;
+        // Scaling between the two boxes would squash the canvas and text, so a bigger player unfolds from where
+        // it was by its clip, and a smaller one settles in from just short of its size.
+        const animation = to.width * to.height > from.width * from.height
+            ? aside.animate({
+                clipPath: [
+                    `inset(${inset(from.top - to.top, to.height)} ${inset(to.right - from.right, to.width)} ${inset(to.bottom - from.bottom, to.height)} ${inset(from.left - to.left, to.width)})`,
+                    "inset(0px)",
+                ],
+            }, LAYOUT_MOTION)
+            : aside.animate({opacity: [0, 1], transform: ["scale(0.97)", "none"], transformOrigin: ["bottom right", "bottom right"]}, LAYOUT_MOTION);
+
+        return () => animation.cancel();
+    }, [layout]);
+
+    const isFullscreen = Boolean(selection) && isExpanded;
+
+    useEffect(() => {
+        if (!isFullscreen) {
+            return;
+        }
+
+        const root = document.documentElement;
+        const scrollbarWidth = window.innerWidth - root.clientWidth;
+        const previousOverflow = root.style.overflow;
+        const previousPaddingRight = root.style.paddingRight;
+
+        // Lock page scrolling behind the fullscreen player without shifting the topbar when the scrollbar hides.
+        root.style.overflow = "hidden";
+        if (scrollbarWidth > 0) {
+            root.style.paddingRight = `${scrollbarWidth}px`;
+        }
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape" || event.defaultPrevented) {
+                return;
+            }
+            // Let open popovers, selects, or dialogs consume Escape before collapsing fullscreen.
+            if (document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"]')) {
+                return;
+            }
+
+            event.preventDefault();
+            rememberLayout();
+            setIsExpanded(false);
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+            root.style.overflow = previousOverflow;
+            root.style.paddingRight = previousPaddingRight;
+        };
+    }, [isFullscreen]);
 
     useEffect(() => {
         const coverUrl = selection?.coverUrl;
@@ -613,7 +773,45 @@ const PreviewPlayer = () => {
     };
     const displayTitle = format.title(names);
     const displayArtist = format.artist(names);
-    const size = isExpanded ? null : draggedSize ?? playerSize;
+    const size = layout === "free" ? resizePreview?.size ?? playerSize : null;
+    const dockSize = layout === "bottom" || layout === "right" ? resizePreview?.dockSize ?? dock?.size : undefined;
+    const sizeStyle = size
+        ? {"--player-width": `${size.width}px`, "--player-height": `${size.height}px`}
+        : dockSize
+            ? {[layout === "bottom" ? "--player-height" : "--player-width"]: `${dockSize}px`}
+            : undefined;
+    const previewResize = (preview: ResizePreview | null) => {
+        // A drag has to follow the pointer, even one started while the page is still easing into a new dock.
+        if (preview) {
+            delete document.documentElement.dataset.playerDockSettling;
+        }
+        setResizePreview(preview);
+    };
+    const commitResize = (result: ResizeResult) => {
+        setResizePreview(null);
+
+        if (result.type === "size") {
+            updatePreferences({playerSize: result.size});
+            return;
+        }
+
+        // Resizing a docked player commits a dock too, but leaves the layout as it is.
+        if (result.type !== "dock" || result.dock?.edge !== layout) {
+            rememberLayout();
+        }
+
+        if (result.type === "dock") {
+            setIsExpanded(false);
+            updatePreferences({playerDock: result.dock});
+        } else if (result.type === "undock") {
+            setIsExpanded(false);
+            updatePreferences({playerSize: result.size, playerDock: null});
+        } else if (result.type === "restore") {
+            setIsExpanded(false);
+        } else {
+            setIsExpanded(true);
+        }
+    };
     const naturalCoverSize = selection.coverUrl && coverSize?.url === selection.coverUrl ? coverSize : null;
     const coverScale = naturalCoverSize
         ? Math.max(canvasSize.width / naturalCoverSize.width, canvasSize.height / naturalCoverSize.height)
@@ -687,36 +885,43 @@ const PreviewPlayer = () => {
     };
 
     return (
+        <>
         <aside
             ref={asideRef}
             aria-label="Beatmap preview player"
             data-gameplay-status={gameplayStatus}
+            data-layout={layout}
             data-timeline-mode={timelineModeRef.current}
             data-preview-time={Math.round(previewTime)}
             data-current-time={Math.round(timestamp)}
             data-audio-window-end={Math.round(audioWindowEnd)}
             className={cn(
-                "fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-xl dark:bg-tertiary-900",
-                isExpanded
-                    ? "bottom-0 left-0 right-0 top-[var(--topbar-height,5.5rem)] w-auto max-w-none sm:top-[var(--topbar-height,7rem)] md:left-64"
-                    : "bottom-0 right-0 w-full sm:m-4 sm:w-[var(--player-width,40rem)] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-20rem)]",
+                "@container fixed z-40 flex flex-col overflow-hidden bg-tertiary-100 shadow-[0_4px_20px_rgba(0,0,0,0.2)] dark:bg-tertiary-900 dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)]",
+                "[--player-page-h:calc(100dvh-var(--topbar-height,7rem)-var(--page-tabs-height,0px))]",
+                // Docked and fullscreen players fill the same area: right of the sidebar, below the topbar.
+                {
+                    expanded: "bottom-0 left-0 right-0 top-[calc(var(--topbar-height,5.5rem)+var(--page-tabs-height,0px))] w-auto max-w-none sm:top-[calc(var(--topbar-height,7rem)+var(--page-tabs-height,0px))] md:left-64",
+                    // A full-width strip along the bottom of the page.
+                    bottom: "bottom-0 right-0 w-full sm:left-0 sm:max-h-[min(calc(var(--player-page-h)*0.65),calc(var(--player-page-h)-320px))] sm:w-auto md:left-64",
+                    // A full-height column down the right of the page (keeps max(360px, 30%) of the page container).
+                    right: "bottom-0 right-0 w-full sm:top-[calc(var(--topbar-height,7rem)+var(--page-tabs-height,0px))] sm:w-[var(--player-width)] sm:max-w-[max(22.5rem,min(70%,calc(100%-22.5rem)))] md:max-w-[max(22.5rem,min(calc((100%-16rem)*0.7),calc(100%-38.5rem)))]",
+                    // Default 4:3 width scales with the viewport while staying inside the page container.
+                    free: "bottom-0 right-0 max-h-[var(--player-page-h)] w-full sm:m-4 sm:max-h-[calc(var(--player-page-h)-2rem)] sm:w-[var(--player-width,clamp(22.5rem,min(36vw,calc((var(--player-page-h)-6.25rem)*4/3)),40rem))] sm:max-w-[calc(100%-2rem)] sm:rounded-xl md:max-w-[calc(100%-18rem)]",
+                }[layout],
+                // A custom free size can span up to the page container edges; only docked layouts reserve page space.
+                size && "sm:max-w-[max(22.5rem,calc(100%-2rem))] md:max-w-[max(22.5rem,calc(100%-18rem))]",
             )}
-            style={size ? {
-                "--player-width": `${size.width}px`,
-                "--player-height": `${size.height}px`,
-            } as React.CSSProperties : undefined}
+            style={sizeStyle as React.CSSProperties | undefined}
         >
-            {!isExpanded && (
-                <PreviewPlayerResizeHandles
-                    asideRef={asideRef}
-                    viewportRef={canvasViewportRef}
-                    onDrag={setDraggedSize}
-                    onCommit={(nextSize) => {
-                        updatePreferences({playerSize: nextSize});
-                        setDraggedSize(null);
-                    }}
-                />
-            )}
+            <PreviewPlayerResizeHandles
+                asideRef={asideRef}
+                viewportRef={canvasViewportRef}
+                dock={dock}
+                dockRoom={dockRoom}
+                expanded={isExpanded}
+                onPreview={previewResize}
+                onCommit={commitResize}
+            />
 
             <audio
                 ref={clipAudioRef}
@@ -781,8 +986,11 @@ const PreviewPlayer = () => {
                 ref={canvasViewportRef}
                 className={cn(
                     "relative overflow-hidden bg-tertiary-800 dark:bg-tertiary-900",
-                    isExpanded ? "min-h-0 flex-1" : "aspect-4/3 shrink-0",
-                    size && "sm:aspect-auto sm:h-[var(--player-height)] sm:max-h-[calc(100dvh-7rem)]",
+                    // The player is capped as a whole (see the layouts above), so the canvas gives way before the controls do,
+                    // down to the height of the header over it.
+                    layout === "expanded" ? "min-h-0 flex-1" : "aspect-4/3 min-h-[4.75rem] shrink",
+                    (size || layout === "bottom") && "sm:aspect-auto sm:h-[var(--player-height)]",
+                    layout === "right" && "sm:aspect-auto sm:flex-1",
                 )}
             >
                 {selection.coverUrl && (
@@ -821,7 +1029,8 @@ const PreviewPlayer = () => {
                 {gameplayStatus !== "ready" && (
                     <div
                         aria-live="polite"
-                        className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 px-8 text-center text-white"
+                        // The top padding is the header's height, so the message centres in the space below it.
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 px-8 pt-[4.75rem] text-center text-white"
                     >
                         {gameplayStatus === "loading" && (
                             <>
@@ -872,20 +1081,26 @@ const PreviewPlayer = () => {
                 )}
 
                 <div
-                    className="absolute inset-x-0 top-0 z-20 flex py-3 items-center justify-between gap-3 bg-linear-to-b from-black/80 to-transparent px-3 text-white">
+                    className="absolute inset-x-0 top-0 z-20 flex py-2 items-center justify-between gap-3 bg-linear-to-b from-black/80 to-transparent px-3 text-white @min-[40rem]:py-3">
                     <div className="min-w-0 flex-1 drop-shadow-md">
-                        <div className="flex min-w-0 items-baseline gap-1 text-lg font-bold">
-                            <ArtistLabel artist={displayArtist} trackId={selection.trackId} className="max-w-[50%] shrink-0"/>
-                            <span className="shrink-0">-</span>
-                            <span className="truncate">{displayTitle}</span>
+                        {/* A narrow player stacks the title over the artist, in smaller type, so both get the full width
+                            at the header's usual height. */}
+                        <div className="flex min-w-0 flex-col-reverse text-base/5 font-bold @min-[40rem]:flex-row @min-[40rem]:items-baseline @min-[40rem]:gap-1 @min-[40rem]:text-lg">
+                            <ArtistLabel
+                                artist={displayArtist}
+                                trackId={selection.trackId}
+                                className="text-sm/[1.125rem] font-semibold @min-[40rem]:max-w-[50%] @min-[40rem]:shrink-0 @min-[40rem]:text-lg @min-[40rem]:font-bold"
+                            />
+                            <span className="hidden shrink-0 @min-[40rem]:inline">-</span>
+                            <span className="truncate" title={displayTitle}>{displayTitle}</span>
                         </div>
-                        <div className="flex min-w-0 items-center gap-1">
-                            <span className="shrink-0">Mapped by</span>
+                        <div className="flex min-w-0 items-center gap-1 text-sm/5 @min-[40rem]:text-base">
+                            <span className="shrink-0"><span className="hidden @min-[40rem]:inline">Mapped </span>by</span>
                             {selection.mapperAvatarUrl && (
                                 <span
                                     role="img"
                                     aria-label={`${selection.mapperName}'s avatar`}
-                                    className="size-6 shrink-0 rounded-full bg-cover bg-center"
+                                    className="size-5 shrink-0 rounded-full bg-cover bg-center @min-[40rem]:size-6"
                                     style={{backgroundImage: `url(${selection.mapperAvatarUrl})`}}
                                 />
                             )}
@@ -905,11 +1120,28 @@ const PreviewPlayer = () => {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
+                        {dock && !isExpanded && (
+                            <button
+                                type="button"
+                                aria-label="Undock preview"
+                                title="Undock"
+                                onClick={() => {
+                                    rememberLayout();
+                                    updatePreferences({playerDock: null});
+                                }}
+                                className="hidden shrink-0 rounded-full p-1 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:block"
+                            >
+                                <MdPictureInPictureAlt className="size-6"/>
+                            </button>
+                        )}
                         <button
                             type="button"
                             aria-label={isExpanded ? "Restore preview size" : "Expand preview"}
                             aria-pressed={isExpanded}
-                            onClick={() => setIsExpanded((expanded) => !expanded)}
+                            onClick={() => {
+                                rememberLayout();
+                                setIsExpanded((expanded) => !expanded);
+                            }}
                             className={cn(
                                 "shrink-0 rounded-full p-1 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
                                 !isExpanded && "hidden sm:block",
@@ -923,7 +1155,8 @@ const PreviewPlayer = () => {
                         <PreviewPlayerDifficultySelect
                             difficulties={selectableDifficulties}
                             selected={selectedDifficulty}
-                            disabled={difficultiesLoading || selectableDifficulties.length < 2}
+                            // A single difficulty still opens: a narrow player shows its name nowhere else.
+                            disabled={difficultiesLoading || selectableDifficulties.length < 1}
                             onSelect={selectDifficulty}
                         />
                         <button
@@ -979,7 +1212,7 @@ const PreviewPlayer = () => {
                 </div>
             )}
 
-            <div className="flex flex-wrap min-w-0 items-center gap-3 p-4 pr-6 sm:flex-nowrap sm:gap-4">
+            <div className="flex min-w-0 items-center gap-3 p-4 pr-6 sm:gap-4">
                 <PreviewPlayerControls
                     disabled={controlsDisabled}
                     startTime={timelineStart}
@@ -989,9 +1222,27 @@ const PreviewPlayer = () => {
                     onPause={pauseTimeline}
                 />
                 <PreviewPlayerVolume disabled={Boolean(audioError && !waitingForFullAudio)}/>
-                <PreviewPlayerSettings onOpenSettings={() => setIsExpanded(false)}/>
+                <PreviewPlayerSettings
+                    isExpanded={isExpanded}
+                    onOpenSettings={() => setIsExpanded(false)}
+                    onResetLayout={() => {
+                        // A reset of a floating player's size leaves the layout as it is, so there is nothing to animate from.
+                        if (layout !== "free") {
+                            rememberLayout();
+                        }
+                        setIsExpanded(false);
+                        updatePreferences({playerSize: null, playerDock: null});
+                    }}
+                />
             </div>
         </aside>
+
+        <PreviewPlayerDockHighlight
+            area={resizePreview?.highlight ?? null}
+            target={resizePreview?.target ?? null}
+            pull={resizePreview?.pull ?? null}
+        />
+        </>
     );
 };
 

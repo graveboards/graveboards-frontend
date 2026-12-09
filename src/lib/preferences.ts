@@ -18,6 +18,12 @@ export interface PlayerSize {
     height: number;
 }
 
+/** `size` is the docked player's thickness: its canvas height along the bottom edge, its width down the right one. */
+export interface PlayerDock {
+    edge: "bottom" | "right";
+    size: number;
+}
+
 export interface Preferences {
     metadataLanguage: "romanised" | "original";
     dateStyle: "absolute" | "relative";
@@ -39,6 +45,8 @@ export interface Preferences {
     backgroundBlur: number;
     /** Docked player size chosen by the user; `null` keeps the default 4:3 layout. */
     playerSize: PlayerSize | null;
+    /** Edge the player is docked to; the free size above is kept while it is docked. */
+    playerDock: PlayerDock | null;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -59,6 +67,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
     backgroundDim: 0,
     backgroundBlur: 0,
     playerSize: null,
+    playerDock: null,
 };
 
 const STORAGE_KEY = "graveboards-preferences";
@@ -93,6 +102,11 @@ const validators: Record<keyof Preferences, (value: unknown) => boolean> = {
         typeof value === "object"
         && isPositive((value as PlayerSize).width)
         && isPositive((value as PlayerSize).height)
+    ),
+    playerDock: (value) => value === null || (
+        typeof value === "object"
+        && oneOf("bottom", "right")((value as PlayerDock).edge)
+        && isPositive((value as PlayerDock).size)
     ),
 };
 

@@ -120,6 +120,13 @@
   }
 }
 
+/* While the preview player docks or undocks, the page eases into the room it gives up or gets back. */
+@media (prefers-reduced-motion: no-preference) {
+    [data-player-dock-settling] :is([data-player-dock-space], [data-page-tabs]) {
+        transition: padding 200ms cubic-bezier(0.2, 0, 0, 1), margin 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+}
+
 .single-thumb .range-slider__thumb[data-lower] {
     width: 0;
     height: 0;
