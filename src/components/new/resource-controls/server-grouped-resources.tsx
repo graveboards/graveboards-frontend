@@ -91,7 +91,7 @@ function GroupsSkeleton({className, loader}: {className: string; loader: ReactNo
     return <div role="status" aria-label="Loading groups" className="flex min-w-0 flex-col gap-4">
         {Array.from({length: SKELETON_GROUPS}, (_, group) => <section key={group} className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center justify-between gap-2 p-2.5 animate-pulse" aria-hidden="true">
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex h-8 min-w-0 items-center gap-2">
                     <span className="h-7 w-40 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
                     <span className="h-4 w-8 rounded-full bg-tertiary-200 dark:bg-tertiary-750"/>
                 </span>
