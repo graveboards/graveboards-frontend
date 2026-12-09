@@ -61,11 +61,12 @@ interface ChoicePreferenceProps<T extends string | number> {
     value: T;
     options: ReadonlyArray<{value: T; label: string; icon?: IconType}>;
     stacked?: boolean;
+    disabled?: boolean;
     onChange: (value: T) => void;
 }
 
 export const ChoicePreference = <T extends string | number>({
-    label, description, value, options, stacked, onChange,
+    label, description, value, options, stacked, disabled = false, onChange,
 }: ChoicePreferenceProps<T>) => {
     const id = useId();
 
@@ -74,19 +75,24 @@ export const ChoicePreference = <T extends string | number>({
             <div
                 role="group"
                 aria-labelledby={id}
-                className="flex max-w-full gap-1 rounded-lg bg-tertiary-100 p-1 dark:bg-tertiary-800"
+                aria-disabled={disabled || undefined}
+                className={cn(
+                    "flex max-w-full gap-1 rounded-lg bg-tertiary-100 p-1 dark:bg-tertiary-800",
+                    disabled && "opacity-50",
+                )}
             >
                 {options.map((option) => (
                     <button
                         key={option.value}
                         type="button"
+                        disabled={disabled}
                         aria-pressed={value === option.value}
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            "flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
+                            "flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed",
                             value === option.value
                                 ? "bg-white font-bold text-primary-600 shadow-sm dark:bg-primary-500 dark:text-white"
-                                : "text-tertiary-650 hover:bg-white/70 dark:text-tertiary-200 dark:hover:bg-tertiary-700",
+                                : "text-tertiary-650 enabled:hover:bg-white/70 dark:text-tertiary-200 dark:enabled:hover:bg-tertiary-700",
                         )}
                     >
                         {option.icon && <option.icon aria-hidden="true" className="size-4 shrink-0"/>}
@@ -101,17 +107,27 @@ export const ChoicePreference = <T extends string | number>({
 interface SliderPreferenceProps {
     label: string;
     value: number;
+    min?: number;
     max: number;
     step: number;
+    formatValue?: (value: number) => string;
     onChange: (value: number) => void;
 }
 
-/** A 0-based slider shown as a percentage. */
-export const SliderPreference = ({label, value, max, step, onChange}: SliderPreferenceProps) => (
+/** A slider with a formatted value readout (defaults to a 0-based percentage). */
+export const SliderPreference = ({
+    label,
+    value,
+    min = 0,
+    max,
+    step,
+    formatValue = (current) => `${Math.round(current * 100)}%`,
+    onChange,
+}: SliderPreferenceProps) => (
     <PreferenceRow label={label}>
         <div className="flex w-48 max-w-full items-center gap-2">
             <Slider.Root
-                min={0}
+                min={min}
                 max={max}
                 step={step}
                 value={[value]}
@@ -126,7 +142,7 @@ export const SliderPreference = ({label, value, max, step, onChange}: SliderPref
                     className="block size-4 rounded-full bg-primary-500 focus-visible:outline-2 focus-visible:outline-offset-2"
                 />
             </Slider.Root>
-            <output className="w-10 shrink-0 text-right text-sm tabular-nums">{Math.round(value * 100)}%</output>
+            <output className="w-12 shrink-0 text-right text-sm tabular-nums">{formatValue(value)}</output>
         </div>
     </PreferenceRow>
 );

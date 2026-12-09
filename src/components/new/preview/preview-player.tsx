@@ -11,6 +11,7 @@ import {
     MdFullscreen,
     MdFullscreenExit,
     MdHistory,
+    MdLibraryMusic,
     MdLockOutline,
     MdMusicNote,
     MdPictureInPictureAlt,
@@ -31,12 +32,17 @@ import PreviewPlayerSettings from "@/components/new/preview/preview-player-setti
 import {updatePreferences, usePreferences} from "@/lib/preferences";
 import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import ModToggles from "@/components/new/mods/mod-toggles";
+import {useAuth} from "@/context/auth-context";
+import {useFullAudio} from "@/hooks/use-full-audio";
 
 const CANVAS_WIDTH = 640;
 const CANVAS_HEIGHT = 480;
 const AUDIO_SYNC_TOLERANCE_MS = 120;
 // Shared by the player's layout change and the page making room for it; globals.css repeats the timing.
 const LAYOUT_MOTION = {duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)"};
+const MAX_BACKGROUND_BLUR_PX = 24;
+/** Minimum blur added per unit of upscaling once the player exceeds the cover artwork's natural size. */
+const FORCED_BLUR_PER_SCALE_PX = 8;
 
 type TimelineMode = "pending" | "audio" | "beatmap";
 
@@ -69,19 +75,39 @@ const PreviewPlayer = () => {
     const asideRef = useRef<HTMLElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const canvasViewportRef = useRef<HTMLDivElement | null>(null);
-    const audioRef = useRef<HTMLAudioElement>(null);
+    const clipAudioRef = useRef<HTMLAudioElement>(null);
+    const fullAudioRef = useRef<HTMLAudioElement>(null);
+    /** The element in use: the whole song once it is ready, the preview clip until then. */
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const audioStartTimeRef = useRef(0);
+    const syncedSeekRevisionRef = useRef(0);
+    const handoverTimestampRef = useRef<number | null>(null);
     const audioPlayPendingRef = useRef(false);
     const timelineModeRef = useRef<TimelineMode>("pending");
     const timelineBeatmapKeyRef = useRef<string | null>(null);
 
     const [canvasSize, setCanvasSize] = useState({height: CANVAS_HEIGHT, width: CANVAS_WIDTH});
-    const [audioReady, setAudioReady] = useState(false);
-    const [audioDuration, setAudioDuration] = useState(0);
-    const [audioError, setAudioError] = useState<string | null>(null);
+    const [coverSize, setCoverSize] = useState<{url: string; width: number; height: number} | null>(null);
+    const [clipReady, setClipReady] = useState(false);
+    const [clipDuration, setClipDuration] = useState(0);
+    const [clipError, setClipError] = useState<string | null>(null);
+    const [loadedFullAudio, setLoadedFullAudio] = useState<{url: string; duration: number} | null>(null);
+    const [waitTimedOutKey, setWaitTimedOutKey] = useState<string | null>(null);
     const [isExpanded, setIsExpanded] = useState(false);
     const [resizePreview, setResizePreview] = useState<ResizePreview | null>(null);
-    const {autoStart, loopPreview, playbackRate, backgroundDim, backgroundBlur, playerSize, playerDock} = usePreferences();
+    const {
+        autoStart,
+        loopPreview,
+        fullAudio: fullAudioEnabled,
+        fullAudioMode,
+        playbackRate,
+        backgroundDim,
+        backgroundBlur,
+        playerSize,
+        playerDock,
+    } = usePreferences();
     const format = useMetadataFormat();
+    const {isAuthenticated} = useAuth();
 
     const {
         timestamp,
@@ -93,6 +119,9 @@ const PreviewPlayer = () => {
         stop,
         reset,
         setLoopRange,
+        setClockSource,
+        seekRevision,
+        settleSeek,
     } = useTime();
     const timestampRef = useRef(timestamp);
     timestampRef.current = timestamp;
@@ -122,6 +151,88 @@ const PreviewPlayer = () => {
     const selectedBeatmapsetKey = selection
         ? `${selection.beatmapsetId}:${selection.beatmapsetSnapshotNumber}`
         : null;
+    const fullAudioRequested = isAuthenticated && fullAudioEnabled && selection?.mode === "osu";
+    const {
+        url: fullAudioUrl,
+        preparing: fullAudioPreparing,
+        loading: fullAudioLoading,
+    } = useFullAudio(
+        selection?.beatmapsetId,
+        selection?.beatmapId,
+        fullAudioRequested,
+    );
+    const fullAudioDuration = fullAudioUrl && loadedFullAudio?.url === fullAudioUrl ? loadedFullAudio.duration : 0;
+    const fullAudioElementPending = Boolean(fullAudioUrl) && loadedFullAudio?.url !== fullAudioUrl;
+    const hasBeatmapTimeline = gameplayStatus === "ready" && beatmapLength > 0;
+    const shouldUseAudioTimeline = (
+        gameplayStatus === "restricted"
+        || gameplayStatus === "unsupported"
+        || gameplayStatus === "error"
+        || (gameplayStatus === "ready" && beatmapLength <= 0)
+    );
+    const waitTimedOut = Boolean(selectedBeatmapsetKey) && waitTimedOutKey === selectedBeatmapsetKey;
+    const waitingForFullAudio = (
+        fullAudioMode === "wait"
+        && fullAudioRequested
+        && !shouldUseAudioTimeline
+        && timelineModeRef.current === "pending"
+        && !waitTimedOut
+        && (fullAudioLoading || fullAudioElementPending)
+    );
+    // Without gameplay the timeline is the clip itself, and nothing says where the clip sits in the whole song.
+    const usesFullAudio = !shouldUseAudioTimeline && fullAudioDuration > 0 && (
+        timelineModeRef.current === "beatmap"
+        || (timelineModeRef.current === "pending" && hasBeatmapTimeline)
+    );
+    const audioReady = usesFullAudio || clipReady;
+    const audioDuration = usesFullAudio ? fullAudioDuration : clipDuration;
+    const audioError = usesFullAudio ? null : clipError;
+    // Where the audio begins on a gameplay timeline: the clip at the preview point, the whole song at zero.
+    const audioOffset = usesFullAudio ? 0 : previewTime;
+    const fallbackToClip = useCallback(() => {
+        const failedAudio = fullAudioRef.current;
+        const wasUsingFullAudio = usesFullAudio || (failedAudio !== null && audioRef.current === failedAudio);
+        const currentPosition = failedAudio && !failedAudio.paused && !failedAudio.ended
+            ? audioStartTimeRef.current + failedAudio.currentTime * 1000
+            : timestampRef.current;
+
+        failedAudio?.pause();
+        // Record duration 0 for this URL so a stray `canplay` event cannot re-arm a broken stream.
+        setLoadedFullAudio(fullAudioUrl ? {url: fullAudioUrl, duration: 0} : null);
+
+        if (!wasUsingFullAudio || timelineModeRef.current !== "beatmap") {
+            return;
+        }
+
+        const clipStart = previewTimeRef.current;
+        const clipEnd = clipStart + clipDuration;
+        const isInsideClip = clipDuration > 0
+            && currentPosition >= clipStart
+            && currentPosition < clipEnd;
+
+        if (isInsideClip) {
+            handoverTimestampRef.current = currentPosition;
+        } else if (!clipError) {
+            handoverTimestampRef.current = null;
+            setTimestamp(clipStart);
+        }
+    }, [clipDuration, clipError, fullAudioUrl, setTimestamp, usesFullAudio]);
+    const handleAudioPlayError = useCallback((audio: HTMLAudioElement, error: unknown) => {
+        if (audioRef.current !== audio) {
+            return;
+        }
+
+        audioPlayPendingRef.current = false;
+        if (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError") {
+            return;
+        }
+
+        if (audio === fullAudioRef.current) {
+            fallbackToClip();
+        } else {
+            stop();
+        }
+    }, [fallbackToClip, stop]);
     const renderPreviewFrame = useCallback((time: number) => {
         const canvas = canvasRef.current;
         const context = canvas?.getContext("2d");
@@ -309,63 +420,150 @@ const PreviewPlayer = () => {
     }, [isFullscreen]);
 
     useEffect(() => {
+        const coverUrl = selection?.coverUrl;
+
+        if (!coverUrl) {
+            return;
+        }
+
+        let cancelled = false;
+        const image = new Image();
+        const recordSize = () => {
+            if (!cancelled && image.naturalWidth > 0 && image.naturalHeight > 0) {
+                setCoverSize({url: coverUrl, width: image.naturalWidth, height: image.naturalHeight});
+            }
+        };
+
+        image.onload = recordSize;
+        image.src = coverUrl;
+        if (image.complete) {
+            recordSize();
+        }
+
+        return () => {
+            cancelled = true;
+            image.onload = null;
+        };
+    }, [selection?.coverUrl]);
+
+    useEffect(() => {
         if (previewRevision > 0) {
             redrawCurrentFrame();
         }
     }, [previewRevision, redrawCurrentFrame]);
 
+    // Removing or replacing the full-song element drops its readiness until the new element fires `canplay`.
+    useEffect(() => {
+        setLoadedFullAudio((current) => (fullAudioUrl && current?.url === fullAudioUrl ? current : null));
+    }, [fullAudioUrl]);
+
+    // Runs before the effects below, which all drive `audioRef`.
+    useEffect(() => {
+        const activeAudio = (usesFullAudio ? fullAudioRef : clipAudioRef).current;
+
+        if (audioRef.current !== activeAudio) {
+            const previousAudio = audioRef.current;
+
+            // The clock followed the element that was playing, so the next one starts where that one stopped.
+            if (previousAudio && !previousAudio.paused && !previousAudio.ended) {
+                if (!shouldUseAudioTimeline) {
+                    handoverTimestampRef.current = audioStartTimeRef.current + previousAudio.currentTime * 1000;
+                }
+                previousAudio.pause();
+            }
+
+            audioRef.current = activeAudio;
+            audioPlayPendingRef.current = false;
+        }
+    });
+
+    useEffect(() => {
+        setClockSource(() => {
+            // Keep the timeline parked at the handover position until the replacement element can play.
+            if (handoverTimestampRef.current !== null) {
+                return handoverTimestampRef.current;
+            }
+
+            const audio = audioRef.current;
+
+            // A paused or finished element says nothing about where the timeline is.
+            return audio && !audio.paused && !audio.ended
+                ? audioStartTimeRef.current + audio.currentTime * 1000
+                : null;
+        });
+
+        return () => setClockSource(null);
+    }, [setClockSource]);
+
     useEffect(() => {
         reset();
         setTotalLength(0);
-        setAudioReady(false);
-        setAudioDuration(0);
-        setAudioError(null);
+        setClipReady(false);
+        setClipDuration(0);
+        setClipError(null);
+        setWaitTimedOutKey(null);
+        handoverTimestampRef.current = null;
         audioPlayPendingRef.current = false;
         timelineModeRef.current = "pending";
         timelineBeatmapKeyRef.current = null;
 
         if (selectedBeatmapsetKey) {
-            audioRef.current?.load();
+            clipAudioRef.current?.load();
         }
     }, [reset, selectedBeatmapsetKey, selection?.previewUrl, setTotalLength]);
 
     useEffect(() => {
-        if (audioRef.current) {
-            audioRef.current.volume = volume;
+        for (const audio of [clipAudioRef.current, fullAudioRef.current]) {
+            if (audio) {
+                audio.volume = volume;
+            }
         }
-    }, [selectedBeatmapsetKey, volume]);
+    }, [fullAudioUrl, selectedBeatmapsetKey, volume]);
 
     useEffect(() => {
-        if (audioRef.current) {
-            // `load()` restores the default rate, so both have to follow the setting.
-            audioRef.current.defaultPlaybackRate = playbackRate;
-            audioRef.current.playbackRate = playbackRate;
+        for (const audio of [clipAudioRef.current, fullAudioRef.current]) {
+            if (audio) {
+                // `load()` restores the default rate, so both have to follow the setting.
+                audio.defaultPlaybackRate = playbackRate;
+                audio.playbackRate = playbackRate;
+            }
         }
-    }, [audioReady, playbackRate, selectedBeatmapsetKey]);
+    }, [audioReady, fullAudioUrl, playbackRate, selectedBeatmapsetKey]);
 
     useEffect(() => {
-        const audioIsAvailable = audioReady && audioDuration > 0;
+        const clipIsAvailable = clipReady && clipDuration > 0;
 
-        if (!selectedBeatmapsetKey || audioIsAvailable || audioError) {
+        if (!selectedBeatmapsetKey || clipIsAvailable || clipError) {
             return;
         }
 
         const timeout = window.setTimeout(() => {
-            if (!audioReady || audioDuration <= 0) {
-                setAudioError("The audio preview took too long to load.");
+            if (!clipReady || clipDuration <= 0) {
+                setClipError("The audio preview took too long to load.");
             }
         }, 15_000);
 
         return () => window.clearTimeout(timeout);
-    }, [audioDuration, audioError, audioReady, selectedBeatmapsetKey]);
+    }, [clipDuration, clipError, clipReady, selectedBeatmapsetKey]);
+
+    useEffect(() => {
+        if (!waitingForFullAudio || !selectedBeatmapsetKey) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            setWaitTimedOutKey(selectedBeatmapsetKey);
+        }, 15_000);
+
+        return () => window.clearTimeout(timeout);
+    }, [selectedBeatmapsetKey, waitingForFullAudio]);
 
     useEffect(() => {
         if (!selectedBeatmapKey) {
             return;
         }
 
-        const hasBeatmapTimeline = gameplayStatus === "ready" && beatmapLength > 0;
-        const audioHasSettled = (audioReady && audioDuration > 0) || Boolean(audioError);
+        const audioHasSettled = !waitingForFullAudio && ((audioReady && audioDuration > 0) || Boolean(audioError));
         const beatmapTimelineChanged = timelineBeatmapKeyRef.current !== selectedBeatmapKey;
 
         if (
@@ -374,11 +572,15 @@ const PreviewPlayer = () => {
             && (timelineModeRef.current !== "beatmap" || beatmapTimelineChanged)
         ) {
             const wasPending = timelineModeRef.current === "pending";
-            const audioOffset = audioReady && audioDuration > 0
+            const audioPosition = audioReady && audioDuration > 0
                 ? (audioRef.current?.currentTime ?? 0) * 1000
                 : 0;
-            const timelineLength = Math.max(beatmapLength, previewTime + audioDuration);
-            const initialTimestamp = Math.min(previewTime + audioOffset, timelineLength);
+            const timelineLength = Math.max(beatmapLength, audioOffset + audioDuration);
+            // A new preview starts at the preview point; a later change keeps the audio where it is.
+            const initialTimestamp = Math.min(
+                wasPending ? previewTime : audioOffset + audioPosition,
+                timelineLength,
+            );
 
             timelineModeRef.current = "beatmap";
             timelineBeatmapKeyRef.current = selectedBeatmapKey;
@@ -391,12 +593,11 @@ const PreviewPlayer = () => {
             return;
         }
 
-        const shouldUseAudioTimeline = (
-            gameplayStatus === "restricted"
-            || gameplayStatus === "unsupported"
-            || gameplayStatus === "error"
-            || (gameplayStatus === "ready" && beatmapLength <= 0)
-        );
+        if (hasBeatmapTimeline && timelineModeRef.current === "beatmap") {
+            // The whole song can replace the clip after the timeline started, and it is longer.
+            setTotalLength(Math.max(beatmapLength, audioOffset + audioDuration));
+            return;
+        }
 
         if (shouldUseAudioTimeline && audioReady && audioDuration > 0) {
             // A switch between audio-only sets starts from the previous clip's length, so keep following the audio.
@@ -407,12 +608,11 @@ const PreviewPlayer = () => {
             }
 
             const wasPending = timelineModeRef.current === "pending";
-            const audioTimestamp = Math.min(
-                (audioRef.current?.currentTime ?? 0) * 1000,
-                audioDuration,
-            );
+            const clipTime = audioRef.current?.ended ? 0 : (audioRef.current?.currentTime ?? 0) * 1000;
+            const audioTimestamp = clipTime >= audioDuration ? 0 : clipTime;
 
             timelineModeRef.current = "audio";
+            handoverTimestampRef.current = null;
             setTimestamp(wasPending ? 0 : audioTimestamp);
 
             if (wasPending ? autoStart : isRunning) {
@@ -422,26 +622,29 @@ const PreviewPlayer = () => {
     }, [
         audioDuration,
         audioError,
+        audioOffset,
         audioReady,
         autoStart,
         beatmapLength,
-        gameplayStatus,
+        hasBeatmapTimeline,
         isRunning,
         previewTime,
         selectedBeatmapKey,
         setTimestamp,
         setTotalLength,
+        shouldUseAudioTimeline,
         start,
+        waitingForFullAudio,
     ]);
 
     useEffect(() => {
         const mode = timelineModeRef.current;
-        const start = mode === "beatmap" ? previewTime : 0;
+        const start = mode === "beatmap" ? audioOffset : 0;
 
         setLoopRange(loopPreview && mode !== "pending" && audioDuration > 0 && !audioError
             ? {start, end: start + audioDuration}
             : null);
-    }, [audioDuration, audioError, loopPreview, previewTime, selectedBeatmapKey, setLoopRange, totalLength]);
+    }, [audioDuration, audioError, audioOffset, loopPreview, selectedBeatmapKey, setLoopRange, totalLength]);
 
     useEffect(() => {
         if (
@@ -455,8 +658,19 @@ const PreviewPlayer = () => {
 
     useEffect(() => {
         const audio = audioRef.current;
+        const jumped = seekRevision !== syncedSeekRevisionRef.current;
+        const pendingHandover = jumped ? null : handoverTimestampRef.current;
+        const handedOver = pendingHandover !== null;
+        const position = pendingHandover ?? timestamp;
+
+        if (jumped) {
+            handoverTimestampRef.current = null;
+        }
 
         if (!audio) {
+            handoverTimestampRef.current = null;
+            syncedSeekRevisionRef.current = seekRevision;
+            settleSeek(seekRevision);
             audioPlayPendingRef.current = false;
             return;
         }
@@ -468,6 +682,11 @@ const PreviewPlayer = () => {
             && mediaDuration > 0;
 
         if (!mediaIsReady || audioDuration <= 0 || audioError) {
+            if (audioError) {
+                handoverTimestampRef.current = null;
+            }
+            syncedSeekRevisionRef.current = seekRevision;
+            settleSeek(seekRevision);
             if (!audio.paused) {
                 audio.pause();
             }
@@ -475,26 +694,36 @@ const PreviewPlayer = () => {
             return;
         }
 
-        const audioStartTime = timelineModeRef.current === "beatmap" ? previewTime : 0;
+        handoverTimestampRef.current = null;
+
+        const audioStartTime = timelineModeRef.current === "beatmap" ? audioOffset : 0;
         const audioEndTime = audioStartTime + audioDuration;
         const isInsideAudioWindow = (
-            timestamp >= audioStartTime
-            && timestamp < audioEndTime
+            position >= audioStartTime
+            && position < audioEndTime
         );
+        // While the audio plays the clock follows it, so the two only disagree after a jump. Moving the
+        // audio to a timestamp that a slow frame left behind is what made it stutter.
+        const audioLeadsClock = !audio.paused && !audio.ended && !jumped && !handedOver;
+        // Outside its window the audio waits at the nearer end.
+        const expectedAudioTime = isInsideAudioWindow
+            ? (position - audioStartTime) / 1000
+            : position < audioStartTime ? 0 : audioDuration / 1000;
+        const targetAudioTime = Math.min(expectedAudioTime, mediaDuration);
 
-        if (isInsideAudioWindow) {
-            const expectedAudioTime = (timestamp - audioStartTime) / 1000;
+        audioStartTimeRef.current = audioStartTime;
 
-            if (Math.abs(audio.currentTime - expectedAudioTime) * 1000 > AUDIO_SYNC_TOLERANCE_MS) {
-                audio.currentTime = Math.min(expectedAudioTime, mediaDuration);
+        if (jumped || handedOver) {
+            if (audio.currentTime !== targetAudioTime) {
+                audio.currentTime = targetAudioTime;
             }
-        } else {
-            const boundaryTime = timestamp < audioStartTime ? 0 : audioDuration / 1000;
-
-            if (Math.abs(audio.currentTime - boundaryTime) * 1000 > AUDIO_SYNC_TOLERANCE_MS) {
-                audio.currentTime = Math.min(boundaryTime, mediaDuration);
-            }
+        } else if (!audioLeadsClock && Math.abs(audio.currentTime - targetAudioTime) * 1000 > AUDIO_SYNC_TOLERANCE_MS) {
+            audio.currentTime = targetAudioTime;
         }
+
+        // Every path above leaves the audio where this timestamp wants it, so the clock may follow it again.
+        syncedSeekRevisionRef.current = seekRevision;
+        settleSeek(seekRevision);
 
         const isAtAudioEnd = audio.ended
             && audio.duration - audio.currentTime <= AUDIO_SYNC_TOLERANCE_MS / 1000;
@@ -508,16 +737,7 @@ const PreviewPlayer = () => {
                             audioPlayPendingRef.current = false;
                         }
                     })
-                    .catch((error: DOMException) => {
-                        if (audioRef.current !== audio) {
-                            return;
-                        }
-
-                        audioPlayPendingRef.current = false;
-                        if (error.name !== "AbortError") {
-                            stop();
-                        }
-                    });
+                    .catch((error: unknown) => handleAudioPlayError(audio, error));
             }
         } else {
             if (!audio.paused) {
@@ -528,13 +748,16 @@ const PreviewPlayer = () => {
     }, [
         audioDuration,
         audioError,
+        audioOffset,
         audioReady,
+        handleAudioPlayError,
         isRunning,
-        previewTime,
+        seekRevision,
         selection?.beatmapId,
         selection?.snapshotNumber,
-        stop,
+        settleSeek,
         timestamp,
+        usesFullAudio,
     ]);
 
     if (!selection) {
@@ -589,7 +812,14 @@ const PreviewPlayer = () => {
             setIsExpanded(true);
         }
     };
-    const blurCover = backgroundBlur === "always" || (backgroundBlur === "expanded" && isExpanded);
+    const naturalCoverSize = selection.coverUrl && coverSize?.url === selection.coverUrl ? coverSize : null;
+    const coverScale = naturalCoverSize
+        ? Math.max(canvasSize.width / naturalCoverSize.width, canvasSize.height / naturalCoverSize.height)
+        : 1;
+    const forcedBlurPx = coverScale > 1
+        ? Math.min(MAX_BACKGROUND_BLUR_PX, (coverScale - 1) * FORCED_BLUR_PER_SCALE_PX)
+        : 0;
+    const blurRadiusPx = Math.max(backgroundBlur * MAX_BACKGROUND_BLUR_PX, forcedBlurPx);
     const selectedDifficulty = difficulties.find((difficulty) => (
         difficulty.beatmapId === selection.beatmapId
         && difficulty.snapshotNumber === selection.snapshotNumber
@@ -604,7 +834,8 @@ const PreviewPlayer = () => {
         ? difficulties.filter((difficulty) => difficulty.mode === "osu")
         : [selectedDifficulty];
     const timelineStart = timelineModeRef.current === "beatmap" ? previewTime : 0;
-    const audioWindowEnd = timelineStart + audioDuration;
+    const audioWindowStart = timelineModeRef.current === "beatmap" ? audioOffset : 0;
+    const audioWindowEnd = audioWindowStart + audioDuration;
     const controlsDisabled = totalLength <= 0;
     const playTimeline = (playbackTimestamp: number) => {
         const audio = audioRef.current;
@@ -615,11 +846,11 @@ const PreviewPlayer = () => {
             && audio.readyState > HTMLMediaElement.HAVE_NOTHING
             && Number.isFinite(audio.duration)
             && audio.duration > 0
-            && playbackTimestamp >= timelineStart
+            && playbackTimestamp >= audioWindowStart
             && playbackTimestamp < audioWindowEnd;
 
         if (canPlayAudio) {
-            const expectedAudioTime = (playbackTimestamp - timelineStart) / 1000;
+            const expectedAudioTime = (playbackTimestamp - audioWindowStart) / 1000;
 
             if (Math.abs(audio.currentTime - expectedAudioTime) * 1000 > AUDIO_SYNC_TOLERANCE_MS) {
                 audio.currentTime = Math.min(expectedAudioTime, audio.duration);
@@ -632,12 +863,7 @@ const PreviewPlayer = () => {
                         audioPlayPendingRef.current = false;
                     }
                 })
-                .catch(() => {
-                    if (audioRef.current === audio) {
-                        audioPlayPendingRef.current = false;
-                        stop();
-                    }
-                });
+                .catch((error: unknown) => handleAudioPlayError(audio, error));
         } else {
             audio?.pause();
             audioPlayPendingRef.current = false;
@@ -651,11 +877,11 @@ const PreviewPlayer = () => {
         audioPlayPendingRef.current = false;
     };
     const retryAudio = () => {
-        setAudioError(null);
-        setAudioReady(false);
-        setAudioDuration(0);
+        setClipError(null);
+        setClipReady(false);
+        setClipDuration(0);
         audioPlayPendingRef.current = false;
-        audioRef.current?.load();
+        clipAudioRef.current?.load();
     };
 
     return (
@@ -698,29 +924,29 @@ const PreviewPlayer = () => {
             />
 
             <audio
-                ref={audioRef}
+                ref={clipAudioRef}
                 key={selectedBeatmapsetKey}
                 src={selection.previewUrl}
                 preload="auto"
                 onLoadedMetadata={() => {
-                    const audio = audioRef.current;
+                    const audio = clipAudioRef.current;
 
                     if (audio) {
                         audio.volume = volume;
 
                         if (Number.isFinite(audio.duration)) {
-                            setAudioDuration(audio.duration * 1000);
+                            setClipDuration(audio.duration * 1000);
                         }
                     }
                 }}
                 onCanPlay={() => {
-                    setAudioReady(true);
-                    setAudioError(null);
+                    setClipReady(true);
+                    setClipError(null);
                 }}
                 onError={() => {
-                    setAudioReady(false);
-                    setAudioDuration(0);
-                    setAudioError("The audio preview could not be loaded.");
+                    setClipReady(false);
+                    setClipDuration(0);
+                    setClipError("The audio preview could not be loaded.");
 
                     if (timelineModeRef.current === "audio") {
                         timelineModeRef.current = "pending";
@@ -733,6 +959,28 @@ const PreviewPlayer = () => {
                     audioPlayPendingRef.current = false;
                 }}
             />
+
+            {fullAudioUrl && (
+                <audio
+                    ref={fullAudioRef}
+                    key={fullAudioUrl}
+                    src={fullAudioUrl}
+                    preload="auto"
+                    onCanPlay={() => {
+                        const audio = fullAudioRef.current;
+
+                        // Every seek fires this again; the first one is enough.
+                        if (audio && Number.isFinite(audio.duration) && loadedFullAudio?.url !== fullAudioUrl) {
+                            setLoadedFullAudio({url: fullAudioUrl, duration: audio.duration * 1000});
+                        }
+                    }}
+                    // A song that cannot be played leaves the clip in charge.
+                    onError={fallbackToClip}
+                    onEnded={() => {
+                        audioPlayPendingRef.current = false;
+                    }}
+                />
+            )}
 
             <div
                 ref={canvasViewportRef}
@@ -748,13 +996,12 @@ const PreviewPlayer = () => {
                 {selection.coverUrl && (
                     <div
                         aria-hidden="true"
-                        className={cn(
-                            "absolute bg-cover bg-center",
-                            blurCover
-                                ? "-inset-8 scale-110 blur-lg"
-                                : "inset-0",
-                        )}
-                        style={{backgroundImage: `url(${selection.coverUrl})`}}
+                        className="absolute bg-cover bg-center"
+                        style={{
+                            inset: blurRadiusPx > 0 ? `-${blurRadiusPx * 2}px` : 0,
+                            backgroundImage: `url(${selection.coverUrl})`,
+                            filter: blurRadiusPx > 0 ? `blur(${blurRadiusPx}px)` : undefined,
+                        }}
                     />
                 )}
 
@@ -937,9 +1184,22 @@ const PreviewPlayer = () => {
                         <span>{gameplayNotice}</span>
                     </div>
                 )}
+
+                {gameplayStatus === "ready" && (fullAudioPreparing || waitingForFullAudio) && (
+                    <div
+                        role="status"
+                        className={cn(
+                            "absolute inset-x-0 mx-auto flex w-fit max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-lg bg-black/65 px-2.5 py-1.5 text-center text-xs text-white/85",
+                            gameplayNotice ? "bottom-11" : "bottom-2",
+                        )}
+                    >
+                        <MdLibraryMusic className="size-4 shrink-0"/>
+                        <span>{fullAudioPreparing ? "Preparing full audio…" : "Loading full audio…"}</span>
+                    </div>
+                )}
             </div>
 
-            {audioError && (
+            {audioError && !waitingForFullAudio && (
                 <div
                     role="alert"
                     className="flex items-center justify-between gap-3 bg-red-100 px-4 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
@@ -956,12 +1216,12 @@ const PreviewPlayer = () => {
                 <PreviewPlayerControls
                     disabled={controlsDisabled}
                     startTime={timelineStart}
-                    audioStartTime={timelineStart}
+                    audioStartTime={audioWindowStart}
                     audioEndTime={audioWindowEnd}
                     onPlay={playTimeline}
                     onPause={pauseTimeline}
                 />
-                <PreviewPlayerVolume disabled={Boolean(audioError)}/>
+                <PreviewPlayerVolume disabled={Boolean(audioError && !waitingForFullAudio)}/>
                 <PreviewPlayerSettings
                     isExpanded={isExpanded}
                     onOpenSettings={() => setIsExpanded(false)}

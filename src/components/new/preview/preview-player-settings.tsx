@@ -4,7 +4,7 @@ import Link from "next/link";
 import {MdSettings} from "react-icons/md";
 import PlayerPreferenceFields from "@/components/new/preferences/player-preference-fields";
 import {Popover, PopoverClose, PopoverContent, PopoverTrigger} from "@/components/ui/popover";
-import {usePreferences} from "@/lib/preferences";
+import {formatPlaybackRate, usePreferences} from "@/lib/preferences";
 
 const footerStyles = "rounded font-semibold text-primary-650 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300";
 
@@ -18,7 +18,7 @@ interface PreviewPlayerSettingsProps {
 const PreviewPlayerSettings = ({isExpanded, onOpenSettings, onResetLayout}: PreviewPlayerSettingsProps) => {
     const {playbackRate, playerSize, playerDock} = usePreferences();
     // Settings persist between visits, so a changed speed stays visible.
-    const active = playbackRate !== 1 ? `${playbackRate}×` : "";
+    const active = playbackRate !== 1 ? formatPlaybackRate(playbackRate) : "";
 
     return (
         <Popover>
