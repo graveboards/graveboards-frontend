@@ -1,6 +1,6 @@
 "use client";
 
-import React, {ComponentProps, useCallback, useEffect} from 'react';
+import React, {ComponentProps, useCallback, useEffect, useRef} from 'react';
 import {InfiniteParams, useAPIInfinite} from "@/hooks/use-swr-infinite-wrapper";
 import {cn} from "@/lib/utils";
 import InfiniteScroll from "react-infinite-scroll-component";
@@ -33,6 +33,8 @@ type Props<K extends EndpointKey> = {
     title: string;
     /** The title is the page heading unless the page has its own, such as a queue name. */
     headingLevel?: 1 | 2;
+    /** The first page, loaded on the server; shown until the user changes the list's search, filters or sorting. */
+    initialPage?: EndpointSpecification[K]["page"];
 
     defaultLayout?: Layout;
 
@@ -95,6 +97,7 @@ const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, e
 export function InfiniteResourceList<K extends EndpointKey>({
                                                                 title,
                                                                 headingLevel = 1,
+                                                                initialPage,
                                                                 endpoint,
                                                                 defaultLayout,
                                                                 params = {},
@@ -135,11 +138,15 @@ export function InfiniteResourceList<K extends EndpointKey>({
     const Heading = headingLevel === 1 ? "h1" : "h2";
     const listClassName = cn("overflow-visible", layout === Layout.Grid ? "resource-grid" : "flex flex-col gap-2", classNames?.list);
 
+    // The server loaded the first page for the query the list starts with, so it only stands in for that one.
+    const requestKey = JSON.stringify(query.requestParams);
+    const initialRequestKey = useRef(requestKey);
+    const fallbackPage = requestKey === initialRequestKey.current ? initialPage : undefined;
     const {items, error, size, setSize, isReachingEnd, isEmpty, isValidating} = useAPIInfinite(
         endpoint,
         query.requestParams,
         defaults,
-        undefined,
+        fallbackPage ? {fallbackData: [fallbackPage]} : undefined,
         !grouping && !isBoard,
     );
 
