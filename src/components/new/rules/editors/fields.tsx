@@ -57,6 +57,11 @@ export const LengthInput: FC<NumberInputProps> = ({value, onChange, ariaLabel, p
             onChange={event => setText(event.target.value)}
             onBlur={() => {
                 const next = parseLength(text);
+                // A typo puts back the last value instead of quietly removing the limit.
+                if (next === undefined && text.trim()) {
+                    setText(value === undefined ? "" : formatLength(value));
+                    return;
+                }
                 onChange(next);
                 setText(next === undefined ? "" : formatLength(next));
             }}
