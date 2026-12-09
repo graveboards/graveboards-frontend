@@ -45,12 +45,24 @@ const ruleProblem = (type: RuleType, config: RuleConfig): string | null => {
     return null;
 };
 
-/** Settings as text with keys sorted at every depth, so their order does not matter. */
-const configKey = (config: unknown): string => JSON.stringify(config, (_, value: unknown) => (
-    value && typeof value === "object" && !Array.isArray(value)
-        ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-        : value
-));
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Like the backend, sorts keys and list items at every depth, so their order does not matter. */
+const canonical = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+        return value.map(canonical)
+            .map(item => [JSON.stringify(item), item] as const)
+            .sort(([a], [b]) => compareText(a, b))
+            .map(([, item]) => item);
+    }
+    if (value && typeof value === "object") {
+        return Object.fromEntries(Object.entries(value).sort(([a], [b]) => compareText(a, b)).map(([key, item]) => [key, canonical(item)]));
+    }
+    return value;
+};
+
+/** Settings as text in a fixed order. */
+const configKey = (config: unknown): string => JSON.stringify(canonical(config));
 
 /** Like the backend, a rule with the same type and settings as another is a duplicate, whether it is on or shown. */
 const duplicateKey = (type: RuleType, config: RuleConfig) => `${type}:${configKey(config)}`;
@@ -98,6 +110,9 @@ export const QueueRulesSettings: FC<{queueId: number}> = ({queueId}) => {
     }, [savedRules]);
 
     const change = (next: QueueRule[]) => {
+        // The saved list replaces the draft when the save ends, so edits made meanwhile would be lost.
+        if (saving) return;
+
         touchedRef.current = true;
         setDraft(next);
         setSaveError(null);
@@ -167,9 +182,10 @@ export const QueueRulesSettings: FC<{queueId: number}> = ({queueId}) => {
                         Requests that break a rule that is switched on are turned away.
                     </p>
                 </div>
+                {/* Saving replaces every rule, so nothing can be added to a list that failed to load. */}
                 <Popover open={adding} onOpenChange={setAdding}>
                     <PopoverTrigger asChild>
-                        <Button rounded="lg" size="sm" disabled={!loaded}><MdAdd className="size-5" aria-hidden="true"/>Add rule</Button>
+                        <Button rounded="lg" size="sm" disabled={!loaded || error}><MdAdd className="size-5" aria-hidden="true"/>Add rule</Button>
                     </PopoverTrigger>
                     <PopoverContent align="end" className="max-h-[min(34rem,var(--radix-popover-content-available-height))] w-88 max-w-[calc(100vw-2rem)] overflow-y-auto p-4">
                         <div className="flex flex-col gap-3">
