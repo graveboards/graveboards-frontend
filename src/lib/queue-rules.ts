@@ -20,6 +20,9 @@ import {
 import type {NestedRule, RuleConfig, RuleType} from "@/types/rule";
 import {Genre, GenreInt, Language, LanguageInt} from "@/types/beatmapset";
 
+/** The main queue: it only hands out leaderboards, nobody mods maps there. Created first, so always 1. */
+export const LEADERBOARD_QUEUE_ID = 1;
+
 const RULE_ICONS: Record<RuleType, {label: string; icon: IconType}> = {
     rate_limit: {label: "Request limit", icon: MdRepeat},
     cooldown: {label: "Cooldown", icon: MdHourglassEmpty},

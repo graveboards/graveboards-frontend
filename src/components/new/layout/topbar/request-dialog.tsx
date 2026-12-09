@@ -426,13 +426,11 @@ const RequestDialog: FC<RequestDialogProps> = ({open, onOpenChange}) => {
                             </div>
 
                             <RequestBeatmapsetCard
-                                open={open}
                                 status={beatmapStatus}
                                 beatmapsetId={beatmapsetId}
                                 beatmapset={activeBeatmapset}
                                 beatmapsetBlocked={beatmapsetBlocked}
                                 errorMessage={isSameBeatmapset ? preflight.errorMessage : null}
-                                onPreview={() => onOpenChange(false)}
                                 onRetry={handleRetry}
                             />
 
