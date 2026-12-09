@@ -2,6 +2,7 @@
 
 import React, {FC} from "react";
 
+import {RequestBoard} from "@/components/new/request-board/request-board";
 import RequestCard from "@/components/requests/cards/request-card";
 import RequestCardSkeleton from "@/components/requests/cards/request-card-skeleton";
 import {InfiniteResourceList, Layout} from "@/components/new/infinite-resource-list";
@@ -22,6 +23,8 @@ interface RequestsProps {
     showFilters?: boolean;
     showSearch?: boolean;
     editMode?: boolean;
+    /** Offers the board view, for queue staff, who can move requests between statuses. */
+    showBoard?: boolean;
 }
 
 const Requests: FC<RequestsProps> = ({
@@ -38,7 +41,8 @@ const Requests: FC<RequestsProps> = ({
                                          showGrouping = true,
                                          showFilters = true,
                                          showSearch = true,
-                                         editMode = false
+                                         editMode = false,
+                                         showBoard = false
                                      }) => {
     const id = title?.toLowerCase().replace(" ", "-");
 
@@ -46,6 +50,8 @@ const Requests: FC<RequestsProps> = ({
         <InfiniteResourceList
             title={title}
             id={id}
+            // The same list on the manage page keeps its own choices, such as the board.
+            storageId={editMode ? `${id}:manage` : id}
             endpoint={RequestsEndpoint}
             params={{filters, sorting, search}}
             defaults={{filters: defaultFilters, sorting: defaultSorting, search: defaultSearch}}
@@ -66,6 +72,7 @@ const Requests: FC<RequestsProps> = ({
             showGrouping={showGrouping}
             showFilters={showFilters}
             showSearch={showSearch}
+            renderBoard={showBoard ? (boardParams) => <RequestBoard params={boardParams}/> : undefined}
         />
     );
 };

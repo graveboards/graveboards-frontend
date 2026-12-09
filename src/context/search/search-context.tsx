@@ -5,10 +5,11 @@ import {useResourceListQuery} from "@/hooks/use-resource-list-query";
 import {BeatmapListingsEndpoint, BeatmapsetListingsEndpoint, QueuesEndpoint, RequestsEndpoint} from "@/types/endpoints";
 
 function useSearchFilterQueries() {
-    const beatmapsets = useResourceListQuery(BeatmapsetListingsEndpoint, {});
-    const beatmaps = useResourceListQuery(BeatmapListingsEndpoint, {});
-    const queues = useResourceListQuery(QueuesEndpoint, {});
-    const requests = useResourceListQuery(RequestsEndpoint, {});
+    // The ids keep what the user filters and sorts by in the search bar across visits.
+    const beatmapsets = useResourceListQuery(BeatmapsetListingsEndpoint, {}, undefined, "search:beatmapsets");
+    const beatmaps = useResourceListQuery(BeatmapListingsEndpoint, {}, undefined, "search:beatmaps");
+    const queues = useResourceListQuery(QueuesEndpoint, {}, undefined, "search:queues");
+    const requests = useResourceListQuery(RequestsEndpoint, {}, undefined, "search:requests");
 
     return {
         beatmapsets: {...beatmapsets, endpointKey: BeatmapsetListingsEndpoint.key},

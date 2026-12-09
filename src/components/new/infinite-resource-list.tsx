@@ -1,10 +1,10 @@
 "use client";
 
-import React, {ComponentProps, useEffect} from 'react';
+import React, {ComponentProps, useCallback, useEffect} from 'react';
 import {InfiniteParams, useAPIInfinite} from "@/hooks/use-swr-infinite-wrapper";
 import {cn} from "@/lib/utils";
 import InfiniteScroll from "react-infinite-scroll-component";
-import {MdClose, MdGridView, MdOutlineViewAgenda, MdSearch} from "react-icons/md";
+import {MdClose, MdGridView, MdOutlineViewAgenda, MdOutlineViewKanban, MdSearch} from "react-icons/md";
 import clsx from "clsx";
 import {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/types/endpoints";
 import {useDebouncedValue} from "@/hooks/use-debounced-value";
@@ -14,11 +14,16 @@ import {ResourceSorting} from "./resource-controls/resource-sorting";
 import {ResourceGroupingControl} from "./resource-controls/resource-grouping";
 import {ServerGroupedResources} from "./resource-controls/server-grouped-resources";
 import {usePreferences} from "@/lib/preferences";
+import {readListState, writeListState} from "@/lib/list-state";
 
 export enum Layout {
     List = "list",
     Grid = "grid",
 }
+
+/** The board is not a card layout: it replaces the list with one that has a column per status. */
+export const BOARD_VIEW = "board";
+export type ListView = Layout | typeof BOARD_VIEW;
 
 const SEARCH_DEBOUNCE_MS = 500;
 
@@ -42,6 +47,10 @@ type Props<K extends EndpointKey> = {
     editMode?: boolean;
     /** Page-level buttons shown after the list controls. */
     actions?: React.ReactNode;
+    /** Offers a board view; given the list's search, filters and sorting, it replaces the list. */
+    renderBoard?: (params: InfiniteParams<K>) => React.ReactNode;
+    /** Where the user's view, filters, sorting and grouping are remembered; the list's id unless given. */
+    storageId?: string;
 
     loader: (view: Layout) => React.ReactNode;
     itemKey: (item: ItemOf<K>, index: number) => React.Key;
@@ -52,13 +61,33 @@ type Props<K extends EndpointKey> = {
     }
 } & ComponentProps<"div">;
 
-/** The page's own layout, or the user's preferred one where the list offers a switch. Switching on the page wins. */
-const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, editMode: boolean) => {
+/**
+ * The page's own layout, or the user's preferred one where the list offers a switch. Switching on the page wins,
+ * and is remembered under the list's id.
+ */
+const useListLayout = (defaultLayout: Layout | undefined, switchable: boolean, editMode: boolean, hasBoard: boolean, persistId?: string) => {
     const {listLayout} = usePreferences();
-    const [chosenLayout, setLayout] = React.useState<Layout | null>(null);
+    const [remembered, setRemembered] = React.useState<ListView | null>(null);
+    const [switched, setSwitched] = React.useState<ListView | null>(null);
     const preferredLayout = switchable && listLayout !== "page" ? listLayout as Layout : defaultLayout ?? Layout.Grid;
 
-    return [editMode ? Layout.List : chosenLayout ?? preferredLayout, setLayout] as const;
+    // Read after mounting, so the first render matches what the server rendered.
+    useEffect(() => setRemembered((readListState(persistId).view as ListView | undefined) ?? null), [persistId]);
+
+    const setLayout = useCallback((layout: ListView) => {
+        setSwitched(layout);
+        writeListState(persistId, {view: layout});
+    }, [persistId]);
+
+    // A remembered view the list no longer offers is ignored.
+    const offered = (layout: ListView | null) => (
+        layout === BOARD_VIEW ? hasBoard : layout !== null && switchable
+    ) ? layout : null;
+    const chosenLayout = offered(switched) ?? offered(remembered);
+    const chosenBoard = hasBoard && chosenLayout === BOARD_VIEW;
+
+    // Edit mode is a list, which the board may replace when it is offered.
+    return [chosenBoard ? BOARD_VIEW : editMode ? Layout.List : chosenLayout ?? preferredLayout, setLayout] as const;
 };
 
 export function InfiniteResourceList<K extends EndpointKey>({
@@ -80,15 +109,24 @@ export function InfiniteResourceList<K extends EndpointKey>({
                                                                 showGrouping = true,
                                                                 editMode = false,
                                                                 actions,
+                                                                renderBoard,
+                                                                storageId,
                                                                 ...props
                                                             }: Props<K>) {
-    if (editMode) {
+    // Edit mode is always a list, unless a board is offered as the one other choice.
+    if (editMode && !renderBoard) {
         showLayoutSwitch = false;
     }
 
-    const [layout, setLayout] = useListLayout(defaultLayout, showLayoutSwitch, editMode);
-    const query = useResourceListQuery(endpoint, params, defaults);
-    const canGroup = showGrouping && query.groupingOptions.length > 0;
+    const persistId = storageId ?? props.id;
+    const [view, setLayout] = useListLayout(defaultLayout, showLayoutSwitch, editMode, Boolean(renderBoard), persistId);
+    const isBoard = view === BOARD_VIEW;
+    const layout = view === BOARD_VIEW ? Layout.List : view;
+    const layouts: ListView[] = editMode ? [Layout.List] : [Layout.List, Layout.Grid];
+    if (renderBoard) layouts.push(BOARD_VIEW);
+    const query = useResourceListQuery(endpoint, params, defaults, persistId);
+    // A board already has a column per status, which is the grouping that matters there.
+    const canGroup = showGrouping && !isBoard && query.groupingOptions.length > 0;
     showControls = showControls && (canGroup || showLayoutSwitch || showSearch || showFilters || showSorting);
     const grouping = canGroup ? query.selectedGrouping : undefined;
     const listClassName = cn("overflow-visible", layout === Layout.Grid ? "resource-grid" : "flex flex-col gap-2", classNames?.list);
@@ -98,7 +136,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
         query.requestParams,
         defaults,
         undefined,
-        !grouping,
+        !grouping && !isBoard,
     );
 
     useEffect(() => {
@@ -106,7 +144,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
             return;
         }
 
-        if (grouping || error || isEmpty || isReachingEnd || isValidating) {
+        if (isBoard || grouping || error || isEmpty || isReachingEnd || isValidating) {
             return;
         }
 
@@ -120,7 +158,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
         }, 0);
 
         return () => clearTimeout(timeout);
-    }, [grouping, error, isEmpty, isReachingEnd, isValidating, items.length, setSize, size]);
+    }, [isBoard, grouping, error, isEmpty, isReachingEnd, isValidating, items.length, setSize, size]);
 
     return (
         <section
@@ -136,7 +174,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                     <div className="relative flex max-w-full flex-wrap items-center justify-end gap-2 self-end @min-[30rem]/page:gap-4">
                         {showControls && canGroup && <ResourceGroupingControl options={query.groupingOptions} value={query.grouping} onChange={query.setGrouping}/>}
                         {showControls && canGroup && (showLayoutSwitch || showSearch || showFilters || showSorting) && <ControlsDivider/>}
-                        {showControls && showLayoutSwitch && <LayoutSwitch layout={layout} setLayout={setLayout}/>}
+                        {showControls && showLayoutSwitch && <LayoutSwitch layout={view} setLayout={setLayout} layouts={layouts}/>}
                         {showControls && showLayoutSwitch && (showSearch || showFilters || showSorting) && <ControlsDivider/>}
                         {showControls && (showSearch || showFilters || showSorting) && (
                             <div className="flex gap-2 relative">
@@ -171,12 +209,14 @@ export function InfiniteResourceList<K extends EndpointKey>({
                 <ResourceFilterChips endpointKey={endpoint.key} conditions={query.filterDraft}
                     appliedConditions={query.conditions} onRemove={query.removeFilterCondition}/>
             )}
-            {!grouping && error && (
+            {!isBoard && !grouping && error && (
                 <p role="alert" className="text-center text-primary-500">
                     Failed to load resources. Try adjusting your filters or retry shortly.
                 </p>
             )}
-            {grouping ? (
+            {isBoard && renderBoard ? (
+                renderBoard(query.requestParams)
+            ) : grouping ? (
                 <ServerGroupedResources endpoint={endpoint} params={query.requestParams} grouping={grouping}
                     className={listClassName} loader={loader(layout)} itemKey={itemKey}
                     renderItem={item => renderItem(item, layout, editMode)}/>
@@ -197,7 +237,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                     ))}
                 </InfiniteScroll>
             )}
-            {!grouping && isEmpty && (
+            {!isBoard && !grouping && isEmpty && (
                 <div className="flex flex-col items-center justify-center py-12">
                     <p className="text-center text-2xl font-semibold text-tertiary-400">No results found</p>
                     <p className="text-center text-md text-muted-foreground text-tertiary-600">Try adjusting your search
@@ -214,11 +254,18 @@ export const ControlsDivider = () => {
     );
 }
 
-export const LayoutSwitch = ({layout, setLayout}: {
-    layout: Layout,
-    setLayout: (layout: Layout) => void
+const layoutOptions = {
+    [Layout.List]: {label: "List", Icon: MdOutlineViewAgenda},
+    [Layout.Grid]: {label: "Grid", Icon: MdGridView},
+    [BOARD_VIEW]: {label: "Board", Icon: MdOutlineViewKanban},
+} as const;
+
+export const LayoutSwitch = <V extends ListView = Layout>({layout, setLayout, layouts = [Layout.List, Layout.Grid] as V[]}: {
+    layout: V,
+    setLayout: (layout: V) => void,
+    layouts?: readonly V[],
 }) => {
-    const nextLayout = layout === Layout.Grid ? Layout.List : Layout.Grid;
+    const nextLayout = layouts[(layouts.indexOf(layout) + 1) % layouts.length];
 
     return (
         <>
@@ -228,35 +275,35 @@ export const LayoutSwitch = ({layout, setLayout}: {
                     isActive={true}
                     ariaLabel={`Switch to ${nextLayout} view`}
                 >
-                    <div
-                        className={cn("items-center gap-1.5 pr-1", layout === Layout.Grid ? 'flex' : 'hidden')}>
-                        <MdGridView className="size-5"/>
-                        Grid
-                    </div>
-                    <div
-                        className={cn("items-center gap-1.5 pr-1", layout === Layout.List ? 'flex' : 'hidden')}>
-                        <MdOutlineViewAgenda className="size-5"/>
-                        List
-                    </div>
+                    {layouts.map((option) => {
+                        const {label, Icon} = layoutOptions[option];
+
+                        return (
+                            <div key={option}
+                                 className={cn("items-center gap-1.5 pr-1", layout === option ? 'flex' : 'hidden')}>
+                                <Icon className="size-5"/>
+                                {label}
+                            </div>
+                        );
+                    })}
                 </LayoutSwitchButton>
             </div>
             <div className="hidden gap-2 @min-[30rem]/page:flex">
-                <LayoutSwitchButton
-                    onClick={() => setLayout(Layout.List)}
-                    isActive={layout === Layout.List}
-                    ariaLabel="Use list view"
-                    ariaPressed={layout === Layout.List}
-                >
-                    <MdOutlineViewAgenda className="size-5"/>
-                </LayoutSwitchButton>
-                <LayoutSwitchButton
-                    onClick={() => setLayout(Layout.Grid)}
-                    isActive={layout === Layout.Grid}
-                    ariaLabel="Use grid view"
-                    ariaPressed={layout === Layout.Grid}
-                >
-                    <MdGridView className="size-5"/>
-                </LayoutSwitchButton>
+                {layouts.map((option) => {
+                    const {label, Icon} = layoutOptions[option];
+
+                    return (
+                        <LayoutSwitchButton
+                            key={option}
+                            onClick={() => setLayout(option)}
+                            isActive={layout === option}
+                            ariaLabel={`Use ${label.toLowerCase()} view`}
+                            ariaPressed={layout === option}
+                        >
+                            <Icon className="size-5"/>
+                        </LayoutSwitchButton>
+                    );
+                })}
             </div>
         </>
     )

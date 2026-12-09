@@ -24,6 +24,7 @@ export const ManageQueueContent: FC<{queue: Queue}> = ({queue}) => {
                     }
                 ]}
                 editMode={true}
+                showBoard
             />
         </div>
     );

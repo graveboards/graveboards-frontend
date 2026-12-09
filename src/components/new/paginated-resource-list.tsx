@@ -801,7 +801,7 @@ export function PaginatedResourceList<K extends EndpointKey>({
     ...sectionProps
 }: Props<K>) {
     const navigationMode = navigation.mode ?? "pagination";
-    const query = useResourceListQuery(endpoint, params, defaults);
+    const query = useResourceListQuery(endpoint, params, defaults, id);
     const [layout, setLayout] = useState<Layout>(
         editMode ? Layout.List : defaultLayout ?? Layout.Grid,
     );

@@ -28,13 +28,15 @@ interface RequestPanelProps {
     showQueue?: boolean;
     /** On the queue's manage page, where the status list offers what staff may set. */
     editMode?: boolean;
+    /** A shorter card with smaller cover art, for boards where many cards share the screen. */
+    compact?: boolean;
 }
 
 const numberFormat = new Intl.NumberFormat("en", {
     notation: "compact",
 });
 
-const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, editMode = false}) => {
+const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, editMode = false, compact = false}) => {
     const [isHovered, setHover] = useState(false);
     const pathname = usePathname();
     const {selectBeatmap} = useBeatmapPreview();
@@ -65,7 +67,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
     };
 
     return (
-        <div className={cn("group/request-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-64 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500", showQueueFooter && "h-70")}>
+        <div className={cn("group/request-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500", compact ? "h-52" : "h-64", showQueueFooter && "h-70")}>
             <Link
                 href={getBeatmapsetPath(request.beatmapset_id)}
                 target="_blank"
@@ -100,10 +102,11 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
                                 onClick={handlePreview}
                                 disabled={!previewBeatmap}
                                 aria-label={`Preview ${title}`}
-                                className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border"
+                                className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border max-md:relative max-md:overflow-visible max-md:px-2.5 max-md:after:absolute max-md:after:-inset-x-2 max-md:after:-inset-y-1.5"
                             >
                                 <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
-                                PREVIEW
+                                {/* Phones get the icon alone, a wider target; the label stays for screen readers. */}
+                                <span className="max-md:sr-only">PREVIEW</span>
                             </Button>
                             <div
                                 className="bg-black/80 text-white rounded-lg p-1.5 leading-none text-sm overflow-hidden box-border">
@@ -113,7 +116,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
                     </div>
 
                     <div className="absolute bottom-0 w-full text-white">
-                        <div className="text-lg font-bold leading-6 text-shadow-md text-shadow-black/40">
+                        <div className={cn("text-lg font-bold leading-6 text-shadow-md text-shadow-black/40", compact && "line-clamp-2")}>
                             {title}
                         </div>
                         <ArtistLabel artist={beatmapset && format.artist(beatmapset)} trackId={beatmapset?.track_id}
