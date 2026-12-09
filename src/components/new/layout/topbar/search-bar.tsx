@@ -158,6 +158,10 @@ const SearchBar: FC = () => {
                 ref={inputRef}
                 value={value}
                 onChange={handleChange}
+                // A search input clears itself on Escape, which would also clear the results; keep the text instead.
+                onKeyDown={(event) => {
+                    if (event.key === "Escape") event.preventDefault();
+                }}
                 type="search"
                 aria-label="Search"
                 className="h-full w-0 min-w-0 flex-1 rounded-full px-12 [&::-webkit-search-cancel-button]:appearance-none caret-primary-500 outline-tertiary-400 dark:outline-hidden border-2 border-tertiary-200 dark:border-0 bg-white dark:bg-tertiary-900 dark:focus:bg-tertiary-800 transition-colors"
