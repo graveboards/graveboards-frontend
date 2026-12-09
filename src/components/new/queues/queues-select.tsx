@@ -16,9 +16,12 @@ import {useAuth} from "@/context/auth-context";
 interface SelectQueuesProps {
     maxSelections?: number;
     onSelect: (queues: Queue[]) => void;
+    /** Ties the picker to a visible label and help text. */
+    labelledBy?: string;
+    describedBy?: string;
 }
 
-const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
+const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect, labelledBy, describedBy}) => {
     const {isAuthenticated, isLoading: authLoading} = useAuth();
     const canFetchQueues = isAuthenticated && !authLoading;
     const pathname = usePathname();
@@ -84,7 +87,7 @@ const QueuesSelect: FC<SelectQueuesProps> = ({maxSelections = 3, onSelect}) => {
                 isEmpty={!availableQueues.size} hasError={Boolean(error)}
                 onLoadMore={() => void setSize(size => size + 1)} onRetry={() => void mutate()}
                 contentProps={{container, collisionPadding: 12, className: "max-h-[min(19.25rem,var(--radix-dropdown-menu-content-available-height))]"}}
-                trigger={<SelectTrigger ref={triggerRef} aria-label="Select queues" className="w-full text-base"
+                trigger={<SelectTrigger ref={triggerRef} aria-label={labelledBy ? undefined : "Select queues"} aria-labelledby={labelledBy} aria-describedby={describedBy} className="w-full text-base"
                     chips={selected.length ? (
                         <ul aria-label="Selected queues" className="flex flex-wrap gap-1.5">
                             {selected.map(item => (

@@ -150,13 +150,15 @@ const RequestDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <span className="font-semibold dark:text-white">
-                                Queue(s)<span className="text-red-500">*</span>
+                            <span id={`${fieldId}-queues`} className="font-semibold dark:text-white">
+                                Queue(s)<span className="text-red-500" aria-hidden="true">*</span>
+                                <span className="sr-only"> (required)</span>
                             </span>
 
-                            <QueuesSelect maxSelections={MAX_REQUEST_QUEUES} onSelect={handleQueuesChange}/>
+                            <QueuesSelect maxSelections={MAX_REQUEST_QUEUES} onSelect={handleQueuesChange}
+                                labelledBy={`${fieldId}-queues`} describedBy={`${fieldId}-queues-help`}/>
 
-                            <span className="px-2 text-sm text-tertiary-600 dark:text-tertiary-400">
+                            <span id={`${fieldId}-queues-help`} className="px-2 text-sm text-tertiary-600 dark:text-tertiary-400">
                                 You can select up to {MAX_REQUEST_QUEUES} queues at once.
                             </span>
                         </div>

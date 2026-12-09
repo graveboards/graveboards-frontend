@@ -65,7 +65,7 @@ const GridBeatmapCard: FC<GridBeatmapCardProps> = ({beatmap}) => {
                                     onClick={() => selectBeatmap(
                                         createBeatmapPreviewSelection(beatmap, beatmapset)
                                     )}
-                                    aria-label={`Preview ${beatmap.version}`}
+                                    aria-label={`Preview ${format.title(beatmapset)} (${beatmap.version})`}
                                     className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border"
                                 >
                                     <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
