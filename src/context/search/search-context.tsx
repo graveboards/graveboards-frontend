@@ -3,13 +3,17 @@
 import React, {createContext, FC, useCallback, useContext, useRef, useState} from "react";
 import {useResourceListQuery} from "@/hooks/use-resource-list-query";
 import {BeatmapListingsEndpoint, BeatmapsetListingsEndpoint, QueuesEndpoint, RequestsEndpoint} from "@/types/endpoints";
+import type {SearchQueryScope} from "@/types/search";
+
+/** The browser-storage id under which a search scope remembers its filters and sorting. */
+export const searchListId = (scope: SearchQueryScope) => `search:${scope}`;
 
 function useSearchFilterQueries() {
     // The ids keep what the user filters and sorts by in the search bar across visits.
-    const beatmapsets = useResourceListQuery(BeatmapsetListingsEndpoint, {}, undefined, "search:beatmapsets");
-    const beatmaps = useResourceListQuery(BeatmapListingsEndpoint, {}, undefined, "search:beatmaps");
-    const queues = useResourceListQuery(QueuesEndpoint, {}, undefined, "search:queues");
-    const requests = useResourceListQuery(RequestsEndpoint, {}, undefined, "search:requests");
+    const beatmapsets = useResourceListQuery(BeatmapsetListingsEndpoint, {}, undefined, searchListId("beatmapsets"));
+    const beatmaps = useResourceListQuery(BeatmapListingsEndpoint, {}, undefined, searchListId("beatmaps"));
+    const queues = useResourceListQuery(QueuesEndpoint, {}, undefined, searchListId("queues"));
+    const requests = useResourceListQuery(RequestsEndpoint, {}, undefined, searchListId("requests"));
 
     return {
         beatmapsets: {...beatmapsets, endpointKey: BeatmapsetListingsEndpoint.key},

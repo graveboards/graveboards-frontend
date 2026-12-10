@@ -5,6 +5,7 @@ import {useRouter, useSearchParams} from "next/navigation";
 import {SearchQueryScope} from "@/types/search";
 import {PageTab, PageTabs} from "@/components/new/layout/page-tabs";
 import {useSearch} from "@/context/search/search-context";
+import {getSearchPath} from "@/lib/search-url";
 
 const items: Record<SearchQueryScope, { label: string }> = {
     beatmapsets: {label: "Beatmapsets"},
@@ -16,7 +17,7 @@ const items: Record<SearchQueryScope, { label: string }> = {
 const SearchScopeBar = () => {
     const {replace, push} = useRouter();
     const searchParams = useSearchParams();
-    const {cancelPendingSearch} = useSearch();
+    const {cancelPendingSearch, filterQueries} = useSearch();
 
     const scope = searchParams.get("scope") as SearchQueryScope ?? "beatmapsets";
     const q = searchParams.get("q");
@@ -26,13 +27,7 @@ const SearchScopeBar = () => {
     const handleScopeChange = (scope: SearchQueryScope) => {
         cancelPendingSearch();
 
-        const params = new URLSearchParams();
-        params.set("scope", scope);
-        if (q) {
-            params.set("q", q);
-        }
-
-        const nextUrl = `/search?${params.toString()}`;
+        const nextUrl = getSearchPath({scope, q, conditions: filterQueries[scope].conditions});
 
         if (isActive(scope)) {
             replace(nextUrl);

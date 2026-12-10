@@ -7,8 +7,16 @@ import {useSearch} from "@/context/search/search-context";
 import BeatmapListings from "@/components/new/beatmap-listings";
 import Queues from "@/components/new/queues";
 import Requests from "@/components/new/requests";
+import SearchUrlSync from "@/components/new/search/search-url-sync";
 
-const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
+const SearchContent = ({scope}: { scope: SearchQueryScope }) => (
+    <>
+        <SearchUrlSync scope={scope}/>
+        <SearchResults scope={scope}/>
+    </>
+);
+
+const SearchResults = ({scope}: { scope: SearchQueryScope }) => {
     const {search, filterQueries} = useSearch();
     const filterQuery = filterQueries[scope] ?? filterQueries.beatmapsets;
 

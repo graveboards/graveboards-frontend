@@ -8,6 +8,8 @@ import {useSearch} from "@/context/search/search-context";
 import {ResourceFilters, ResourceFilterChips} from "@/components/new/resource-controls/resource-filters";
 import type {SearchQueryScope} from "@/types/search";
 import {cn} from "@/lib/utils";
+import {getSearchPath} from "@/lib/search-url";
+import type {FilterCondition} from "@/components/new/resource-controls/filter-state";
 
 const SEARCH_DEBOUNCE_MS = 500;
 
@@ -98,18 +100,16 @@ const SearchBar: FC = () => {
         setSearch(q);
     }, [cancelPendingSearch, pathname, q, setSearch]);
 
-    const openSearch = (query: string, currentScope: string, currentPathname: string) => {
-        const params = new URLSearchParams();
-        params.set("scope", currentScope);
-
-        if (query) {
-            params.set("q", query);
-        }
-
+    const openSearch = (
+        query: string,
+        currentScope: string,
+        currentPathname: string,
+        conditions: readonly FilterCondition[] = filterQuery.conditions,
+    ) => {
         pushedQueryRef.current = query;
         isSelfSearchNavRef.current = currentPathname !== "/search";
 
-        replace(`/search?${params.toString()}`, {scroll: false});
+        replace(getSearchPath({scope: currentScope as SearchQueryScope, q: query, conditions}), {scroll: false});
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,7 +142,7 @@ const SearchBar: FC = () => {
         if (pathname !== "/search" || value !== q) {
             cancelPendingSearch();
             setSearch(value);
-            openSearch(value, scope, pathname);
+            openSearch(value, scope, pathname, conditions);
         }
     };
 

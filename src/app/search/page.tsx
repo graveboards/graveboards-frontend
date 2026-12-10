@@ -1,6 +1,6 @@
 import React from 'react';
 import SearchContent from "@/components/new/search/search-content";
-import {SearchQueryScope} from "@/types/search";
+import {isSearchScope} from "@/lib/search-url";
 
 interface PageProps {
     searchParams: Promise<{ scope?: string }>;
@@ -9,9 +9,10 @@ interface PageProps {
 const Page = async ({searchParams}: PageProps) => {
     const sp = await searchParams;
 
-    const scope = sp.scope ?? "beatmapsets";
+    const requestedScope = sp.scope ?? null;
+    const scope = isSearchScope(requestedScope) ? requestedScope : "beatmapsets";
 
-    return <SearchContent scope={scope as SearchQueryScope}/>;
+    return <SearchContent scope={scope}/>;
 };
 
 export default Page;
