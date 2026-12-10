@@ -29,7 +29,13 @@ const Sidebar: FC = () => {
     // Escape closes it, and focus goes back to the menu button.
     const closeRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
-        if (!open || !window.matchMedia("(max-width: 767.98px)").matches) return;
+        // The same breakpoint as `max-md`; widening to desktop closes the sidebar, which lifts the inert page.
+        const phone = window.matchMedia("(width < 48rem)");
+        if (!open || !phone.matches) return;
+        const closeOnDesktop = () => {
+            if (!phone.matches) setOpen(false);
+        };
+        phone.addEventListener("change", closeOnDesktop);
         const sidebar = closeRef.current?.closest("aside");
         const page = sidebar?.nextElementSibling;
         page?.setAttribute("inert", "");
@@ -39,6 +45,7 @@ const Sidebar: FC = () => {
         };
         document.addEventListener("keydown", closeOnEscape);
         return () => {
+            phone.removeEventListener("change", closeOnDesktop);
             document.removeEventListener("keydown", closeOnEscape);
             page?.removeAttribute("inert");
             if (sidebar?.contains(document.activeElement)) {
