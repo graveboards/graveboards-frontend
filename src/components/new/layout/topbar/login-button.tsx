@@ -26,18 +26,20 @@ const LoginButton = () => {
 
     return (
         isDisabled ? (
-            <div
+            // Stays a named button while loading, so it can still be found and seen as busy.
+            <button type="button" disabled aria-busy="true" aria-label="Log In"
                 className="h-14 px-4 items-center gap-2 rounded-full bg-tertiary-500 shrink-0 hidden sm:flex justify-center transition-all duration-300 ease-in-out">
-                <FaCircleNotch className="size-6 text-white animate-spin"/>
-            </div>
+                <FaCircleNotch className="size-6 text-white animate-spin" aria-hidden="true"/>
+            </button>
         ) : (
             <button
+                type="button"
                 className="h-14 px-6 items-center gap-2 rounded-full bg-primary-500 hover:bg-primary-400 active:bg-primary-300 shrink-0 hidden sm:flex justify-center transition-all duration-300 ease-in-out"
                 onClick={() => {
                     startTransition(() => action(`${window.location.pathname}${window.location.search}`));
                     setDisabled(true);
                 }}>
-                <MdPerson className="size-6 text-white"/>
+                <MdPerson className="size-6 text-white" aria-hidden="true"/>
                 <span className="text-white">Log In</span>
             </button>
         )

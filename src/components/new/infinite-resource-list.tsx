@@ -136,6 +136,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
     showControls = showControls && (canGroup || showLayoutSwitch || showSearch || showFilters || showSorting);
     const grouping = canGroup ? query.selectedGrouping : undefined;
     const Heading = headingLevel === 1 ? "h1" : "h2";
+    const titleId = React.useId();
     const listClassName = cn("overflow-visible", layout === Layout.Grid ? "resource-grid" : "flex flex-col gap-2", classNames?.list);
 
     // The server loaded the first page for the query the list starts with, so it only stands in for that one.
@@ -173,11 +174,12 @@ export function InfiniteResourceList<K extends EndpointKey>({
 
     return (
         <section
+            aria-labelledby={titleId}
             className={cn("flex flex-col gap-4", className)}
             {...props}
         >
             <header className="flex flex-col justify-between gap-2 lg:@min-[45rem]/page:flex-row">
-                <Heading className="text-2xl font-semibold truncate transition-all duration-300 ease-in-out">
+                <Heading id={titleId} className="text-2xl font-semibold truncate transition-all duration-300 ease-in-out">
                     {title}
                 </Heading>
 
@@ -229,7 +231,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                 renderBoard(query.requestParams)
             ) : grouping ? (
                 <ServerGroupedResources endpoint={endpoint} params={query.requestParams} grouping={grouping}
-                    className={listClassName} loader={loader(layout)} itemKey={itemKey}
+                    groupHeadingLevel={headingLevel === 1 ? 2 : 3} className={listClassName} loader={loader(layout)} itemKey={itemKey}
                     renderItem={item => renderItem(item, layout, editMode)}/>
             ) : (
                 <InfiniteScroll
@@ -242,7 +244,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                     scrollThreshold={0.9}
                 >
                     {/* The list roles sit on layout-free wrappers, so the cards stay the grid or flex items. */}
-                    <div role="list" className="contents">
+                    <div role="list" aria-busy={isValidating} className="contents">
                         {items.map((item, idx) => (
                             <div key={itemKey(item, idx)} role="listitem" className="contents">
                                 {renderItem(item, layout, editMode)}
@@ -252,7 +254,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                 </InfiniteScroll>
             )}
             {!isBoard && !grouping && isEmpty && (
-                <div className="flex flex-col items-center justify-center py-12">
+                <div role="status" className="flex flex-col items-center justify-center py-12">
                     <p className="text-center text-2xl font-semibold text-tertiary-400">No results found</p>
                     <p className="text-center text-md text-muted-foreground text-tertiary-600">Try adjusting your search
                         criteria or filters.</p>
@@ -409,6 +411,9 @@ export const Search = ({search, setSearch}: {
                 id={inputId}
                 ref={inputRef}
                 aria-label="Search resources"
+                // Collapsed, the field has no width, so it leaves the tab order and the accessibility tree.
+                tabIndex={open ? undefined : -1}
+                aria-hidden={open ? undefined : true}
                 className={cn(
                     "bg-transparent outline-hidden ring-none transition-all duration-300 ease-in-out",
                     open ? "opacity-100 @max-[25rem]/page:w-24 max-w-32 @min-[30rem]/page:max-w-40" : "opacity-0 max-w-0"
@@ -422,6 +427,8 @@ export const Search = ({search, setSearch}: {
                 onClick={clearValue}
                 disabled={value.length === 0}
                 aria-label="Clear resource search"
+                tabIndex={open ? undefined : -1}
+                aria-hidden={open ? undefined : true}
                 className={cn(
                     "rounded-lg enabled:hover:bg-tertiary-100 enabled:active:bg-tertiary-200 dark:enabled:hover:bg-tertiary-900 dark:enabled:active:bg-tertiary-800 flex items-center justify-center transition-all duration-300 ease-in-out z-0",
                     open ? "p-1 size-9" : "p-0 w-0",

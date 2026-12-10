@@ -19,6 +19,7 @@ type Props<K extends EndpointKey> = {
     itemKey: (item: EndpointSpecification[K]["page"][number], index: number) => Key;
     renderItem: (item: EndpointSpecification[K]["page"][number]) => ReactNode;
     emptyState?: ReactNode;
+    groupHeadingLevel?: 2 | 3;
 };
 
 function getGroupingReference(): string {
@@ -50,7 +51,8 @@ function GroupedResources<K extends EndpointKey>(props: Props<K>) {
         {error && <GroupError onRetry={() => void mutate()}/>}
         {isLoading && <GroupsSkeleton className={props.className} loader={props.loader}/>}
         {data && <>
-            {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}>
+            {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}
+                headingLevel={props.groupHeadingLevel}>
                 <GroupItems {...props} context={context} group={group}/>
             </ResourceGroup>)}
             {data.total_items === 0 && (emptyState ?? <p className="py-12 text-center text-tertiary-500">No results found</p>)}
