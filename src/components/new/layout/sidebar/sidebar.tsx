@@ -1,6 +1,6 @@
 'use client';
 
-import React, {ComponentProps, FC, useEffect} from "react";
+import React, {ComponentProps, FC, useEffect, useRef} from "react";
 import {MdChecklist, MdHome, MdList, MdLogout, MdSearch, MdSettings} from "react-icons/md";
 import {useAuth} from "@/context/auth-context";
 import SidebarManage from "@/components/new/layout/sidebar/sidebar-manage";
@@ -25,14 +25,37 @@ const Sidebar: FC = () => {
         setOpen(false);
     }, [pathname, setOpen]);
 
+    // On phones the open sidebar covers the page: focus moves into it, the page behind is inert,
+    // Escape closes it, and focus goes back to the menu button.
+    const closeRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (!open || !window.matchMedia("(max-width: 767.98px)").matches) return;
+        const sidebar = closeRef.current?.closest("aside");
+        const page = sidebar?.nextElementSibling;
+        page?.setAttribute("inert", "");
+        closeRef.current?.focus();
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setOpen(false);
+        };
+        document.addEventListener("keydown", closeOnEscape);
+        return () => {
+            document.removeEventListener("keydown", closeOnEscape);
+            page?.removeAttribute("inert");
+            if (sidebar?.contains(document.activeElement)) {
+                document.querySelector<HTMLElement>('[aria-controls="sidebar"]')?.focus();
+            }
+        };
+    }, [open, setOpen]);
+
     return (
         <aside
             id="sidebar"
             aria-label="Sidebar"
             className={cn(
-                `flex flex-col h-screen gap-6 md:sticky fixed shrink-0 top-0 w-full md:translate-x-0 md:w-64 border-r transition-[transform,translate,visibility] duration-300 ease-in-out border-tertiary-200 dark:border-tertiary-800 dark:bg-black bg-white z-50`,
+                `flex flex-col h-screen gap-6 md:sticky fixed shrink-0 top-0 w-full md:translate-x-0 md:w-64 border-r transition-[transform,translate] duration-300 ease-in-out border-tertiary-200 dark:border-tertiary-800 dark:bg-black bg-white z-50`,
                 // Hidden while closed on phones, so its links leave the tab order and the accessibility tree.
-                {"-translate-x-full max-md:invisible": !open}
+                // Only closing delays the hiding, so the slide-out still shows and an opening sidebar can take focus at once.
+                {"-translate-x-full max-md:invisible max-md:transition-[transform,translate,visibility]": !open}
             )}>
             <SidebarHeader>
                 <div className="text-2xl flex gap-2 items-center">
@@ -40,6 +63,7 @@ const Sidebar: FC = () => {
                     Graveboards
                 </div>
                 <Button
+                    ref={closeRef}
                     type="button"
                     onClick={toggleOpen}
                     aria-label="Close navigation"
