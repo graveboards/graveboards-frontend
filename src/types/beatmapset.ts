@@ -39,6 +39,7 @@ export interface BeatmapsetSnapshot {
         reset: boolean;
         user_id: number;
     }[];
+    nominator_profiles: UserProfile[];
     deleted_at: string | null;
     description: { description: string; };
     discussion_enabled: boolean;

@@ -42,8 +42,6 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
         <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`} className="@container/list-card group/beatmapset-card relative isolate flex min-h-16 min-w-0 rounded-xl overflow-hidden has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <Link
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
-                target="_blank"
-                rel="noopener noreferrer"
                 aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`}
                 className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
             />
@@ -136,8 +134,6 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
 
             <Link
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
-                target="_blank"
-                rel="noopener noreferrer"
                 aria-label={`Open ${format.title(beatmapset)}`}
                 className="relative z-0 flex w-14 shrink-0 items-center justify-center rounded-r-xl bg-tertiary-100 pl-8 -ml-8 transition-all duration-150 ease-in-out group-hover/beatmapset-card:w-20 group-hover/beatmapset-card:bg-tertiary-200 active:bg-tertiary-300 focus-visible:outline-none dark:bg-tertiary-800 dark:group-hover/beatmapset-card:bg-tertiary-700 dark:active:bg-tertiary-600"
             >

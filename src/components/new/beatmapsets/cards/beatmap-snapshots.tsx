@@ -42,8 +42,6 @@ export const BeatmapSnapshotLink = ({beatmap, beatmapsetId}: {
             </div>
             <Link
                 href={getBeatmapPath(beatmap, beatmapsetId)}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="pointer-events-auto truncate hover:underline"
             >
                 {beatmap.version}

@@ -37,8 +37,6 @@ const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
         <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`} className="group/beatmapset-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-64 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <Link
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
-                target="_blank"
-                rel="noopener noreferrer"
                 aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`}
                 className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"
             />
