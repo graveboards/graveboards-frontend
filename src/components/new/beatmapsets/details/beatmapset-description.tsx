@@ -141,6 +141,22 @@ const DescriptionSpoiler: FC<DescriptionSpoilerProps> = ({children, title}) => {
     );
 };
 
+/**
+ * On its own beatmapset's page, next/link changes only the hash, which fires no hashchange, so the page would keep
+ * showing the previous difficulty. A native hash change fires it. Links to other beatmapsets stay client-side.
+ */
+const followSamePageDifficultyLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    const url = new URL(event.currentTarget.href);
+
+    if (url.pathname !== window.location.pathname || event.button !== 0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    event.preventDefault();
+    window.location.hash = url.hash;
+};
+
 const DescriptionAnchor = ({element}: {element: Element}) => {
     const parsedLink = parseDescriptionLink(element.attribs.href ?? "");
     const children = domToReact(element.children as DOMNode[], parserOptions);
@@ -154,19 +170,15 @@ const DescriptionAnchor = ({element}: {element: Element}) => {
         return <span className={className}>{children}</span>;
     }
 
-    // A plain link: next/link changes only the hash on this beatmapset's own page, which fires no hashchange,
-    // so the page would keep showing the previous difficulty.
-    if (parsedLink.kind === "local-beatmap") {
+    if (parsedLink.kind === "local-beatmap" || parsedLink.kind === "local-beatmapset") {
         return (
-            <a className={className} href={parsedLink.href} style={sourceProps.style} title={sourceProps.title}>
-                {children}
-            </a>
-        );
-    }
-
-    if (parsedLink.kind === "local-beatmapset") {
-        return (
-            <Link className={className} href={parsedLink.href} style={sourceProps.style} title={sourceProps.title}>
+            <Link
+                className={className}
+                href={parsedLink.href}
+                onClick={parsedLink.kind === "local-beatmap" ? followSamePageDifficultyLink : undefined}
+                style={sourceProps.style}
+                title={sourceProps.title}
+            >
                 {children}
             </Link>
         );
