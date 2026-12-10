@@ -413,10 +413,11 @@ const RequestDialog: FC<RequestDialogProps> = ({open, onOpenChange}) => {
                         <div className="flex min-w-0 flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
                                 <label htmlFor="request-beatmap-link" className="text-sm font-semibold">
-                                    Beatmapset Link<span className="text-red-500">*</span>
+                                    Beatmapset Link<span className="text-red-500" aria-hidden="true">*</span>
                                 </label>
                                 <input
                                     id="request-beatmap-link"
+                                    aria-required="true"
                                     className="w-full rounded-lg border border-tertiary-300 bg-white px-3 py-2 text-sm placeholder-tertiary-500 outline-hidden transition-colors focus:border-primary-500 focus:bg-tertiary-50 dark:border-tertiary-700 dark:bg-tertiary-950 dark:placeholder-tertiary-400 dark:focus:bg-tertiary-800"
                                     type="url"
                                     placeholder="https://osu.ppy.sh/beatmapsets/1281388"
@@ -452,8 +453,9 @@ const RequestDialog: FC<RequestDialogProps> = ({open, onOpenChange}) => {
                         {/* Right column: queue selector + compact queue cards with live rule verdicts */}
                         <div className="flex min-w-0 flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <span className="text-sm font-semibold">
-                                    Queue(s)<span className="text-red-500">*</span>
+                                <span id="request-queues-label" className="text-sm font-semibold">
+                                    Queue(s)<span className="text-red-500" aria-hidden="true">*</span>
+                                    <span className="sr-only"> (required)</span>
                                 </span>
                                 <QueuesSelect
                                     maxSelections={MAX_REQUEST_QUEUES}
@@ -461,8 +463,10 @@ const RequestDialog: FC<RequestDialogProps> = ({open, onOpenChange}) => {
                                     autoSelectRouteQueue={initializedRouteQueueId !== routeQueueId}
                                     onRouteQueueInitialized={setInitializedRouteQueueId}
                                     onSelect={handleQueuesChange}
+                                    labelledBy="request-queues-label"
+                                    describedBy="request-queues-help"
                                 />
-                                <span className="text-xs text-tertiary-600 dark:text-tertiary-400">
+                                <span id="request-queues-help" className="text-xs text-tertiary-600 dark:text-tertiary-400">
                                     You can select up to {MAX_REQUEST_QUEUES} queues at once.
                                 </span>
                             </div>
@@ -520,7 +524,7 @@ const RequestDialog: FC<RequestDialogProps> = ({open, onOpenChange}) => {
                                     className={rulesBlocked || !queues.length ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
                                 >
                                     I have read and agree to the rules of the selected queue(s).
-                                    <span className="text-red-500">*</span>
+                                    <span className="text-red-500" aria-hidden="true">*</span>
                                 </label>
                             </div>
                         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, {ComponentProps, FC, useEffect} from "react";
+import React, {ComponentProps, FC, useEffect, useRef} from "react";
 import {MdChecklist, MdHome, MdList, MdLogout, MdSearch, MdSettings} from "react-icons/md";
 import {useAuth} from "@/context/auth-context";
 import SidebarManage from "@/components/new/layout/sidebar/sidebar-manage";
@@ -25,11 +25,44 @@ const Sidebar: FC = () => {
         setOpen(false);
     }, [pathname, setOpen]);
 
+    // On phones the open sidebar covers the page: focus moves into it, the page behind is inert,
+    // Escape closes it, and focus goes back to the menu button.
+    const closeRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        // The same breakpoint as `max-md`; widening to desktop closes the sidebar, which lifts the inert page.
+        const phone = window.matchMedia("(width < 48rem)");
+        if (!open || !phone.matches) return;
+        const closeOnDesktop = () => {
+            if (!phone.matches) setOpen(false);
+        };
+        phone.addEventListener("change", closeOnDesktop);
+        const sidebar = closeRef.current?.closest("aside");
+        const page = sidebar?.nextElementSibling;
+        page?.setAttribute("inert", "");
+        closeRef.current?.focus();
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setOpen(false);
+        };
+        document.addEventListener("keydown", closeOnEscape);
+        return () => {
+            phone.removeEventListener("change", closeOnDesktop);
+            document.removeEventListener("keydown", closeOnEscape);
+            page?.removeAttribute("inert");
+            if (sidebar?.contains(document.activeElement)) {
+                document.querySelector<HTMLElement>('[aria-controls="sidebar"]')?.focus();
+            }
+        };
+    }, [open, setOpen]);
+
     return (
-        <div
+        <aside
+            id="sidebar"
+            aria-label="Sidebar"
             className={cn(
-                `flex flex-col h-screen gap-6 md:sticky fixed shrink-0 top-0 w-full md:translate-x-0 md:w-64 border-r transition-transform duration-300 ease-in-out border-tertiary-200 dark:border-tertiary-800 dark:bg-black bg-white z-50`,
-                {"-translate-x-full": !open}
+                `flex flex-col h-screen gap-6 md:sticky fixed shrink-0 top-0 w-full md:translate-x-0 md:w-64 border-r transition-[transform,translate] duration-300 ease-in-out border-tertiary-200 dark:border-tertiary-800 dark:bg-black bg-white z-50`,
+                // Hidden while closed on phones, so its links leave the tab order and the accessibility tree.
+                // Only closing delays the hiding, so the slide-out still shows and an opening sidebar can take focus at once.
+                {"-translate-x-full max-md:invisible max-md:transition-[transform,translate,visibility]": !open}
             )}>
             <SidebarHeader>
                 <div className="text-2xl flex gap-2 items-center">
@@ -37,12 +70,15 @@ const Sidebar: FC = () => {
                     Graveboards
                 </div>
                 <Button
+                    ref={closeRef}
+                    type="button"
                     onClick={toggleOpen}
+                    aria-label="Close navigation"
                     rounded="full"
                     variant="clear"
                     size="lg"
                     className="md:hidden -mr-3 px-3">
-                    <GoX className="size-6"/>
+                    <GoX className="size-6" aria-hidden="true"/>
                 </Button>
             </SidebarHeader>
 
@@ -115,20 +151,20 @@ const Sidebar: FC = () => {
             <SidebarFooter>
                 Graveboards © 2026
                 <div className="flex gap-2">
-                    <a href="https://github.com/graveboards/graveboards-frontend" target="_blank"
+                    <a href="https://github.com/graveboards/graveboards-frontend" target="_blank" rel="noopener noreferrer"
                        className="flex gap-1 items-center">
-                        <FaGithub className='size-4'/>
+                        <FaGithub className='size-4' aria-hidden="true"/>
                         Front-end
                     </a>
-                    <span>•</span>
-                    <a href="https://github.com/graveboards/graveboards-backend" target="_blank"
+                    <span aria-hidden="true">•</span>
+                    <a href="https://github.com/graveboards/graveboards-backend" target="_blank" rel="noopener noreferrer"
                        className="flex gap-1 items-center">
-                        <FaGithub className='size-4'/>
+                        <FaGithub className='size-4' aria-hidden="true"/>
                         Back-end
                     </a>
                 </div>
             </SidebarFooter>
-        </div>
+        </aside>
     );
 };
 
@@ -143,8 +179,9 @@ const SidebarHeader: FC<ComponentProps<"div">> = ({className, ...props}) => (
     />
 );
 
-const SidebarContent: FC<ComponentProps<"div">> = ({className, ...props}) => (
-    <div
+const SidebarContent: FC<ComponentProps<"nav">> = ({className, ...props}) => (
+    <nav
+        aria-label="Main"
         data-slot="sidebar-content"
         data-sidebar="content"
         className={cn("flex min-h-0 flex-1 flex-col gap-4 px-6 hover:overflow-auto overflow-hidden", className)}
@@ -170,8 +207,8 @@ export const SidebarSection: FC<ComponentProps<"div">> = ({className, ...props})
     />
 );
 
-export const SidebarSectionLabel: FC<ComponentProps<"div">> = ({className, ...props}) => (
-    <div
+export const SidebarSectionLabel: FC<ComponentProps<"h2">> = ({className, ...props}) => (
+    <h2
         data-slot="sidebar-section-label"
         data-sidebar="section-label"
         className={cn("font-bold tracking-wide px-3 pb-4 dark:text-tertiary-400 text-tertiary-500 bg-white dark:bg-black sticky top-0", className)}
@@ -196,6 +233,7 @@ export const SidebarButton: FC<ComponentProps<"button"> & { asChild?: boolean, i
                                                                                                  }) => (
     <Button variant={isActive ? "fill" : "clear"}
             className={cn("w-full justify-start gap-2 rounded-lg px-3 py-2 [&>svg]:size-6 [&>svg]:shrink-0", className)}
+            aria-current={isActive ? "page" : undefined}
             {...props}
             asChild={asChild}
     />

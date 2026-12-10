@@ -15,7 +15,7 @@ const SearchContent = ({scope}: { scope: SearchQueryScope }) => {
     if (!search && !filterQuery.conditions.length) {
         return (
             <div className="flex flex-col items-center justify-center py-12">
-                <p className="text-center text-2xl font-semibold text-tertiary-400">Looking for nothing?</p>
+                <h1 className="text-center text-2xl font-semibold text-tertiary-400">Looking for nothing?</h1>
                 <p className="text-center text-md text-muted-foreground text-tertiary-600">
                     Try searching for something specific or explore popular beatmaps and queues.
                 </p>

@@ -15,13 +15,12 @@ const ManageQueueButton: FC<ManageQueueButtonProps> = ({ queue }) => {
     const canManage = canManageQueue(queue, user, isAdmin);
 
     return canManage && (
-        <Link
-            href={`/queues/${queue.id}/manage`}>
-            <Button rounded="full" size="lg">
-                <MdEdit className="size-6" />
-                <p className="lg:block hidden">Manage Queue</p>
-            </Button>
-        </Link>
+        <Button asChild rounded="full" size="lg">
+            <Link href={`/queues/${queue.id}/manage`} aria-label="Manage Queue">
+                <MdEdit className="size-6" aria-hidden="true"/>
+                <span className="lg:block hidden">Manage Queue</span>
+            </Link>
+        </Button>
     );
 };
 

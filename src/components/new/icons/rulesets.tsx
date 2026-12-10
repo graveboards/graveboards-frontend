@@ -1,22 +1,24 @@
-import React from 'react';
+import React, {type SVGProps} from 'react';
 import {GameMode} from "@/types/beatmapset";
 
-const RulesetIcon = ({ruleset}: { ruleset: GameMode }) => {
-    switch (ruleset) {
-        case "osu":
-            return <OsuRuleset/>;
-        case "mania":
-            return <ManiaRuleset/>;
-        case "fruits":
-            return <FruitsRuleset/>;
-        case "taiko":
-            return <TaikoRuleset/>;
-    }
+const RULESET_NAMES: Record<GameMode, string> = {
+    osu: "osu!",
+    taiko: "osu!taiko",
+    fruits: "osu!catch",
+    mania: "osu!mania",
 };
 
-const ManiaRuleset = () => {
+/** Named by default, since the icon is often the only sign of the game mode; set `decorative` next to a visible mode name. */
+const RulesetIcon = ({ruleset, decorative = false}: { ruleset: GameMode, decorative?: boolean }) => {
+    const Icon = {osu: OsuRuleset, mania: ManiaRuleset, fruits: FruitsRuleset, taiko: TaikoRuleset}[ruleset];
+    if (!Icon) return null;
+
+    return decorative ? <Icon aria-hidden="true"/> : <Icon role="img" aria-label={RULESET_NAMES[ruleset]}/>;
+};
+
+const ManiaRuleset = (props: SVGProps<SVGSVGElement>) => {
     return (
-        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
             <path
                 d="M81 45.5C81 25.8939 65.1061 10 45.5 10C25.8939 10 10 25.8939 10 45.5C10 65.1061 25.8939 81 45.5 81V91C20.371 91 0 70.629 0 45.5C0 20.371 20.371 0 45.5 0C70.629 0 91 20.371 91 45.5C91 70.629 70.629 91 45.5 91V81C65.1061 81 81 65.1061 81 45.5Z"
                 fill="currentColor"/>
@@ -36,9 +38,9 @@ const ManiaRuleset = () => {
     )
 }
 
-const OsuRuleset = () => {
+const OsuRuleset = (props: SVGProps<SVGSVGElement>) => {
     return (
-        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
             <path
                 d="M81 45.5C81 25.8939 65.1061 10 45.5 10C25.8939 10 10 25.8939 10 45.5C10 65.1061 25.8939 81 45.5 81V91C20.371 91 0 70.629 0 45.5C0 20.371 20.371 0 45.5 0C70.629 0 91 20.371 91 45.5C91 70.629 70.629 91 45.5 91V81C65.1061 81 81 65.1061 81 45.5Z"
                 fill="currentColor"/>
@@ -49,9 +51,9 @@ const OsuRuleset = () => {
     )
 }
 
-const FruitsRuleset = () => {
+const FruitsRuleset = (props: SVGProps<SVGSVGElement>) => {
     return (
-        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
             <path
                 d="M81 45.5C81 25.8939 65.1061 10 45.5 10C25.8939 10 10 25.8939 10 45.5C10 65.1061 25.8939 81 45.5 81V91C20.371 91 0 70.629 0 45.5C0 20.371 20.371 0 45.5 0C70.629 0 91 20.371 91 45.5C91 70.629 70.629 91 45.5 91V81C65.1061 81 81 65.1061 81 45.5Z"
                 fill="currentColor"/>
@@ -68,9 +70,9 @@ const FruitsRuleset = () => {
     )
 }
 
-export const TaikoRuleset = () => {
+export const TaikoRuleset = (props: SVGProps<SVGSVGElement>) => {
     return (
-        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg width="1em" height="1em" viewBox="0 0 91 91" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
             <path
                 d="M81 45.5C81 25.8939 65.1061 10 45.5 10C25.8939 10 10 25.8939 10 45.5C10 65.1061 25.8939 81 45.5 81V91C20.371 91 0 70.629 0 45.5C0 20.371 20.371 0 45.5 0C70.629 0 91 20.371 91 45.5C91 70.629 70.629 91 45.5 91V81C65.1061 81 81 65.1061 81 45.5Z"
                 fill="currentColor"/>

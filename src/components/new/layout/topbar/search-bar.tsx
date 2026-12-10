@@ -147,7 +147,7 @@ const SearchBar: FC = () => {
     };
 
     return (
-        <div className="relative flex h-12 min-w-0 flex-1 items-center rounded-full">
+        <div role="search" className="relative flex h-12 min-w-0 flex-1 items-center rounded-full">
             <div className="absolute">
                 <Button type="button" rounded="full" variant="clear" aria-label="Focus search"
                         onClick={() => inputRef.current?.focus()} className="px-2.5 ml-1 text-xl">
@@ -158,7 +158,13 @@ const SearchBar: FC = () => {
                 ref={inputRef}
                 value={value}
                 onChange={handleChange}
-                className="h-full w-0 min-w-0 flex-1 rounded-full px-12 caret-primary-500 outline-tertiary-400 dark:outline-hidden border-2 border-tertiary-200 dark:border-0 bg-white dark:bg-tertiary-900 dark:focus:bg-tertiary-800 transition-colors"
+                // A search input clears itself on Escape, which would also clear the results; keep the text instead.
+                onKeyDown={(event) => {
+                    if (event.key === "Escape") event.preventDefault();
+                }}
+                type="search"
+                aria-label="Search"
+                className="h-full w-0 min-w-0 flex-1 rounded-full px-12 [&::-webkit-search-cancel-button]:appearance-none caret-primary-500 outline-tertiary-400 dark:outline-hidden border-2 border-tertiary-200 dark:border-0 bg-white dark:bg-tertiary-900 dark:focus:bg-tertiary-800 transition-colors"
                 placeholder="Type to search..."
             />
             <div className="absolute right-0">

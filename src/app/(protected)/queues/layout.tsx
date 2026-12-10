@@ -2,7 +2,10 @@ import React from 'react';
 import {Metadata} from "next";
 
 export const metadata: Metadata = {
-    title: 'Queues | Graveboards',
+    title: {
+        default: 'Queues',
+        template: '%s | Graveboards',
+    },
 };
 
 const Layout = async ({children}: {children: React.ReactNode}) => children;

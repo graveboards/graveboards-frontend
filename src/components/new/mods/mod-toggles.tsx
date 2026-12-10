@@ -79,15 +79,16 @@ const ModToggles = ({tone, className, labelledBy}: ModTogglesProps) => {
             className={cn("flex gap-1", className)}
         >
             {toggles.map(({mod, active, customized, label, toggle}) => {
-                const accessibleLabel = label ?? MODS[mod].name;
+                // The name stays fixed; the title adds the current rate as the description.
+                const name = MODS[mod].name;
 
                 return (
                     <button
                         key={mod}
                         type="button"
-                        aria-label={accessibleLabel}
+                        aria-label={name}
                         aria-pressed={active}
-                        title={accessibleLabel}
+                        title={label ?? name}
                         onClick={toggle}
                         className="rounded-md transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >

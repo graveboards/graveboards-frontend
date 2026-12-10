@@ -32,7 +32,7 @@ export const BoardCard: FC<{request: Request}> = ({request}) => {
     };
 
     return (
-        <div data-request-id={request.id} onPointerDown={handlePointerDown}
+        <div role="listitem" data-request-id={request.id} onPointerDown={handlePointerDown}
              // The card's link and images would otherwise start the browser's own drag.
              onDragStart={(event) => event.preventDefault()}
              className={cn(

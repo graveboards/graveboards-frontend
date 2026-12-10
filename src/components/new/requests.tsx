@@ -10,6 +10,7 @@ import {EndpointSpecification, RequestsEndpoint} from "@/types/endpoints";
 
 interface RequestsProps {
     title: string;
+    headingLevel?: 1 | 2;
     filters?: EndpointSpecification["Requests"]["filters"];
     defaultFilters?: EndpointSpecification["Requests"]["filters"];
     sorting?: EndpointSpecification["Requests"]["sorting"];
@@ -29,6 +30,7 @@ interface RequestsProps {
 
 const Requests: FC<RequestsProps> = ({
                                          title,
+                                         headingLevel,
                                          filters,
                                          defaultFilters,
                                          sorting,
@@ -49,6 +51,7 @@ const Requests: FC<RequestsProps> = ({
     return (
         <InfiniteResourceList
             title={title}
+            headingLevel={headingLevel}
             id={id}
             // The same list on the manage page keeps its own choices, such as the board.
             storageId={editMode ? `${id}:manage` : id}

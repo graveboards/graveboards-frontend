@@ -22,6 +22,7 @@ interface BeatmapsetListingsProps {
     showFilters?: boolean;
     showSearch?: boolean;
     editMode?: boolean;
+    initialPage?: EndpointSpecification["BeatmapsetListings"]["page"];
 }
 
 const BeatmapsetListings: FC<BeatmapsetListingsProps> = ({
@@ -39,6 +40,7 @@ const BeatmapsetListings: FC<BeatmapsetListingsProps> = ({
                                                              showFilters = true,
                                                              showSearch = true,
                                                              editMode = false,
+                                                             initialPage,
                                                          }) => {
     const id = title?.toLowerCase().replace(" ", "-");
 
@@ -46,6 +48,7 @@ const BeatmapsetListings: FC<BeatmapsetListingsProps> = ({
         <InfiniteResourceList
             title={title}
             id={id}
+            initialPage={initialPage}
             endpoint={BeatmapsetListingsEndpoint}
             params={{filters, sorting, search}}
             defaults={{filters: defaultFilters, sorting: defaultSorting, search: defaultSearch}}

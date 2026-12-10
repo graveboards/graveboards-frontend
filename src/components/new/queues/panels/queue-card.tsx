@@ -21,7 +21,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
     const canManage = canManageQueue(queue, user, isAdmin);
 
     return (
-        <div className="group/queue-card relative isolate flex rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
+        <article aria-label={queue.name} className="group/queue-card relative isolate flex rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <Link href={`/queues/${queue.id}`}
                   aria-label={`Open queue ${queue.name}`}
                   className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none"/>
@@ -65,12 +65,12 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                         <QueueStatus isOpen={queue.is_open}/>
 
                         {canManage && (
-                            <Link href={`/queues/${queue.id}/manage`} className="pointer-events-auto">
-                                <Button rounded="full" size="lg">
-                                    <MdEdit className="size-6"/>
-                                    <p className="lg:block hidden">Manage Queue</p>
-                                </Button>
-                            </Link>
+                            <Button asChild rounded="full" size="lg" className="pointer-events-auto">
+                                <Link href={`/queues/${queue.id}/manage`} aria-label={`Manage queue ${queue.name}`}>
+                                    <MdEdit className="size-6" aria-hidden="true"/>
+                                    <span className="lg:block hidden">Manage Queue</span>
+                                </Link>
+                            </Button>
                         )}
                     </div>
                 </div>
@@ -80,8 +80,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                   className={`relative z-0 flex items-center justify-center bg-tertiary-100 hover:bg-tertiary-200 active:bg-tertiary-300 group-hover/queue-card:bg-tertiary-200 group-hover/queue-card:w-20 dark:bg-tertiary-800 dark:hover:bg-tertiary-700 dark:active:bg-tertiary-600 dark:group-hover/queue-card:bg-tertiary-700 pl-8 -ml-8 w-14 rounded-r-2xl transition-all duration-150 ease-in-out focus-visible:outline-none`}>
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400 justify-self-end"/>
             </Link>
-        </div>
-
+        </article>
     );
 };
 

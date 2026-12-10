@@ -1,12 +1,12 @@
 "use client";
 
-import React, {ComponentProps, useCallback, useEffect} from 'react';
+import React, {ComponentProps, useCallback, useEffect, useRef} from 'react';
 import {InfiniteParams, useAPIInfinite} from "@/hooks/use-swr-infinite-wrapper";
 import {cn} from "@/lib/utils";
 import InfiniteScroll from "react-infinite-scroll-component";
 import {MdGridView, MdOutlineViewAgenda, MdOutlineViewKanban} from "react-icons/md";
 import clsx from "clsx";
-import {EndpointKey} from "@/types/endpoints";
+import {EndpointKey, EndpointSpecification} from "@/types/endpoints";
 import {useResourceListQuery} from "@/hooks/use-resource-list-query";
 import {ResourceListHeader} from "./resource-controls/resource-list-header";
 import type {ResourceListBaseProps} from "./resource-controls/resource-list-props";
@@ -32,6 +32,10 @@ export const resourceListClassName = (layout: Layout, className?: string) => cn(
 );
 
 type Props<K extends EndpointKey> = ResourceListBaseProps<K> & {
+    /** The title is the page heading unless the page has its own, such as a queue name. */
+    headingLevel?: 1 | 2;
+    /** The first page, loaded on the server; shown until the user changes the list's search, filters or sorting. */
+    initialPage?: EndpointSpecification[K]["page"];
     params: InfiniteParams<K>;
     /** Offers a board view; given the list's search, filters and sorting, it replaces the list. */
     renderBoard?: (params: InfiniteParams<K>) => React.ReactNode;
@@ -74,6 +78,8 @@ export const useListLayout = (defaultLayout: Layout | undefined, switchable: boo
 
 export function InfiniteResourceList<K extends EndpointKey>({
                                                                 title,
+                                                                headingLevel = 1,
+                                                                initialPage,
                                                                 endpoint,
                                                                 defaultLayout,
                                                                 params = {},
@@ -111,12 +117,17 @@ export function InfiniteResourceList<K extends EndpointKey>({
     const canGroup = showGrouping && !isBoard && query.groupingOptions.length > 0;
     const grouping = canGroup ? query.selectedGrouping : undefined;
     const listClassName = resourceListClassName(layout, classNames?.list);
+    const titleId = React.useId();
 
+    // The server loaded the first page for the query the list starts with, so it only stands in for that one.
+    const requestKey = JSON.stringify(query.requestParams);
+    const initialRequestKey = useRef(requestKey);
+    const fallbackPage = requestKey === initialRequestKey.current ? initialPage : undefined;
     const {items, error, size, setSize, isReachingEnd, isEmpty, isValidating} = useAPIInfinite(
         endpoint,
         query.requestParams,
         defaults,
-        undefined,
+        fallbackPage ? {fallbackData: [fallbackPage]} : undefined,
         !grouping && !isBoard,
     );
 
@@ -143,11 +154,14 @@ export function InfiniteResourceList<K extends EndpointKey>({
 
     return (
         <section
+            aria-labelledby={titleId}
             className={cn("flex flex-col gap-4", className)}
             {...props}
         >
             <ResourceListHeader
                 title={title}
+                titleId={titleId}
+                heading={headingLevel === 1 ? "h1" : "h2"}
                 endpointKey={endpoint.key}
                 query={query}
                 showControls={showControls}
@@ -163,7 +177,7 @@ export function InfiniteResourceList<K extends EndpointKey>({
                 renderBoard(query.requestParams)
             ) : grouping ? (
                 <ServerGroupedResources endpoint={endpoint} params={query.requestParams} grouping={grouping}
-                    className={listClassName} loader={loader(layout)} itemKey={itemKey}
+                    groupHeadingLevel={headingLevel === 1 ? 2 : 3} className={listClassName} loader={loader(layout)} itemKey={itemKey}
                     renderItem={item => renderItem(item, layout, editMode)}/>
             ) : (
                 <InfiniteScroll
@@ -175,11 +189,14 @@ export function InfiniteResourceList<K extends EndpointKey>({
                     className={listClassName}
                     scrollThreshold={0.9}
                 >
-                    {items.map((item, idx) => (
-                        <React.Fragment key={itemKey(item, idx)}>
-                            {renderItem(item, layout, editMode)}
-                        </React.Fragment>
-                    ))}
+                    {/* The list roles sit on layout-free wrappers, so the cards stay the grid or flex items. */}
+                    <div role="list" aria-busy={isValidating} className="contents">
+                        {items.map((item, idx) => (
+                            <div key={itemKey(item, idx)} role="listitem" className="contents">
+                                {renderItem(item, layout, editMode)}
+                            </div>
+                        ))}
+                    </div>
                 </InfiniteScroll>
             )}
             {!isBoard && !grouping && isEmpty && <ResourceEmptyState/>}

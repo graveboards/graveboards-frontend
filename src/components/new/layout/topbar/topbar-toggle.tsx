@@ -6,16 +6,20 @@ import {Button} from "@/components/ui/button";
 import {FiMenu} from "react-icons/fi";
 
 const TopbarToggle: FC = () => {
-    const {toggleOpen} = useSidebar();
+    const {open, toggleOpen} = useSidebar();
 
     return (
         <Button
+            type="button"
             onClick={toggleOpen}
+            aria-label="Open navigation"
+            aria-expanded={open}
+            aria-controls="sidebar"
             rounded="full"
             variant="clear"
             size="lg"
             className="md:hidden px-6">
-            <FiMenu className="size-6"/>
+            <FiMenu className="size-6" aria-hidden="true"/>
         </Button>
     );
 }

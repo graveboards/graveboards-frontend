@@ -39,7 +39,7 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
     };
 
     return (
-        <div className="@container/list-card group/beatmapset-card relative isolate flex min-h-16 min-w-0 rounded-xl overflow-hidden has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
+        <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`} className="@container/list-card group/beatmapset-card relative isolate flex min-h-16 min-w-0 rounded-xl overflow-hidden has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <Link
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
                 target="_blank"
@@ -143,7 +143,7 @@ const ListBeatmapsetCard: FC<BeatmapsetProps> = ({beatmapset}) => {
             >
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400 justify-self-end"/>
             </Link>
-        </div>
+        </article>
     );
 };
 

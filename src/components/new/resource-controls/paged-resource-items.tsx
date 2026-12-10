@@ -1,6 +1,6 @@
 "use client";
 
-import {Fragment, useEffect, useRef, useState, type Key, type ReactNode} from "react";
+import {useEffect, useRef, useState, type Key, type ReactNode} from "react";
 import type {InfiniteParams} from "@/hooks/use-swr-infinite-wrapper";
 import {getAPIPageIdentity, useAPIPage, type APIPageGroup} from "@/hooks/use-swr-page-wrapper";
 import type {EndpointDefinition, EndpointKey} from "@/types/endpoints";
@@ -198,11 +198,14 @@ export function PagedResourceItems<K extends EndpointKey>({
                 >
                     {isLoading || isClampingPage
                         ? loader
-                        : items.map((item, index) => (
-                            <Fragment key={itemKey(item, offset + index)}>
-                                {renderItem(item)}
-                            </Fragment>
-                        ))}
+                        // The list roles sit on layout-free wrappers, so the cards stay the grid or flex items.
+                        : <div role="list" className="contents">
+                            {items.map((item, index) => (
+                                <div key={itemKey(item, offset + index)} role="listitem" className="contents">
+                                    {renderItem(item)}
+                                </div>
+                            ))}
+                        </div>}
                 </div>
             )}
 

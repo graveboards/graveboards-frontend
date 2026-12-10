@@ -23,7 +23,7 @@ import {
 import {Beatmapset, BeatmapsetSnapshot} from "@/types/beatmapset";
 import {Beatmap, BeatmapSnapshot} from "@/types/beatmap";
 import {Queue} from "@/types/queue";
-import {InfiniteParams} from "@/hooks/use-swr-infinite-wrapper";
+import type {InfiniteParams} from "@/lib/resource-page-url";
 import {Request} from "@/types/request";
 import {
     DefaultBeatmapListingsInclude,

@@ -69,7 +69,7 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
     );
 
     return (
-        <div className="@container/list-card group/request-card relative isolate flex min-h-16 min-w-0 rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
+        <article aria-label={beatmapset ? `${format.artist(beatmapset)} — ${title}` : `Beatmapset ${request.beatmapset_id}`} className="@container/list-card group/request-card relative isolate flex min-h-16 min-w-0 rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <Link href={getBeatmapsetPath(request.beatmapset_id)}
                   target="_blank" rel="noopener noreferrer"
                   aria-label={beatmapset ? `${format.artist(beatmapset)} — ${title}` : `Open beatmapset ${request.beatmapset_id}`}
@@ -165,7 +165,7 @@ const ListRequestCard: FC<RequestCardProps> = ({request}) => {
                   className="relative z-0 -ml-8 flex w-14 shrink-0 items-center justify-center rounded-r-xl bg-tertiary-100 pl-8 transition-all duration-150 ease-in-out group-hover/request-card:w-20 group-hover/request-card:bg-tertiary-200 active:bg-tertiary-300 focus-visible:outline-none dark:bg-tertiary-800 dark:group-hover/request-card:bg-tertiary-700 dark:active:bg-tertiary-600">
                 <MdChevronRight className="size-6 shrink-0 text-tertiary-600 dark:text-tertiary-400" aria-hidden="true"/>
             </Link>
-        </div>
+        </article>
     );
 };
 
