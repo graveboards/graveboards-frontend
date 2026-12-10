@@ -524,7 +524,7 @@ const RequestDialog: FC<RequestDialogProps> = ({open, onOpenChange}) => {
                                     className={rulesBlocked || !queues.length ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
                                 >
                                     I have read and agree to the rules of the selected queue(s).
-                                    <span className="text-red-500">*</span>
+                                    <span className="text-red-500" aria-hidden="true">*</span>
                                 </label>
                             </div>
                         </div>

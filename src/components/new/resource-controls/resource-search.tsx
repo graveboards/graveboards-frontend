@@ -30,12 +30,16 @@ export const ResourceSearch = ({search, setSearch}: {
         setSearch(debouncedValue);
     }, [debouncedValue, setSearch]);
 
-    const toggleOpen = () => {
-        setOpen(prev => !prev);
+    // Focus waits for the field to leave aria-hidden, so it is announced; only the toggle opening it moves focus.
+    const focusOnOpen = React.useRef(false);
+    useEffect(() => {
+        if (open && focusOnOpen.current) inputRef.current?.focus();
+        focusOnOpen.current = false;
+    }, [open]);
 
-        if (!open) {
-            inputRef.current?.focus();
-        }
+    const toggleOpen = () => {
+        focusOnOpen.current = !open;
+        setOpen(prev => !prev);
     }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
