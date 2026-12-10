@@ -17,7 +17,7 @@ import {
 import {useAuth} from "@/context/auth-context";
 
 const Heading = ({children}: {children: string}) => (
-    <h3 className="pt-3 text-xs font-bold uppercase tracking-wide text-tertiary-500 first:pt-0 dark:text-tertiary-400">
+    <h3 className="pt-3 text-xs font-bold uppercase tracking-wide text-tertiary-600 first:pt-0 dark:text-tertiary-400">
         {children}
     </h3>
 );

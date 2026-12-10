@@ -138,7 +138,7 @@ export const CompactQueueDescription: FC<QueueDescriptionProps> = ({
 }) => (
     <div
         className={cn(
-            "line-clamp-2 overflow-hidden text-ellipsis text-sm leading-5 text-tertiary-500 dark:text-tertiary-400",
+            "line-clamp-2 overflow-hidden text-ellipsis text-sm leading-5 text-tertiary-600 dark:text-tertiary-400",
             className,
         )}
     >

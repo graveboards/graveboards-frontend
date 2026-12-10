@@ -51,7 +51,7 @@ const QueueStatusButton: FC<QueueStatusButtonProps> = ({
             className={cn(
                 isOpen
                     ? "border-primary-500 hover:border-primary-400 active:border-primary-300"
-                    : "bg-green-500 hover:bg-green-400 active:bg-green-300",
+                    : "bg-green-700 hover:bg-green-800 active:bg-green-900",
             )}
             disabled={disabled || isPending}
             onClick={() => void handleClick()}

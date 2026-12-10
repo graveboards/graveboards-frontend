@@ -8,8 +8,8 @@ interface QueueStatusProps {
 
 const QueueStatus: FC<QueueStatusProps> = ({isOpen}) => {
     const statuses = [
-        {value: 1, label: "Open", colorClass: "text-green-500"},
-        {value: 0, label: "Closed", colorClass: "text-red-500"}
+        {value: 1, label: "Open", colorClass: "text-green-800 dark:text-green-500"},
+        {value: 0, label: "Closed", colorClass: "text-red-700 dark:text-red-500"}
     ];
 
     return (

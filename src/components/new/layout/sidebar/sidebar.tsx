@@ -156,7 +156,7 @@ const SidebarFooter: FC<ComponentProps<"div">> = ({className, ...props}) => (
     <div
         data-slot="sidebar-footer"
         data-sidebar="footer"
-        className={cn("w-full flex flex-col gap-2 items-center justify-center text-sm text-tertiary-500 dark:text-tertiary-400 px-6 pb-4", className)}
+        className={cn("w-full flex flex-col gap-2 items-center justify-center text-sm text-tertiary-600 dark:text-tertiary-400 px-6 pb-4", className)}
         {...props}
     />
 );
@@ -174,7 +174,7 @@ export const SidebarSectionLabel: FC<ComponentProps<"div">> = ({className, ...pr
     <div
         data-slot="sidebar-section-label"
         data-sidebar="section-label"
-        className={cn("font-bold tracking-wide px-3 pb-4 dark:text-tertiary-400 text-tertiary-500 bg-white dark:bg-black sticky top-0", className)}
+        className={cn("font-bold tracking-wide px-3 pb-4 dark:text-tertiary-400 text-tertiary-600 bg-white dark:bg-black sticky top-0", className)}
         {...props}
     />
 );

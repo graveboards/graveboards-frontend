@@ -121,19 +121,19 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                             Checking
                         </span>
                     ) : isBlocked ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-400">
                             <MdClose className="size-3.5" aria-hidden="true"/>
                             {failedRuleCount > 0
                                 ? `${failedRuleCount} ${failedRuleCount === 1 ? "rule failed" : "rules failed"}`
                                 : "Blocked"}
                         </span>
                     ) : isPassing ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-semibold text-green-700 dark:text-green-400">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-semibold text-green-800 dark:text-green-400">
                             <MdCheck className="size-3.5" aria-hidden="true"/>
                             Passes
                         </span>
                     ) : (
-                        <span className="rounded-full bg-tertiary-200/70 px-2 py-0.5 text-xs font-semibold text-tertiary-600 dark:bg-tertiary-800 dark:text-tertiary-400">
+                        <span className="rounded-full bg-tertiary-200/70 px-2 py-0.5 text-xs font-semibold text-tertiary-700 dark:bg-tertiary-800 dark:text-tertiary-300">
                             {rulesLoading
                                 ? "Loading rules"
                                 : rulesError
@@ -172,7 +172,7 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                 )}>
                     <div className="flex flex-col gap-1.5">
                         {rulesError && orphanVerdicts.length > 0 && (
-                            <p className="text-[11px] text-tertiary-500">
+                            <p className="text-[11px] text-tertiary-600 dark:text-tertiary-400">
                                 Rule descriptions couldn&apos;t be loaded; showing server verdicts.
                             </p>
                         )}
@@ -216,7 +216,7 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                                                 </span>
                                             )}
                                             {deferred && (
-                                                <span className="ml-1.5 text-[11px] text-tertiary-500">
+                                                <span className="ml-1.5 text-[11px] text-tertiary-600 dark:text-tertiary-400">
                                                     · {verdict.message || "Checked after you submit"}
                                                 </span>
                                             )}
@@ -259,7 +259,7 @@ export const RequestQueueCard: FC<RequestQueueCardProps> = ({
                                                 </span>
                                             )}
                                             {deferred && (
-                                                <span className="ml-1.5 text-[11px] text-tertiary-500">
+                                                <span className="ml-1.5 text-[11px] text-tertiary-600 dark:text-tertiary-400">
                                                     · {verdict.message || "Checked after you submit"}
                                                 </span>
                                             )}
