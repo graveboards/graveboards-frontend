@@ -80,6 +80,7 @@ const PreviewPlayer = () => {
     /** The element in use: the whole song once it is ready, the preview clip until then. */
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioStartTimeRef = useRef(0);
+    const audioEndTimeRef = useRef(0);
     const syncedSeekRevisionRef = useRef(0);
     const handoverTimestampRef = useRef<number | null>(null);
     const audioPlayPendingRef = useRef(false);
@@ -234,19 +235,8 @@ const PreviewPlayer = () => {
         }
     }, [fallbackToClip, stop]);
     const renderPreviewFrame = useCallback((time: number) => {
-        const canvas = canvasRef.current;
-        const context = canvas?.getContext("2d");
-        const previewer = previewerRef.current;
-
-        if (!canvas || !context || !previewer) {
-            return;
-        }
-
-        context.save();
-        context.setTransform(1, 0, 0, 1, 0, 0);
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        context.restore();
-        previewer.render(time);
+        // `osu-beatmap-preview` clears its canvas surface on every `render` call.
+        previewerRef.current?.render(time);
     }, [previewerRef]);
     const redrawCurrentFrame = useCallback(() => {
         // Until the audio settles the clock is still at zero, so keep showing the preview point.
@@ -481,14 +471,18 @@ const PreviewPlayer = () => {
         setClockSource(() => {
             // Keep the timeline parked at the handover position until the replacement element can play.
             if (handoverTimestampRef.current !== null) {
-                return handoverTimestampRef.current;
+                return {timestamp: handoverTimestampRef.current, advancing: false};
             }
 
             const audio = audioRef.current;
 
             // A paused or finished element says nothing about where the timeline is.
             return audio && !audio.paused && !audio.ended
-                ? audioStartTimeRef.current + audio.currentTime * 1000
+                ? {
+                    timestamp: audioStartTimeRef.current + audio.currentTime * 1000,
+                    advancing: true,
+                    end: audioEndTimeRef.current > audioStartTimeRef.current ? audioEndTimeRef.current : undefined,
+                }
                 : null;
         });
 
@@ -712,6 +706,7 @@ const PreviewPlayer = () => {
         const targetAudioTime = Math.min(expectedAudioTime, mediaDuration);
 
         audioStartTimeRef.current = audioStartTime;
+        audioEndTimeRef.current = audioEndTime;
 
         if (jumped || handedOver) {
             if (audio.currentTime !== targetAudioTime) {
