@@ -12,8 +12,36 @@ import React, {
 } from "react";
 import {usePreferences} from "@/lib/preferences";
 
+/**
+ * A reading from the active playback source.
+ * `advancing` is false while the source is held in place (such as during an audio handover), so
+ * the clock stays parked instead of extrapolating ahead.
+ */
+interface ClockReading {
+    timestamp: number;
+    advancing: boolean;
+    /** Active source end boundary in ms; extrapolation stays strictly below it until raw media reaches it. */
+    end?: number;
+}
+
 /** Returns the position of whatever is playing, or `null` while nothing is. */
-type ClockSource = () => number | null;
+type ClockSource = () => ClockReading | null;
+
+/** Time constant for easing interpolated frames back onto new audio readings. */
+const CLOCK_EASING_MS = 120;
+/**
+ * Maximum wall-clock duration the clock may extrapolate past the last audio reading.
+ * Bridges coarse browser `currentTime` steps (e.g. ~40 ms in Firefox) without running away if the
+ * audio stalls or buffers.
+ */
+const MAX_EXTRAPOLATION_MS = 120;
+/** Differences larger than this snap straight to the audio reading (e.g. after returning from a background tab). */
+const CLOCK_SNAP_THRESHOLD_MS = 250;
+
+interface ClockAnchor {
+    sourceTimestamp: number;
+    frameTime: number;
+}
 
 interface TimeContextProps {
     timestamp: number;
@@ -53,6 +81,7 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const lastFrameTimeRef = useRef<number | null>(null);
     const loopRangeRef = useRef<LoopRange | null>(null);
     const clockSourceRef = useRef<ClockSource | null>(null);
+    const clockAnchorRef = useRef<ClockAnchor | null>(null);
     const seekRevisionRef = useRef(0);
     const settledRevisionRef = useRef(0);
     const {playbackRate} = usePreferences();
@@ -63,6 +92,7 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const setClockSource = useCallback((source: ClockSource | null) => {
         clockSourceRef.current = source;
+        clockAnchorRef.current = null;
     }, []);
 
     const markSeek = useCallback(() => {
@@ -79,17 +109,20 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         timestampRef.current = normalizedTimestamp;
         lastFrameTimeRef.current = null;
+        clockAnchorRef.current = null;
         _setTimestamp(normalizedTimestamp);
         markSeek();
     }, [markSeek]);
 
     const start = useCallback(() => {
         lastFrameTimeRef.current = null;
+        clockAnchorRef.current = null;
         setIsRunning(true);
     }, []);
 
     const stop = useCallback(() => {
         lastFrameTimeRef.current = null;
+        clockAnchorRef.current = null;
         setIsRunning(false);
     }, []);
 
@@ -109,12 +142,48 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             lastFrameTimeRef.current = frameTime;
 
             if (previousFrameTime !== null) {
-                const sourceTimestamp = settledRevisionRef.current === seekRevisionRef.current
+                const frameDeltaMs = Math.max(0, frameTime - previousFrameTime);
+                const reading = settledRevisionRef.current === seekRevisionRef.current
                     ? clockSourceRef.current?.() ?? null
                     : null;
-                const nextTimestamp = sourceTimestamp
-                    ?? timestampRef.current + (frameTime - previousFrameTime) * playbackRate;
                 const loop = loopRangeRef.current;
+                let nextTimestamp: number;
+
+                if (!reading) {
+                    clockAnchorRef.current = null;
+                    nextTimestamp = timestampRef.current + frameDeltaMs * playbackRate;
+                } else if (!reading.advancing) {
+                    clockAnchorRef.current = null;
+                    nextTimestamp = Math.max(timestampRef.current, reading.timestamp);
+                } else {
+                    const anchor = clockAnchorRef.current;
+                    const activeAnchor = anchor === null || reading.timestamp !== anchor.sourceTimestamp
+                        ? {sourceTimestamp: reading.timestamp, frameTime}
+                        : anchor;
+
+                    clockAnchorRef.current = activeAnchor;
+
+                    const elapsedSinceAnchor = Math.max(0, frameTime - activeAnchor.frameTime);
+                    const estimatedSource = activeAnchor.sourceTimestamp
+                        + Math.min(elapsedSinceAnchor, MAX_EXTRAPOLATION_MS) * playbackRate;
+                    let maxExtrapolated = activeAnchor.sourceTimestamp + MAX_EXTRAPOLATION_MS * playbackRate;
+
+                    for (const boundary of [reading.end, loop?.end, totalLength > 0 ? totalLength : undefined]) {
+                        if (boundary !== undefined && reading.timestamp < boundary) {
+                            maxExtrapolated = Math.min(maxExtrapolated, Math.max(reading.timestamp, boundary - 1));
+                        }
+                    }
+
+                    const predicted = timestampRef.current + frameDeltaMs * playbackRate;
+                    const drift = estimatedSource - predicted;
+                    const smoothed = Math.abs(drift) > CLOCK_SNAP_THRESHOLD_MS && estimatedSource >= timestampRef.current
+                        ? estimatedSource
+                        : predicted + drift * (1 - Math.exp(-frameDeltaMs / CLOCK_EASING_MS));
+
+                    // Never move backwards during continuous playback; ease onto the audio instead.
+                    nextTimestamp = Math.max(timestampRef.current, Math.min(smoothed, maxExtrapolated));
+                }
+
                 const loops = loop !== null && timestampRef.current < loop.end && nextTimestamp >= loop.end;
                 const boundedTimestamp = loops
                     ? loop.start
@@ -126,6 +195,7 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 _setTimestamp(boundedTimestamp);
 
                 if (loops) {
+                    clockAnchorRef.current = null;
                     markSeek();
                 }
 
@@ -142,6 +212,7 @@ export const TimeProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return () => {
             cancelAnimationFrame(animationFrame);
             lastFrameTimeRef.current = null;
+            clockAnchorRef.current = null;
         };
     }, [isRunning, markSeek, playbackRate, totalLength]);
 
