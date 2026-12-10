@@ -34,7 +34,7 @@ const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
     const formattedDate = format.date(statusDate.value);
 
     return (
-        <div className="group/beatmapset-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-64 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
+        <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)}`} className="group/beatmapset-card relative isolate flex min-w-0 flex-col items-start shrink-0 rounded-xl overflow-hidden self-stretch h-64 has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
             <Link
                 href={getBeatmapsetPath(beatmapset.beatmapset_id)}
                 target="_blank"
@@ -61,9 +61,10 @@ const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
                                     createBeatmapPreviewSelection(previewBeatmap, beatmapset)
                                 )}
                                 disabled={!previewBeatmap}
+                                aria-label={`Preview ${format.title(beatmapset)}`}
                                 className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm box-border"
                             >
-                                <MdPlayArrow className="size-4 shrink-0"/>
+                                <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
                                 PREVIEW
                             </Button>
                             <div
@@ -130,7 +131,7 @@ const GridBeatmapsetCard: FC<GridBeatmapsetCardProps> = ({beatmapset}) => {
                     />
                 </div>
             </div>
-        </div>
+        </article>
     );
 };
 

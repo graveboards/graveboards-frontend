@@ -30,12 +30,16 @@ export const ResourceSearch = ({search, setSearch}: {
         setSearch(debouncedValue);
     }, [debouncedValue, setSearch]);
 
-    const toggleOpen = () => {
-        setOpen(prev => !prev);
+    // Focus waits for the field to leave aria-hidden, so it is announced; only the toggle opening it moves focus.
+    const focusOnOpen = React.useRef(false);
+    useEffect(() => {
+        if (open && focusOnOpen.current) inputRef.current?.focus();
+        focusOnOpen.current = false;
+    }, [open]);
 
-        if (!open) {
-            inputRef.current?.focus();
-        }
+    const toggleOpen = () => {
+        focusOnOpen.current = !open;
+        setOpen(prev => !prev);
     }
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -72,6 +76,9 @@ export const ResourceSearch = ({search, setSearch}: {
                 id={inputId}
                 ref={inputRef}
                 aria-label="Search resources"
+                // Collapsed, the field has no width, so it leaves the tab order and the accessibility tree.
+                tabIndex={open ? undefined : -1}
+                aria-hidden={open ? undefined : true}
                 className={cn(
                     "bg-transparent outline-hidden ring-none transition-all duration-300 ease-in-out",
                     open ? "opacity-100 @max-[25rem]/page:w-24 max-w-32 @min-[30rem]/page:max-w-40" : "opacity-0 max-w-0"
@@ -85,6 +92,8 @@ export const ResourceSearch = ({search, setSearch}: {
                 onClick={clearValue}
                 disabled={value.length === 0}
                 aria-label="Clear resource search"
+                tabIndex={open ? undefined : -1}
+                aria-hidden={open ? undefined : true}
                 className={cn(
                     "rounded-lg enabled:hover:bg-tertiary-100 enabled:active:bg-tertiary-200 dark:enabled:hover:bg-tertiary-900 dark:enabled:active:bg-tertiary-800 flex items-center justify-center transition-all duration-300 ease-in-out z-0",
                     open ? "p-1 size-9" : "p-0 w-0",

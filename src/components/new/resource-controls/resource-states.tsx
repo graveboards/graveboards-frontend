@@ -4,7 +4,7 @@ import {cn} from "@/lib/utils";
 
 /** Shown in place of a list that has nothing to show. */
 export const ResourceEmptyState: FC = () => (
-    <div className="flex flex-col items-center justify-center py-12">
+    <div role="status" className="flex flex-col items-center justify-center py-12">
         <p className="text-center text-2xl font-semibold text-tertiary-400">No results found</p>
         <p className="text-center text-md text-muted-foreground text-tertiary-600 dark:text-tertiary-400">
             Try adjusting your search criteria or filters.

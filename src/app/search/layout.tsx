@@ -4,7 +4,9 @@ import SearchScopeBar from "@/components/new/layout/search/search-scope-bar";
 import PageContent from "@/components/new/layout/page-content";
 
 export const metadata: Metadata = {
-    title: 'Search | Graveboards',
+    title: 'Search',
+    // Result pages change with every query, so only the listings they link to are indexed.
+    robots: {index: false, follow: true},
 }
 
 const Layout = async ({children}: { children: React.ReactNode }) => {

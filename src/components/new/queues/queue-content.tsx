@@ -12,6 +12,7 @@ export const QueueContent: FC<{queue: Queue}> = ({queue}) => {
             <QueueHeader queue={queue}/>
             <Requests
                 title="Queue Requests"
+                headingLevel={2}
                 defaultFilters={{
                     queue_id: {
                         eq: queue.id,

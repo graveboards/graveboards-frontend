@@ -61,7 +61,7 @@ function FilterChoiceLabel({field, choice, onRemove}: {field: FilterField; choic
         <span className="flex size-5 shrink-0 items-center justify-center"><MdClose aria-hidden="true"/></span>
     </button>;
     if (field.choiceBadge === "beatmap-status") return <BeatmapStatusBadge status={String(choice.value) as BeatmapsetSnapshotStatus} size="sm"/>;
-    if (field.choiceBadge === "ruleset") return <span className="inline-flex items-center gap-2"><RulesetIcon ruleset={String(choice.value) as GameMode}/>{choice.label}</span>;
+    if (field.choiceBadge === "ruleset") return <span className="inline-flex items-center gap-2"><RulesetIcon ruleset={String(choice.value) as GameMode} decorative/>{choice.label}</span>;
     return choice.label;
 }
 

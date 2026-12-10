@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef, useState } from "react";
+import React, { forwardRef, useId, useState } from "react";
 import { useAuth } from "@/context/auth-context";
 import { createPortal } from "react-dom";
 import Dialog from "@/components/shared/dialog";
@@ -17,6 +17,7 @@ const CreateQueueDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
         const [userId, setUserId] = useState<string>("");
         const [name, setName] = useState<string>("");
         const [description, setDescription] = useState<string>("");
+        const fieldId = useId();
 
         const handleSubmit = async (e: React.FormEvent) => {
             e.preventDefault();
@@ -47,10 +48,11 @@ const CreateQueueDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                 <Dialog title={"Create Queue"} ref={ref} onClose={onClose}>
                     <form className="flex flex-col gap-3 mt-2" onSubmit={handleSubmit}>
                         <div className="flex flex-col gap-1">
-                            <span className="font-semibold dark:text-white">
-                                User ID<span className="text-red-500">*</span>
-                            </span>
+                            <label htmlFor={`${fieldId}-user`} className="font-semibold dark:text-white">
+                                User ID<span className="text-red-500" aria-hidden="true">*</span>
+                            </label>
                             <input
+                                id={`${fieldId}-user`}
                                 className=
                                     "w-full sm:w-auto placeholder-tertiary-500 dark:placeholder-tertiary-400 whitespace-nowrap p-2 rounded-lg dark:bg-tertiary-900 outline-hidden border flex items-center justify-between gap-1 transition-colors duration-300 ease-in-out focus:border-primary-500 focus:bg-tertiary-100 dark:focus:bg-tertiary-800 border-tertiary-300 dark:border-tertiary-700"
                                 placeholder="User ID"
@@ -61,10 +63,11 @@ const CreateQueueDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                            <span className="font-semibold dark:text-white">
-                                Queue Name<span className="text-red-500">*</span>
-                            </span>
+                            <label htmlFor={`${fieldId}-name`} className="font-semibold dark:text-white">
+                                Queue Name<span className="text-red-500" aria-hidden="true">*</span>
+                            </label>
                             <input
+                                id={`${fieldId}-name`}
                                 className=
                                     "w-full sm:w-auto placeholder-tertiary-500 dark:placeholder-tertiary-400 whitespace-nowrap p-2 rounded-lg dark:bg-tertiary-900 outline-hidden border flex items-center justify-between gap-1 transition-colors duration-300 ease-in-out focus:border-primary-500 focus:bg-tertiary-100 dark:focus:bg-tertiary-800 border-tertiary-300 dark:border-tertiary-700"
                                 placeholder="Queue Name"
@@ -74,10 +77,11 @@ const CreateQueueDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                             />
                         </div>
                         <div className="flex flex-col gap-1">
-                        <span className="font-semibold dark:text-white">
-                            Description<span className="text-red-500">*</span>
-                        </span>
+                        <label htmlFor={`${fieldId}-description`} className="font-semibold dark:text-white">
+                            Description<span className="text-red-500" aria-hidden="true">*</span>
+                        </label>
                             <textarea
+                                id={`${fieldId}-description`}
                                 className=
                                     "w-full sm:w-auto placeholder-tertiary-500 dark:placeholder-tertiary-400 whitespace-nowrap p-2 rounded-lg dark:bg-tertiary-900 outline-hidden border flex items-center justify-between gap-1 transition-colors duration-300 ease-in-out focus:border-primary-500 focus:bg-tertiary-100 dark:focus:bg-tertiary-800 border-tertiary-300 dark:border-tertiary-700"
                                 placeholder="Description"
@@ -92,7 +96,7 @@ const CreateQueueDialog = forwardRef<HTMLDialogElement, RequestDialogProps>(
                                 className="px-4 py-2"
                                 type="submit"
                             >
-                                Request
+                                Create
                             </Button>
                         </footer>
                     </form>

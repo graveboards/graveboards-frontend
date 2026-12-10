@@ -3,7 +3,8 @@ import PageContent from "@/components/new/layout/page-content";
 import SettingsContent from "@/components/new/preferences/settings-content";
 
 export const metadata: Metadata = {
-    title: "Settings | Graveboards",
+    title: "Settings",
+    robots: {index: false, follow: true},
 };
 
 const Settings = () => (

@@ -47,12 +47,20 @@ export function ResourceGroupingControl({options, value, onChange}: {
     );
 }
 
-export function ResourceGroup({title, count, className, children}: {title: string; count?: number; className?: string; children: ReactNode}) {
+export function ResourceGroup({title, count, className, headingLevel = 3, children}: {
+    title: string;
+    count?: number;
+    className?: string;
+    /** One level below the list's own title. */
+    headingLevel?: 2 | 3;
+    children: ReactNode;
+}) {
     const [open, setOpen] = useState(true);
     const contentId = useId();
+    const Heading = headingLevel === 2 ? "h2" : "h3";
     return (
         <section className="flex min-w-0 flex-col gap-4">
-            <h3>
+            <Heading>
                 <button type="button" onClick={() => setOpen(previous => !previous)}
                     aria-expanded={open} aria-controls={contentId}
                     className="flex w-full items-center justify-between gap-2 rounded-lg p-2.5 text-left transition-colors duration-300 ease-in-out hover:bg-tertiary-100 active:bg-tertiary-200 dark:hover:bg-tertiary-900 dark:active:bg-tertiary-800 focus-visible:outline-2 focus-visible:outline-primary-400">
@@ -62,7 +70,7 @@ export function ResourceGroup({title, count, className, children}: {title: strin
                     </span>
                     {open ? <MdOutlineKeyboardArrowUp className="size-5 shrink-0"/> : <MdOutlineKeyboardArrowDown className="size-5 shrink-0"/>}
                 </button>
-            </h3>
+            </Heading>
             <div id={contentId} hidden={!open}>
                 {open && <div className={className}>{children}</div>}
             </div>

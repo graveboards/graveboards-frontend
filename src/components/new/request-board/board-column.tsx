@@ -137,7 +137,7 @@ export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothi
 
     return (
         <div ref={container} className="flex min-w-0 flex-col gap-2" aria-busy={column.isLoading}>
-            <div className="flex min-w-0 flex-col gap-2">
+            <div role="list" className="flex min-w-0 flex-col gap-2">
                 {column.isLoading && column.requests.length === 0 && <ColumnSkeleton/>}
                 {column.requests.map((request) => <BoardCard key={request.id} request={request}/>)}
             </div>

@@ -62,9 +62,11 @@ const ProfileButton = () => {
                         <Popover.Close asChild>
                             <Link
                                 href="/settings"
+                                // Popover.Close would otherwise add type="button" to the link.
+                                type={undefined}
                                 className="flex w-full items-center gap-1.5 rounded-lg p-1.5 text-left text-sm transition-colors hover:bg-tertiary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-tertiary-700"
                             >
-                                <MdSettings className="size-4 shrink-0"/>
+                                <MdSettings className="size-4 shrink-0" aria-hidden="true"/>
                                 Settings
                             </Link>
                         </Popover.Close>

@@ -16,6 +16,7 @@ type Props<K extends EndpointKey> = Pick<
 > & {
     grouping: GroupingOption;
     className: string;
+    groupHeadingLevel?: 2 | 3;
 };
 
 function getGroupingReference(): string {
@@ -49,7 +50,8 @@ function GroupedResources<K extends EndpointKey>(props: Props<K>) {
         {error && <ResourceLoadError onRetry={() => void mutate()}/>}
         {isLoading && <GroupsSkeleton className={className} loader={loader}/>}
         {data && <>
-            {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}>
+            {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}
+                headingLevel={props.groupHeadingLevel}>
                 <PagedResourceItems title={group.label} endpoint={endpoint} params={params}
                     group={{grouping: context, key: group.key}} totalCount={group.count} hideSinglePage
                     className={className} loader={loader} itemKey={itemKey} renderItem={renderItem}/>

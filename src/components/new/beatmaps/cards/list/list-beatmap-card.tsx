@@ -48,7 +48,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
     const handlePreview = () => selectBeatmap(createBeatmapPreviewSelection(beatmap, beatmapset));
 
     return (
-        <div className="relative flex min-w-0 rounded-xl p-px" style={{backgroundColor: difficultyColor}}>
+        <article aria-label={`${format.artist(beatmapset)} — ${format.title(beatmapset)} (${beatmap.version})`} className="relative flex min-w-0 rounded-xl p-px" style={{backgroundColor: difficultyColor}}>
             <div className="@container/list-card group/beatmap-card relative isolate flex min-h-16 min-w-0 grow overflow-hidden rounded-xl has-[>a:focus-visible]:outline-2 has-[>a:focus-visible]:outline-offset-2 has-[>a:focus-visible]:outline-primary-500">
                 <Link href={beatmapPath}
                       target="_blank" rel="noopener noreferrer"
@@ -62,7 +62,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
                      style={{backgroundImage: `url(${beatmapset.covers["cover"]})`}}>
                     <div className="flex gap-1.5">
                         <Button className="pointer-events-auto px-1.5 gap-1 h-6.5 font-semibold text-sm"
-                                onClick={handlePreview} aria-label={`Preview ${beatmap.version}`}>
+                                onClick={handlePreview} aria-label={`Preview ${format.title(beatmapset)} (${beatmap.version})`}>
                             <MdPlayArrow className="size-4 shrink-0" aria-hidden="true"/>
                         </Button>
                         <div className="max-h-7 overflow-hidden rounded-lg bg-black/80 p-1.5 text-sm leading-none text-white">
@@ -80,7 +80,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
                                     className="max-w-[40%] text-xs font-semibold"/>
                             </div>
                             <Button className="pointer-events-auto h-6 shrink-0 gap-1 px-1.5 text-xs font-semibold @min-[64rem]/list-card:hidden"
-                                    onClick={handlePreview} aria-label={`Preview ${beatmap.version}`}>
+                                    onClick={handlePreview} aria-label={`Preview ${format.title(beatmapset)} (${beatmap.version})`}>
                                 <MdPlayArrow className="size-3.5 shrink-0" aria-hidden="true"/>
                             </Button>
                             <div className="hidden min-w-0 max-w-[40%] shrink-0 @min-[64rem]/list-card:block">
@@ -143,7 +143,7 @@ const ListBeatmapCard: FC<ListBeatmapCardProps> = ({beatmap}) => {
                     <MdChevronRight className="size-6 shrink-0" aria-hidden="true"/>
                 </Link>
             </div>
-        </div>
+        </article>
     );
 };
 

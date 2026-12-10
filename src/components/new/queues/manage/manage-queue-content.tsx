@@ -14,6 +14,7 @@ export const ManageQueueContent: FC<{queue: Queue}> = ({queue}) => {
             <ManageQueueRules queue={queue}/>
             <Requests
                 title="Queue Requests"
+                headingLevel={2}
                 filters={{
                     queue_id: {
                         eq: queue.id
