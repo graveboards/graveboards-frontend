@@ -21,7 +21,7 @@ const ManageQueueHeader: FC<ManageQueueHeaderProps> = ({queue}) => {
     }, [queue.is_open]);
 
     return (
-        <header className="flex flex-col items-center gap-8 rounded-xl px-8 py-6 transition-colors duration-300 ease-in-out dark:text-white lg:flex-row lg:items-start">
+        <header className="flex flex-col items-center gap-8 rounded-xl px-8 pt-6 transition-colors duration-300 ease-in-out dark:text-white lg:flex-row lg:items-start">
             <div className="flex w-full flex-1 flex-col items-center gap-6 sm:flex-row sm:items-start">
                 <div
                     aria-hidden="true"

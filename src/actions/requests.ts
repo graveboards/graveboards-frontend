@@ -14,9 +14,9 @@ interface PostRequest {
     queue_id: number;
 }
 
-export interface RequestSubmission {
-    task_id: string;
-}
+export type RequestSubmission =
+    | {ok: true; task_id: string}
+    | {ok: false; reason?: string};
 
 export interface RequestTask {
     completed_at: string | null;
@@ -45,11 +45,11 @@ export const getRequests = async (params: URLSearchParams) => {
 };
 
 
-export const postRequest = async (request: PostRequest) => {
+export const postRequest = async (request: PostRequest): Promise<RequestSubmission> => {
     const session = await verifySession();
 
     if (!session) {
-        return;
+        return {ok: false};
     }
 
     const response = await fetch(`${API_URL}/requests`, {
@@ -62,13 +62,19 @@ export const postRequest = async (request: PostRequest) => {
     });
 
     if (!response.ok) {
-        return null;
+        const explained = response.status === 422 || response.status === 404 || EXPLAINED_REFUSALS.has(response.status);
+        const problem: {detail?: unknown} | null = explained ? await response.json().catch(() => null) : null;
+        const reason = typeof problem?.detail === "string"
+            ? problem.detail.replace(/^\d{3}:\s*/, "")
+            : undefined;
+
+        return {ok: false, reason};
     }
 
     // Task IDs are 63-bit hashes, which JSON.parse would round, so read the digits as text.
     const taskId = (await response.text()).match(/"task_id"\s*:\s*"?(\d+)/)?.[1];
 
-    return taskId ? {task_id: taskId} satisfies RequestSubmission : null;
+    return taskId ? {ok: true, task_id: taskId} : {ok: false};
 };
 
 export const getRequestTask = async (taskId: string) => {

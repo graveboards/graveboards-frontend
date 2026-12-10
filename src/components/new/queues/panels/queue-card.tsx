@@ -10,6 +10,7 @@ import QueueStatus from "@/components/new/queues/status/queue-status";
 import {canManageQueue} from "@/lib/queue-permissions";
 import {CompactQueueDescription} from "@/components/new/queues/description/queue-description-markdown";
 import {getUserProfilePath} from "@/utils/beatmap-utils";
+import {QueueRuleChips} from "@/components/new/rules/queue-rule-chips";
 
 interface QueuePanelProps {
     queue: Queue;
@@ -58,6 +59,7 @@ const QueueCard: FC<QueuePanelProps> = ({queue}) => {
                         {queue.description?.trim() && (
                             <CompactQueueDescription description={queue.description}/>
                         )}
+                        <QueueRuleChips queueId={queue.id}/>
                     </div>
                     <div className="flex w-full shrink-0 items-center justify-between gap-4 sm:w-auto sm:justify-self-end sm:gap-8">
                         <QueueStatus isOpen={queue.is_open}/>

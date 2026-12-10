@@ -1,24 +1,21 @@
 "use client";
 
-import {Fragment, useEffect, useState, type Key, type ReactNode} from "react";
-import {MdChevronLeft, MdChevronRight} from "react-icons/md";
-import {Button} from "@/components/ui/button";
+import {Fragment, useEffect, useState, type ReactNode} from "react";
 import {ResourceGroup} from "./resource-grouping";
-import {resolveInfiniteParams, type InfiniteParams} from "@/hooks/use-swr-infinite-wrapper";
+import {PagedResourceItems, type PagedResourceItemsProps} from "./paged-resource-items";
+import {formatPageSummary, PAGE_NUMBER_FORMATTER, ResourcePagination} from "./resource-pagination";
+import {ResourceEmptyState, ResourceLoadError} from "./resource-states";
 import {getAPIPageIdentity} from "@/hooks/use-swr-page-wrapper";
-import {GROUPS_PAGE_SIZE, useResourceGroups, useResourceGroupItems, type GroupingRequest, type ResourceGroupSummary} from "@/hooks/use-resource-groups";
-import type {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/types/endpoints";
+import {GROUPS_PAGE_SIZE, useResourceGroups, type GroupingRequest} from "@/hooks/use-resource-groups";
+import type {EndpointKey} from "@/types/endpoints";
 import type {GroupingOption} from "./grouping";
 
-type Props<K extends EndpointKey> = {
-    endpoint: EndpointDefinition<K>;
-    params: InfiniteParams<K>;
+type Props<K extends EndpointKey> = Pick<
+    PagedResourceItemsProps<K>,
+    "endpoint" | "params" | "loader" | "itemKey" | "renderItem" | "emptyState"
+> & {
     grouping: GroupingOption;
     className: string;
-    loader: ReactNode;
-    itemKey: (item: EndpointSpecification[K]["page"][number], index: number) => Key;
-    renderItem: (item: EndpointSpecification[K]["page"][number]) => ReactNode;
-    emptyState?: ReactNode;
     groupHeadingLevel?: 2 | 3;
 };
 
@@ -36,54 +33,36 @@ export function ServerGroupedResources<K extends EndpointKey>(props: Props<K>) {
 }
 
 function GroupedResources<K extends EndpointKey>(props: Props<K>) {
-    const {endpoint, params, grouping, emptyState} = props;
+    const {endpoint, params, grouping, className, loader, itemKey, renderItem, emptyState} = props;
     const [context] = useState<GroupingRequest>(() => ({
         id: grouping.id, reference: getGroupingReference(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }));
-    const [page, setPage] = useState(0);
-    const {data, error, isLoading, isValidating, mutate} = useResourceGroups(endpoint, params, context, page);
+    const [page, setPage] = useState(1);
+    const {data, error, isLoading, isValidating, mutate} = useResourceGroups(endpoint, params, context, page - 1);
     const pageCount = Math.max(1, Math.ceil((data?.total_groups ?? 0) / GROUPS_PAGE_SIZE));
+    const isClampingPage = data !== undefined && page > pageCount;
     useEffect(() => {
-        if (data && page >= pageCount) setPage(pageCount - 1);
+        if (data && page > pageCount) setPage(pageCount);
     }, [data, page, pageCount]);
+    const firstGroup = (page - 1) * GROUPS_PAGE_SIZE + 1;
 
-    return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading}>
-        {error && <GroupError onRetry={() => void mutate()}/>}
-        {isLoading && <GroupsSkeleton className={props.className} loader={props.loader}/>}
+    return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading || isClampingPage}>
+        {error && <ResourceLoadError onRetry={() => void mutate()}/>}
+        {isLoading && <GroupsSkeleton className={className} loader={loader}/>}
         {data && <>
             {data.groups.map(group => <ResourceGroup key={JSON.stringify(group.key)} title={group.label} count={group.count}
                 headingLevel={props.groupHeadingLevel}>
-                <GroupItems {...props} context={context} group={group}/>
+                <PagedResourceItems title={group.label} endpoint={endpoint} params={params}
+                    group={{grouping: context, key: group.key}} totalCount={group.count} hideSinglePage
+                    className={className} loader={loader} itemKey={itemKey} renderItem={renderItem}/>
             </ResourceGroup>)}
-            {data.total_items === 0 && (emptyState ?? <p className="py-12 text-center text-tertiary-500">No results found</p>)}
-            {pageCount > 1 && <GroupPagination label="Groups" page={page} pageCount={pageCount}
-                disabled={isValidating} onChange={setPage}/>}
+            {data.total_items === 0 && (emptyState ?? <ResourceEmptyState/>)}
+            {pageCount > 1 && <ResourcePagination label="Groups" page={page} pageCount={pageCount} disabled={isValidating || isClampingPage}
+                summary={isClampingPage || data.groups.length === 0
+                    ? `Loading page ${PAGE_NUMBER_FORMATTER.format(Math.min(page, pageCount))}`
+                    : formatPageSummary(firstGroup, firstGroup + data.groups.length - 1, data.total_groups, "groups")}
+                onChange={setPage}/>}
         </>}
-    </div>;
-}
-
-function GroupItems<K extends EndpointKey>({endpoint, params, context, group, className, loader, itemKey, renderItem}: Props<K> & {
-    context: GroupingRequest; group: ResourceGroupSummary;
-}) {
-    const [page, setPage] = useState(0);
-    const {data, error, isLoading, isValidating, mutate} = useResourceGroupItems(endpoint, params, context, page, group.key);
-    const limit = resolveInfiniteParams(endpoint, params).limit;
-    const pageCount = Math.max(1, Math.ceil((data?.totalCount ?? group.count) / limit));
-    useEffect(() => {
-        if (data && page >= pageCount) setPage(pageCount - 1);
-    }, [data, page, pageCount]);
-
-    return <div className="flex min-w-0 flex-col gap-4" aria-busy={isLoading}>
-        {error && <GroupError onRetry={() => void mutate()}/>}
-        <div className={className}>
-            {isLoading ? loader : <div role="list" className="contents">
-                {data?.items.map((item, index) => <div key={itemKey(item, page * limit + index)} role="listitem" className="contents">
-                    {renderItem(item)}
-                </div>)}
-            </div>}
-        </div>
-        {pageCount > 1 && <GroupPagination label={group.label} page={page} pageCount={pageCount}
-            disabled={isLoading || isValidating} onChange={setPage}/>}
     </div>;
 }
 
@@ -106,23 +85,4 @@ function GroupsSkeleton({className, loader}: {className: string; loader: ReactNo
             </div>
         </section>)}
     </div>;
-}
-
-function GroupError({onRetry}: {onRetry: () => void}) {
-    return <div role="alert" className="flex items-center justify-between gap-2 text-sm text-primary-500">
-        <span>Failed to load grouped resources.</span>
-        <Button type="button" size="sm" variant="clear" onClick={onRetry}>Retry</Button>
-    </div>;
-}
-
-function GroupPagination({label, page, pageCount, disabled, onChange}: {
-    label: string; page: number; pageCount: number; disabled: boolean; onChange: (page: number) => void;
-}) {
-    return <nav aria-label={`${label} pagination`} className="flex items-center justify-end gap-2">
-        <span aria-live="polite" className="text-sm text-tertiary-500">Page {page + 1} of {pageCount}</span>
-        <Button type="button" variant="clear" size="sm" aria-label={`Previous page of ${label}`}
-            disabled={disabled || page === 0} onClick={() => onChange(page - 1)}><MdChevronLeft className="size-5"/></Button>
-        <Button type="button" variant="clear" size="sm" aria-label={`Next page of ${label}`}
-            disabled={disabled || page >= pageCount - 1} onClick={() => onChange(page + 1)}><MdChevronRight className="size-5"/></Button>
-    </nav>;
 }

@@ -4,6 +4,8 @@ import {
     InfiniteParams,
     resolveInfiniteParams,
 } from "@/hooks/use-swr-infinite-wrapper";
+import {useAuth} from "@/context/auth-context";
+import {buildResourceGroupUrl, type GroupingRequest} from "@/hooks/use-resource-groups";
 import {API_URL} from "@/lib/constants";
 import {EndpointDefinition, EndpointKey, EndpointSpecification} from "@/types/endpoints";
 
@@ -13,6 +15,21 @@ const DEFAULT_ERROR_RETRY_COUNT = 5;
 type PagePayload<K extends EndpointKey> = {
     items: EndpointSpecification[K]["page"];
     totalCount?: number;
+};
+
+/** One group of a grouped list; see use-resource-groups. */
+export type APIPageGroup = {grouping: GroupingRequest; key: string | null};
+
+export type APIPageOptions<K extends EndpointKey> = {
+    defaults?: InfiniteParams<K>;
+    /**
+     * Exact result count for endpoints that do not expose X-Total-Count.
+     * The count should describe the complete filtered result set.
+     */
+    totalCount?: number;
+    /** Loads only the members of this group. */
+    group?: APIPageGroup;
+    config?: SWRConfiguration<PagePayload<K>>;
 };
 
 export type APIPageResponse<K extends EndpointKey> = SWRResponse<PagePayload<K>> & {
@@ -64,20 +81,27 @@ export function useAPIPage<K extends EndpointKey>(
     endpoint: EndpointDefinition<K>,
     params: InfiniteParams<K>,
     pageIndex: number,
-    defaults?: InfiniteParams<K>,
-    totalCountOverride?: number,
-    config?: SWRConfiguration<PagePayload<K>>,
+    {defaults, totalCount: totalCountOverride, group, config}: APIPageOptions<K> = {},
 ): APIPageResponse<K> {
+    const {user, isLoading: isAuthLoading} = useAuth();
     const resolved = resolveInfiniteParams(endpoint, params, defaults);
     const safePageIndex = Number.isFinite(pageIndex)
         ? Math.max(0, Math.floor(pageIndex))
         : 0;
-    const offset = resolved.baseOffset + safePageIndex * resolved.limit;
-    const url = buildAPIPageUrl(API_URL, endpoint, resolved, safePageIndex);
+    // A group is paged from its own start: the list offset must not leave some of its members out.
+    const offset = (group ? 0 : resolved.baseOffset) + safePageIndex * resolved.limit;
+    const url = group
+        ? buildResourceGroupUrl(endpoint, resolved, group.grouping, safePageIndex, group.key)
+        : buildAPIPageUrl(API_URL, endpoint, resolved, safePageIndex);
+    // Grouped lists cache per viewer and wait until it is known who that is; see use-resource-groups.
+    const isWaitingForViewer = group !== undefined && isAuthLoading;
+    const key = !group
+        ? ["paginated-resource-page", url]
+        : isWaitingForViewer ? null : ["resource-group-items", user?.id ?? null, url];
 
     const swr = useSWR<PagePayload<K>>(
-        ["paginated-resource-page", url],
-        ([, requestUrl]: [string, string]) => fetchAPIPage<K>(requestUrl),
+        key,
+        () => fetchAPIPage<K>(url),
         {
             errorRetryInterval: DEFAULT_ERROR_RETRY_INTERVAL_MS,
             errorRetryCount: DEFAULT_ERROR_RETRY_COUNT,
@@ -98,7 +122,8 @@ export function useAPIPage<K extends EndpointKey>(
         totalCount,
         limit: resolved.limit,
         offset,
-        isEmpty: !swr.isLoading && items.length === 0,
+        isLoading: swr.isLoading || isWaitingForViewer,
+        isEmpty: !swr.isLoading && !isWaitingForViewer && items.length === 0,
         hasNextPage,
     };
 }

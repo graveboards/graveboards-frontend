@@ -8,6 +8,8 @@ import ManageQueueButton from "@/components/new/queues/manage/manage-queue-butto
 import QueueVisibility from "@/components/new/queues/visibility/queue-visibility";
 import QueueAbout from "@/components/new/queues/description/queue-about";
 import {getUserProfilePath} from "@/utils/beatmap-utils";
+import {QueueRequirements} from "@/components/new/rules/queue-requirements";
+import {QueueRuleChips} from "@/components/new/rules/queue-rule-chips";
 
 interface QueueHeaderProps {
     queue: Queue;
@@ -17,7 +19,7 @@ const QueueHeader: FC<QueueHeaderProps> = ({ queue }) => {
 
     return (
         <div
-            className="px-4 py-6 sm:px-8 flex-col gap-8 lg:flex-row flex justify-between items-center rounded-xl dark:text-white self-stretch transition-colors duration-300 ease-in-out">
+            className="px-4 pt-6 sm:px-8 flex-col gap-8 lg:flex-row flex justify-between items-center rounded-xl dark:text-white self-stretch transition-colors duration-300 ease-in-out">
             <div className="flex w-full flex-1 flex-col items-center gap-6 lg:flex-row lg:items-start">
                 <div className="flex w-full flex-1 flex-col items-center gap-6 sm:flex-row sm:items-start">
                     <div className="size-24 rounded-xl shrink-0 bg-cover"
@@ -49,6 +51,8 @@ const QueueHeader: FC<QueueHeaderProps> = ({ queue }) => {
                             </div>
                         </div>
                         <QueueAbout description={queue.description}/>
+                        <QueueRuleChips queueId={queue.id} max={6}/>
+                        <QueueRequirements queueId={queue.id}/>
                     </div>
                 </div>
 
