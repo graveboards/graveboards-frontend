@@ -24,7 +24,8 @@ function Calendar({className, classNames, components, showOutsideDays = true, ..
                 week: "mt-1 flex w-full",
                 day: "group/day relative h-9 min-w-0 flex-1 p-0 text-center",
                 today: "rounded-md bg-tertiary-200 dark:bg-tertiary-800",
-                outside: "opacity-60",
+                // A selected day keeps full strength, so its white-on-red label stays readable.
+                outside: "[&:not([data-selected])]:opacity-60",
                 disabled: "opacity-40",
                 hidden: "invisible",
                 range_start: "rounded-l-md bg-primary-500/20",
