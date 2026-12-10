@@ -154,7 +154,17 @@ const DescriptionAnchor = ({element}: {element: Element}) => {
         return <span className={className}>{children}</span>;
     }
 
-    if (parsedLink.kind === "local-beatmap" || parsedLink.kind === "local-beatmapset") {
+    // A plain link: next/link changes only the hash on this beatmapset's own page, which fires no hashchange,
+    // so the page would keep showing the previous difficulty.
+    if (parsedLink.kind === "local-beatmap") {
+        return (
+            <a className={className} href={parsedLink.href} style={sourceProps.style} title={sourceProps.title}>
+                {children}
+            </a>
+        );
+    }
+
+    if (parsedLink.kind === "local-beatmapset") {
         return (
             <Link className={className} href={parsedLink.href} style={sourceProps.style} title={sourceProps.title}>
                 {children}

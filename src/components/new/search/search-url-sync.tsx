@@ -14,7 +14,7 @@ import type {SearchQueryScope} from "@/types/search";
 const SearchUrlSync = ({scope}: {scope: SearchQueryScope}) => {
     const {replace} = useRouter();
     const searchParams = useSearchParams();
-    const {filterQueries} = useSearch();
+    const {filterQueries, search} = useSearch();
     const {conditions, setConditions} = filterQueries[scope];
 
     const stateKey = `${scope}|${serializeFilters(conditions)}`;
@@ -52,9 +52,11 @@ const SearchUrlSync = ({scope}: {scope: SearchQueryScope}) => {
         const urlFilters = readSearchFilters(searchParams, scope) ?? [];
 
         if (serializeFilters(urlFilters) !== serializeFilters(conditions)) {
-            replace(getSearchPath({scope, q: searchParams.get("q"), conditions}), {scroll: false});
+            // The applied search text, not the URL's: applying filters can also apply text that was still being
+            // typed, and the search bar's navigation for it has not reached the URL yet.
+            replace(getSearchPath({scope, q: search, conditions}), {scroll: false});
         }
-    }, [conditions, replace, scope, searchParams, stateKey]);
+    }, [conditions, replace, scope, search, searchParams, stateKey]);
 
     return null;
 };

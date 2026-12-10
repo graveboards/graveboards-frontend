@@ -1,5 +1,5 @@
-import {filterGroups, getFieldOperators, type FilterGroup, type Operator} from "@/components/new/resource-controls/fields";
-import type {FilterCondition} from "@/components/new/resource-controls/filter-state";
+import {filterGroups, type FilterGroup, type Operator} from "@/components/new/resource-controls/fields";
+import {filterError, type FilterCondition} from "@/components/new/resource-controls/filter-state";
 import type {SearchQueryScope} from "@/types/search";
 
 /** Each filter is one `filter` parameter written as `path:operator:value`; the value may itself contain colons. */
@@ -34,14 +34,11 @@ export const readSearchFilters = (params: URLSearchParams, scope: SearchQuerySco
 
     return encoded.flatMap((entry) => {
         const [path, operator, ...rest] = entry.split(":");
-        const value = rest.join(":");
+        const condition: FilterCondition = {path, operator: operator as Operator, value: rest.join(":")};
         const field = fields.find((candidate) => candidate.path === path);
 
-        if (!field || rest.length === 0 || !value.trim() || !getFieldOperators(field).includes(operator as Operator)) {
-            return [];
-        }
-
-        return [{path, operator: operator as Operator, value}];
+        // An invalid value, such as an unknown genre, would make the list fail to load, and stay saved for later visits.
+        return field && rest.length > 0 && !filterError(field, condition) ? [condition] : [];
     });
 };
 
