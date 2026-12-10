@@ -143,7 +143,9 @@ const DescriptionSpoiler: FC<DescriptionSpoilerProps> = ({children, title}) => {
 
 /**
  * On its own beatmapset's page, next/link changes only the hash, which fires no hashchange, so the page would keep
- * showing the previous difficulty. A native hash change fires it. Links to other beatmapsets stay client-side.
+ * showing the previous difficulty. Links to other beatmapsets stay client-side.
+ * The router's history.pushState keeps Back working (a bare location.hash entry is one the router ignores),
+ * and the hashchange event tells the page which difficulty to show.
  */
 const followSamePageDifficultyLink = (event: React.MouseEvent<HTMLAnchorElement>) => {
     const url = new URL(event.currentTarget.href);
@@ -154,7 +156,11 @@ const followSamePageDifficultyLink = (event: React.MouseEvent<HTMLAnchorElement>
     }
 
     event.preventDefault();
-    window.location.hash = url.hash;
+
+    if (url.hash !== window.location.hash) {
+        window.history.pushState(null, "", url.hash);
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+    }
 };
 
 const DescriptionAnchor = ({element}: {element: Element}) => {
