@@ -83,7 +83,7 @@ const BeatmapHeader = ({beatmap, beatmapset}: BeatmapHeaderProps) => {
                 </div>
 
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                    <div className="text-lg break-words">{beatmap.version}</div>
+                    <h2 className="text-lg break-words">{beatmap.version}</h2>
                     <div className="min-w-0 text-tertiary-600 dark:text-tertiary-400">
                         Mapped by&nbsp;
                         {visibleMappers.map((profile, index) => (
@@ -131,11 +131,11 @@ const BeatmapHeader = ({beatmap, beatmapset}: BeatmapHeaderProps) => {
                 </div>
             </div>
 
-            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded bg-tertiary-100 p-2 text-sm dark:bg-tertiary-900 sm:w-auto sm:justify-center">
-                <div>Length <span className="font-bold">{formatTime(beatmap.total_length)}</span></div>
-                <div>BPM <span className="font-bold">{beatmap.bpm ?? beatmapset.bpm}</span></div>
-                <div>Max Combo <span className="font-bold">{beatmap.max_combo != null ? `${beatmap.max_combo}x` : "-"}</span></div>
-            </div>
+            <dl className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded bg-tertiary-100 p-2 text-sm dark:bg-tertiary-900 sm:w-auto sm:justify-center">
+                <div><dt className="inline">Length</dt> <dd className="inline font-bold">{formatTime(beatmap.total_length)}</dd></div>
+                <div><dt className="inline">BPM</dt> <dd className="inline font-bold">{beatmap.bpm ?? beatmapset.bpm}</dd></div>
+                <div><dt className="inline">Max Combo</dt> <dd className="inline font-bold">{beatmap.max_combo != null ? `${beatmap.max_combo}x` : "-"}</dd></div>
+            </dl>
         </div>
     );
 };

@@ -16,7 +16,7 @@ const BeatmapsetAlerts = ({beatmapset}: BeatmapsetAlertsProps) => {
     }
 
     return (
-        <div aria-label="Beatmapset notices" className="flex flex-col gap-3">
+        <section aria-label="Beatmapset notices" className="flex flex-col gap-3">
             {beatmapset.deleted_at && (
                 <div
                     className="flex items-start gap-3 rounded-sm border border-red-500/40 bg-red-50 px-4 py-3 text-sm text-red-950 dark:bg-red-950/30 dark:text-red-100"
@@ -44,7 +44,7 @@ const BeatmapsetAlerts = ({beatmapset}: BeatmapsetAlertsProps) => {
                     </p>
                 </div>
             )}
-        </div>
+        </section>
     );
 };
 

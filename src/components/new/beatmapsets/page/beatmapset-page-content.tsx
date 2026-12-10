@@ -1,6 +1,7 @@
 "use client";
 
 import {type FC, useCallback, useEffect, useMemo, useState} from "react";
+import BeatmapDifficultyTimeline from "@/components/new/beatmapsets/difficulty/beatmap-difficulty-timeline";
 import BeatmapsetDifficultyTabs from "@/components/new/beatmapsets/navigation/beatmapset-difficulty-tabs";
 import BeatmapsetModeSelector from "@/components/new/beatmapsets/navigation/beatmapset-mode-selector";
 import BeatmapHeader from "@/components/new/beatmapsets/page/beatmap-header";
@@ -173,6 +174,7 @@ export const BeatmapsetPageContent: FC<BeatmapsetPageContentProps> = ({
             <div className="container mx-auto flex flex-col gap-6 px-4">
                 <BeatmapsetAlerts beatmapset={beatmapset}/>
                 <BeatmapHeader beatmap={activeBeatmap} beatmapset={beatmapset}/>
+                <BeatmapDifficultyTimeline beatmap={activeBeatmap}/>
                 <BeatmapsetOverview
                     beatmap={activeBeatmap}
                     beatmapset={beatmapset}

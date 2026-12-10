@@ -16,6 +16,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "html-react-parser": "6.1.7",
+    "hyphen": "^1.14.1",
     "jose": "^5.9.6",
     "motion": "^12.0.0-alpha.2",
     "next": "^15.1.4",

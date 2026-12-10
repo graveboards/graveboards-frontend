@@ -11,6 +11,8 @@ import {useBeatmapPreview} from "@/context/preview-context";
 import {createBeatmapPreviewSelection} from "@/lib/beatmap-preview-selection";
 import BeatmapStatusBadge from "@/components/new/beatmapsets/details/beatmap-status-badge";
 import {getUserProfilePath} from "@/utils/beatmap-utils";
+import {beatmapsetSearchPaths} from "@/lib/search-url";
+import {useMetadataFormat} from "@/hooks/use-metadata-format";
 import type {BeatmapSnapshot} from "@/types/beatmap";
 import type {BeatmapsetSnapshot} from "@/types/beatmapset";
 
@@ -39,6 +41,7 @@ const BeatmapFeatureIcon = ({children, label}: {children: ReactNode; label: stri
 const BeatmapsetPageHeader = ({activeBeatmap, beatmapset, modeSelector}: BeatmapsetPageHeaderProps) => {
     const [coverOpen, setCoverOpen] = useState(false);
     const {selectBeatmap} = useBeatmapPreview();
+    const format = useMetadataFormat();
     const hostProfileUrl = getUserProfilePath(beatmapset.user_id);
 
     return (
@@ -75,7 +78,7 @@ const BeatmapsetPageHeader = ({activeBeatmap, beatmapset, modeSelector}: Beatmap
                                     size="lg"
                                 >
                                     <a
-                                        aria-label="Open beatmap in osu!"
+                                        aria-label="Open in osu!"
                                         href={activeBeatmap.url}
                                         rel="noopener noreferrer"
                                         target="_blank"
@@ -86,7 +89,7 @@ const BeatmapsetPageHeader = ({activeBeatmap, beatmapset, modeSelector}: Beatmap
                                 </Button>
 
                                 <Button
-                                    aria-label="Open beatmap preview"
+                                    aria-label={`Preview ${format.title(beatmapset)} (${activeBeatmap.version})`}
                                     className="size-8 shrink-0 p-0 font-semibold sm:h-12 sm:w-auto sm:px-3 lg:px-6"
                                     onClick={() => selectBeatmap(createBeatmapPreviewSelection(activeBeatmap, beatmapset))}
                                     rounded="3xl"
@@ -129,8 +132,17 @@ const BeatmapsetPageHeader = ({activeBeatmap, beatmapset, modeSelector}: Beatmap
 
                     <div className="flex min-w-0 flex-col">
                         <div className="wrap-anywhere leading-tight">
-                            <span className="text-xl font-bold sm:text-2xl">{beatmapset.title}</span>
-                            <span className="text-base sm:text-xl">&nbsp;by <ArtistLabel artist={beatmapset.artist} trackId={beatmapset.track_id}/></span>
+                            {/* Inline, so the feature icons after it stay on the same line. */}
+                            <h1 className="inline">
+                                <Link className="text-xl font-bold hover:underline sm:text-2xl" href={beatmapsetSearchPaths.title(beatmapset.title)}>{beatmapset.title}</Link>
+                                {" "}
+                                {/* "by" stays with the artist, so a long title pushes both to the next line together. */}
+                                <span className="inline-flex max-w-full items-baseline gap-[0.25em] text-base sm:text-xl">
+                                    {/* A real space for the heading's text; the gap draws the visible one. */}
+                                    by{" "}
+                                    <ArtistLabel artist={beatmapset.artist} className="min-w-0" href={beatmapsetSearchPaths.artist(beatmapset.artist)} trackId={beatmapset.track_id}/>
+                                </span>
+                            </h1>
                             {(beatmapset.video || beatmapset.storyboard) && (
                                 <span className="ml-2 inline-flex items-center gap-1">
                                     {beatmapset.video && (

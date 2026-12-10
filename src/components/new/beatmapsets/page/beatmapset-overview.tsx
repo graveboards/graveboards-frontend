@@ -9,6 +9,7 @@ import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 import type {BeatmapSnapshot} from "@/types/beatmap";
 import {getBeatmapsetStatusDate} from "@/utils/beatmapset-utils";
 import {getUserProfilePath} from "@/utils/beatmap-utils";
+import {beatmapsetSearchPaths} from "@/lib/search-url";
 import {
     BeatmapsetSnapshotStatus,
     GameMode,
@@ -54,13 +55,13 @@ const formatDate = (value?: string | null) => {
 
 const BeatmapDetailRow = ({children, label}: BeatmapDetailRowProps) => (
     <div className="flex items-start">
-        <div className="w-24 shrink-0 text-tertiary-600 dark:text-tertiary-400 sm:w-28">{label}</div>
-        <div className="min-w-0 flex-1 font-semibold">{children}</div>
+        <dt className="w-24 shrink-0 text-tertiary-600 dark:text-tertiary-400 sm:w-28">{label}</dt>
+        <dd className="min-w-0 flex-1 font-semibold">{children}</dd>
     </div>
 );
 
 const BeatmapSourceLink = ({source}: { source?: string }) => source
-    ? <Link className="text-primary-500 hover:underline" href={`/search?q=${encodeURIComponent(source)}`}>{source}</Link>
+    ? <Link className="text-primary-500 hover:underline" href={beatmapsetSearchPaths.source(source)}>{source}</Link>
     : "-";
 
 const BeatmapPackLinks = ({packTags}: { packTags: string[] }) => (
@@ -112,14 +113,28 @@ const BeatmapDetails = ({beatmap, beatmapset}: {
     beatmap: BeatmapSnapshot;
     beatmapset: BeatmapsetSnapshot;
 }) => (
-    <div className="flex min-w-0 flex-col gap-1">
+    <dl aria-label="Beatmapset details" className="flex min-w-0 flex-col gap-1">
         <BeatmapDetailRow label="Source"><BeatmapSourceLink source={beatmapset.source}/></BeatmapDetailRow>
-        <BeatmapDetailRow label="Genre">{beatmapset.genre?.name || "-"}</BeatmapDetailRow>
-        <BeatmapDetailRow label="Language">{beatmapset.language?.name || "-"}</BeatmapDetailRow>
-        <BeatmapDetailRow label="Tags"><BeatmapsetTags tags={beatmapset.tags}/></BeatmapDetailRow>
+        <BeatmapDetailRow label="Genre">
+            {beatmapset.genre?.name ? (
+                <Link className="text-primary-500 hover:underline" href={beatmapsetSearchPaths.genre(beatmapset.genre.id)}>
+                    {beatmapset.genre.name}
+                </Link>
+            ) : "-"}
+        </BeatmapDetailRow>
+        <BeatmapDetailRow label="Language">
+            {beatmapset.language?.name ? (
+                <Link className="text-primary-500 hover:underline" href={beatmapsetSearchPaths.language(beatmapset.language.id)}>
+                    {beatmapset.language.name}
+                </Link>
+            ) : "-"}
+        </BeatmapDetailRow>
+        <BeatmapDetailRow label="Tags">
+            <BeatmapsetTags getTagHref={beatmapsetSearchPaths.tag} label="Tags" language={beatmapset.language?.name} tags={beatmapset.tags}/>
+        </BeatmapDetailRow>
         {beatmap.beatmap_tags.length > 0 && (
             <BeatmapDetailRow label="Beatmap Tags">
-                <BeatmapsetTags tags={beatmap.beatmap_tags.flatMap((tag) => tag.name)}/>
+                <BeatmapsetTags label="Beatmap Tags" tags={beatmap.beatmap_tags.flatMap((tag) => tag.name)}/>
             </BeatmapDetailRow>
         )}
         {beatmapset.pack_tags.length > 0 && (
@@ -136,7 +151,7 @@ const BeatmapDetails = ({beatmap, beatmapset}: {
         <BeatmapDetailRow label={getBeatmapsetStatusDate(beatmapset).label}>
             {formatDate(getBeatmapsetStatusDate(beatmapset).value)}
         </BeatmapDetailRow>
-    </div>
+    </dl>
 );
 
 const objectStatsForBeatmap = (beatmap: BeatmapSnapshot) => {
@@ -191,6 +206,10 @@ const BeatmapStatistics = ({beatmap}: { beatmap: BeatmapSnapshot }) => (
     </div>
 );
 
+const RATING_BAR_BASE_HEIGHT = 4;
+const RATING_BAR_GROWTH = 60;
+const RATING_BAR_MIN_OPACITY = 0.1;
+
 const BeatmapsetUserRating = ({rating, ratings, status}: {
     rating: number;
     ratings: number[];
@@ -226,27 +245,36 @@ const BeatmapsetUserRating = ({rating, ratings, status}: {
                 <div className="shrink-0 text-tertiary-600 dark:text-tertiary-400">User Rating</div>
                 <div className="font-semibold">{rating.toFixed(2)}</div>
             </div>
-            <div className="flex h-16 w-full items-end gap-1">
-                {ratingBuckets.map((value, index) => (
-                    <Tooltip key={index}>
-                        <TooltipTrigger asChild>
-                            <div
-                                aria-label={`${index + 1} star rating: ${voteCountFormatter.format(value)} ${value === 1 ? "vote" : "votes"}`}
-                                className="block w-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                                role="img"
-                                style={{
-                                    backgroundColor: ratingColors[index],
-                                    height: max > 0 ? 4 + value / max * 60 : 4,
-                                    minHeight: 2,
-                                }}
-                                tabIndex={0}
-                            />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {index + 1}: {voteCountFormatter.format(value)} {value === 1 ? "vote" : "votes"}
-                        </TooltipContent>
-                    </Tooltip>
-                ))}
+            <div aria-label="User rating votes" className="flex h-16 w-full items-end gap-1" role="group">
+                {ratingBuckets.map((value, index) => {
+                    const growth = max > 0 ? value / max * RATING_BAR_GROWTH : 0;
+                    // Below one pixel of growth the height can't show the count, so opacity does.
+                    const opacity = growth >= 1
+                        ? 1
+                        : RATING_BAR_MIN_OPACITY + (1 - RATING_BAR_MIN_OPACITY) * growth;
+
+                    return (
+                        <Tooltip key={index}>
+                            <TooltipTrigger asChild>
+                                <div
+                                    aria-label={`${index + 1} star rating: ${voteCountFormatter.format(value)} ${value === 1 ? "vote" : "votes"}`}
+                                    className="block w-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                                    role="img"
+                                    style={{
+                                        backgroundColor: ratingColors[index],
+                                        height: RATING_BAR_BASE_HEIGHT + growth,
+                                        minHeight: 2,
+                                        opacity,
+                                    }}
+                                    tabIndex={0}
+                                />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {index + 1}: {voteCountFormatter.format(value)} {value === 1 ? "vote" : "votes"}
+                            </TooltipContent>
+                        </Tooltip>
+                    );
+                })}
             </div>
         </div>
     );
@@ -259,7 +287,7 @@ const BeatmapsetOverview = ({beatmap, beatmapset}: BeatmapsetOverviewProps) => (
             <BeatmapStatistics beatmap={beatmap}/>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 xl:row-span-2">
+        <div className="flex min-w-0 flex-col gap-6">
             <BeatmapSuccessRate passCount={beatmap.passcount} playCount={beatmap.playcount}/>
             <BeatmapsetUserRating
                 rating={beatmapset.rating}
@@ -269,7 +297,7 @@ const BeatmapsetOverview = ({beatmap, beatmapset}: BeatmapsetOverviewProps) => (
         </div>
 
         <BeatmapsetDescription
-            className="min-w-0 xl:col-span-2"
+            className="min-w-0 xl:col-span-3"
             html={beatmapset.description?.description}
         />
     </div>

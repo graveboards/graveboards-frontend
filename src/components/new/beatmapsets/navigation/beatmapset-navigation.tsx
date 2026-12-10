@@ -1,6 +1,7 @@
 "use client";
 
 import {usePathname} from "next/navigation";
+import {MdOpenInNew} from "react-icons/md";
 import {PageTab, PageTabs} from "@/components/new/layout/page-tabs";
 
 interface BeatmapsetNavigationProps {
@@ -39,7 +40,13 @@ const BeatmapsetNavigation = ({beatmapsetId}: BeatmapsetNavigationProps) => {
                     rel={item.external ? "noopener noreferrer" : undefined}
                     target={item.external ? "_blank" : undefined}
                 >
-                    {item.label}
+                    {item.external ? (
+                        <span className="flex items-center gap-1">
+                            {item.label}
+                            <MdOpenInNew aria-hidden="true" className="size-4 shrink-0"/>
+                            <span className="sr-only">(opens in a new tab)</span>
+                        </span>
+                    ) : item.label}
                 </PageTab>
             ))}
         </PageTabs>

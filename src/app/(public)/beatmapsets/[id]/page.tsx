@@ -19,14 +19,19 @@ export const generateMetadata = async ({params}: BeatmapsetPageParams): Promise<
     const title = `${beatmapset.artist_unicode || beatmapset.artist} - ${beatmapset.title_unicode || beatmapset.title}`;
     const description = `View ${beatmapset.title} by ${beatmapset.artist}, mapped by ${beatmapset.creator}, on Graveboards.`;
     const image = beatmapset.covers["cover@2x"] || beatmapset.covers.cover;
+    const path = `/beatmapsets/${id}`;
 
+    // The root layout's title template adds "| Graveboards".
     return {
-        title: `${title} · General | Graveboards`,
+        title,
         description,
+        // Picking a difficulty only changes the hash, so every difficulty shares this URL.
+        alternates: {canonical: path},
         openGraph: {
             title,
             description,
             type: "website",
+            url: path,
             images: image ? [{url: image, alt: `${title} beatmap cover`}] : [],
         },
         twitter: {

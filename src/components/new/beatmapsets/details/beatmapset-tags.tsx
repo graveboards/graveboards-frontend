@@ -3,18 +3,28 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import Link from "next/link";
 import {MdKeyboardArrowUp, MdMoreHoriz} from "react-icons/md";
+import {useTagHyphenation} from "@/hooks/use-tag-hyphenation";
 
 interface BeatmapsetTagsProps {
+    /** Where a tag links to; a plain text search when not given. */
+    getTagHref?: (tag: string) => string;
+    /** Names the tag list, such as "Beatmap Tags". */
+    label?: string;
+    /** The beatmapset's language, which picks the hyphenation patterns for long Latin-script tags. */
+    language?: string;
     tags: string | string[];
 }
 
-const BeatmapsetTags = ({tags: tagsValue}: BeatmapsetTagsProps) => {
+const getTextSearchHref = (tag: string) => `/search?q=${encodeURIComponent(tag)}`;
+
+const BeatmapsetTags = ({getTagHref = getTextSearchHref, label = "Tags", language, tags: tagsValue}: BeatmapsetTagsProps) => {
     const [open, setOpen] = useState(false);
     const tags = useMemo(() => (
         (Array.isArray(tagsValue) ? tagsValue : tagsValue.split(/\s+/))
             .map((tag) => tag.trim())
             .filter(Boolean)
     ), [tagsValue]);
+    const withSoftHyphens = useTagHyphenation(tags, language);
     const [visibleTagCount, setVisibleTagCount] = useState(tags.length);
     const measurementRef = useRef<HTMLSpanElement>(null);
     const tagMeasurementRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -74,7 +84,7 @@ const BeatmapsetTags = ({tags: tagsValue}: BeatmapsetTagsProps) => {
     const renderedTags = open ? tags : tags.slice(0, visibleTagCount);
 
     return (
-        <span className="relative block">
+        <div className="relative">
             <span
                 ref={measurementRef}
                 aria-hidden
@@ -84,40 +94,43 @@ const BeatmapsetTags = ({tags: tagsValue}: BeatmapsetTagsProps) => {
                     <span
                         key={`${tag}-${index}`}
                         ref={(element) => { tagMeasurementRefs.current[index] = element; }}
-                        className="inline-block whitespace-nowrap"
+                        className="inline-block max-w-full wrap-anywhere hyphens-manual"
                     >
-                        {tag}
+                        {withSoftHyphens(tag)}
                         &#8197;
                     </span>
                 ))}
                 <span ref={buttonMeasurementRef} className="inline-block size-6"/>
             </span>
 
-            <span>
-                {renderedTags.map((tag, index) => (
-                    <span key={`${tag}-${index}`} className="inline-block whitespace-nowrap">
-                        <Link href={`/search?q=${encodeURIComponent(tag)}`} className="hover:underline text-primary-500">
-                            {tag}
-                        </Link>
-                        &#8197;
-                    </span>
-                ))}
+            {/* Inline, so the toggle button follows the last tag on the same line. */}
+            {tags.length > 0 && (
+                <ul aria-label={label} className="inline">
+                    {renderedTags.map((tag, index) => (
+                        <li key={`${tag}-${index}`} className="inline-block max-w-full wrap-anywhere hyphens-manual">
+                            <Link href={getTagHref(tag)} className="hover:underline text-primary-500">
+                                {withSoftHyphens(tag)}
+                            </Link>
+                            &#8197;
+                        </li>
+                    ))}
+                </ul>
+            )}
 
-                {hasHiddenTags && (
-                    <button
-                        type="button"
-                        aria-expanded={open}
-                        aria-label={open ? "Collapse tags" : "Show all tags"}
-                        onClick={() => setOpen((currentOpen) => !currentOpen)}
-                        className="rounded-full size-6 align-middle text-xs dark:bg-primary-900 bg-primary-100 text-primary-500 inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                        {open ? <MdKeyboardArrowUp/> : <MdMoreHoriz/>}
-                    </button>
-                )}
-            </span>
+            {hasHiddenTags && (
+                <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-label={open ? `Collapse ${label.toLowerCase()}` : `Show all ${label.toLowerCase()}`}
+                    onClick={() => setOpen((currentOpen) => !currentOpen)}
+                    className="rounded-full size-6 align-middle text-xs dark:bg-primary-900 bg-primary-100 text-primary-500 inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                    {open ? <MdKeyboardArrowUp aria-hidden="true"/> : <MdMoreHoriz aria-hidden="true"/>}
+                </button>
+            )}
 
             {tags.length === 0 ? "-" : null}
-        </span>
+        </div>
     );
 };
 

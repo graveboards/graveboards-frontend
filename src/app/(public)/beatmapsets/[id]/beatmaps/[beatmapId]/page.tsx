@@ -1,5 +1,5 @@
 import type {FC} from "react";
-import {notFound, redirect} from "next/navigation";
+import {notFound, permanentRedirect} from "next/navigation";
 import {getBeatmapsetRouteAccess} from "@/lib/beatmapset-route-access";
 import {findBeatmapById, getBeatmapPath} from "@/utils/beatmap-utils";
 
@@ -23,7 +23,8 @@ const BeatmapPage: FC<BeatmapPageParams> = async ({params}) => {
         notFound();
     }
 
-    redirect(getBeatmapPath(beatmap, id));
+    // Permanent, so search engines index the beatmapset page rather than this alias.
+    permanentRedirect(getBeatmapPath(beatmap, id));
 };
 
 export default BeatmapPage;
