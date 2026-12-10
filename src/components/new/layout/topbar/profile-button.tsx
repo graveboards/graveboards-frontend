@@ -99,8 +99,8 @@ const ProfileButton = () => {
                                     className={cn(
                                         "flex h-8 items-center justify-center gap-1 rounded-md px-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
                                         theme === value
-                                            ? "bg-white text-primary-500 shadow-sm dark:bg-tertiary-700"
-                                            : "text-tertiary-600 hover:bg-white/70 dark:text-tertiary-400 dark:hover:bg-tertiary-700/70",
+                                            ? "bg-white text-primary-500 shadow-sm dark:bg-tertiary-750 dark:text-primary-300"
+                                            : "text-tertiary-600 hover:bg-white/70 dark:text-tertiary-300 dark:hover:bg-tertiary-700/70",
                                     )}
                                     key={value}
                                     onClick={() => setTheme(value)}

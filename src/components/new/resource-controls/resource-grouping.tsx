@@ -66,7 +66,7 @@ export function ResourceGroup({title, count, className, headingLevel = 3, childr
                     className="flex w-full items-center justify-between gap-2 rounded-lg p-2.5 text-left transition-colors duration-300 ease-in-out hover:bg-tertiary-100 active:bg-tertiary-200 dark:hover:bg-tertiary-900 dark:active:bg-tertiary-800 focus-visible:outline-2 focus-visible:outline-primary-400">
                     <span className="flex min-w-0 items-center gap-2">
                         <span className="truncate text-2xl font-semibold">{title}</span>
-                        {count !== undefined && <span className="text-sm text-tertiary-500">{count.toLocaleString()}</span>}
+                        {count !== undefined && <span className="text-sm text-tertiary-600 dark:text-tertiary-400">{count.toLocaleString()}</span>}
                     </span>
                     {open ? <MdOutlineKeyboardArrowUp className="size-5 shrink-0"/> : <MdOutlineKeyboardArrowDown className="size-5 shrink-0"/>}
                 </button>

@@ -13,11 +13,12 @@
 
   --color-request-accepted: #a347eb;
   --color-request-rejected: #e82025;
-  --color-request-pending: #777777;
-  --color-request-on-hold: #c86731;
-  --color-request-modded: #d04697;
-  --color-request-nominated: #3487be;
-  --color-request-ranked: #46902f;
+  /* Status badges carry white text, so each colour keeps at least 4.5:1 against white. */
+  --color-request-pending: #757575;
+  --color-request-on-hold: #b45d2c;
+  --color-request-modded: #cc388f;
+  --color-request-nominated: #2f7bad;
+  --color-request-ranked: #40842b;
   --color-request-cancelled: #565656;
 
   --color-beatmap-status-text: #2a3033;

@@ -496,7 +496,7 @@ const EditorTab = ({
         }}
         className={cn(
             "relative h-10 px-3 text-sm font-semibold transition-colors",
-            selected ? "text-primary-500" : "text-tertiary-600 dark:text-tertiary-400 hover:text-tertiary-700 dark:hover:text-tertiary-200",
+            selected ? "text-primary-600 dark:text-primary-400" : "text-tertiary-600 dark:text-tertiary-400 hover:text-tertiary-700 dark:hover:text-tertiary-200",
         )}
     >
         {children}

@@ -27,7 +27,7 @@ const buttonVariants = cva(
                 'tertiary-fill': 'text-black dark:text-white bg-tertiary-100 hover:bg-tertiary-200 active:bg-tertiary-300 dark:bg-tertiary-900 hover:dark:bg-tertiary-800 active:dark:bg-tertiary-700 disabled:text-tertiary-600 disabled:bg-tertiary-200 dark:disabled:text-tertiary-900 dark:disabled:bg-tertiary-500',
                 'outline-solid': 'text-primary-500 bg-transparent border-2 border-primary-500 hover:bg-primary-100 active:bg-primary-200 dark:border-primary-500 dark:hover:bg-primary-400 dark:hover:text-white dark:active:bg-primary-300 dark:active:text-white disabled:text-tertiary-600 disabled:border-tertiary-600 dark:disabled:text-tertiary-700 dark:disabled:border-tertiary-700 dark:disabled:border-2',
                 'clear': 'text-tertiary-600 dark:text-tertiary-400 hover:text-tertiary-800 dark:hover:text-tertiary-100 bg-transparent hover:bg-tertiary-100 dark:hover:bg-tertiary-900 active:bg-tertiary-200 dark:active:bg-tertiary-800',
-                'destructive-clear': 'text-primary-500 dark:text-primary-400 bg-transparent hover:bg-primary-500/10 active:bg-primary-500/20 disabled:opacity-50',
+                'destructive-clear': 'text-primary-600 dark:text-primary-400 bg-transparent hover:bg-primary-500/10 active:bg-primary-500/20 disabled:opacity-50',
             },
         },
         defaultVariants: {

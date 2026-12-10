@@ -89,7 +89,7 @@ const MetadataExample = () => {
 
     return (
         <div className="mt-2 rounded-lg border border-tertiary-200 bg-white p-3 dark:border-tertiary-700 dark:bg-tertiary-950">
-            <div className="text-xs font-bold uppercase tracking-wide text-tertiary-500 dark:text-tertiary-400">Example</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-tertiary-600 dark:text-tertiary-400">Example</div>
             <div className="font-bold">{format.title(EXAMPLE)}</div>
             <div className="text-sm font-semibold">{format.artist(EXAMPLE)}</div>
             <div className="text-xs text-tertiary-600 dark:text-tertiary-400">

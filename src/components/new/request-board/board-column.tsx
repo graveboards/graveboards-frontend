@@ -142,7 +142,7 @@ export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothi
                 {column.requests.map((request) => <BoardCard key={request.id} request={request}/>)}
             </div>
             {!column.isLoading && !column.error && column.requests.length === 0 && (
-                <p className="rounded-xl border border-dashed border-tertiary-300 px-3 py-6 text-center text-sm text-tertiary-500 dark:border-tertiary-700">
+                <p className="rounded-xl border border-dashed border-tertiary-300 px-3 py-6 text-center text-sm text-tertiary-600 dark:text-tertiary-400 dark:border-tertiary-700">
                     {column.isFilteredOut ? "Hidden by your filters" : emptyLabel}
                 </p>
             )}
@@ -155,7 +155,7 @@ export const ColumnCards: FC<ColumnCardsProps> = ({statuses, emptyLabel = "Nothi
             {/* The next page loads as this scrolls into view. */}
             {column.hasMore && <div ref={sentinel} aria-hidden="true" className="h-px"/>}
             {column.isLoadingMore && (
-                <div role="status" className="flex items-center justify-center gap-2 py-2 text-sm text-tertiary-500">
+                <div role="status" className="flex items-center justify-center gap-2 py-2 text-sm text-tertiary-600 dark:text-tertiary-400">
                     <FaCircleNotch className="size-3 animate-spin" aria-hidden="true"/>
                     Loading more
                 </div>

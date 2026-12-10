@@ -200,7 +200,7 @@ const GridRequestCard: FC<RequestPanelProps> = ({request, showQueue = true, edit
             {showQueueFooter && (
                 <Link
                     href={`/queues/${request.queue_id}`}
-                    className="relative z-0 bg-tertiary-200 dark:bg-tertiary-800 w-full flex shrink-0 items-center justify-center text-tertiary-600 dark:text-tertiary-400 h-10 -mt-4 pt-4 text-sm"
+                    className="relative z-0 bg-tertiary-200 dark:bg-tertiary-800 w-full flex shrink-0 items-center justify-center text-tertiary-700 dark:text-tertiary-300 h-10 -mt-4 pt-4 text-sm"
                 >
                     <span className="truncate">{request.queue?.name}</span>
                 </Link>

@@ -359,7 +359,7 @@ export function ResourceFilters({endpointKey, scope, conditions, draft, onDraftC
                 <div role="group" aria-label="Filter mode" className="inline-flex shrink-0 rounded-full bg-tertiary-200 p-0.5 dark:bg-tertiary-800">
                     {(["easy", "advanced"] as const).map(value => (
                         <Button key={value} type="button" size="xs" rounded="full" variant={mode === value ? "fill" : "clear"}
-                            className="h-4 px-2 text-[10px] leading-none font-semibold uppercase tracking-wide"
+                            className={cn("h-4 px-2 text-[10px] leading-none font-semibold uppercase tracking-wide", mode !== value && "text-tertiary-700 dark:text-tertiary-300")}
                             aria-pressed={mode === value} onClick={() => changeMode(value)}>
                             {value === "easy" ? "Easy" : "Advanced"}
                         </Button>
